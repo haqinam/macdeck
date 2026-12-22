@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="MacDeck — Complete low-latency macOS remote control, Magic Trackpad, Mac keyboard, window manager, and system deck optimized for iPhone and Galaxy Z Fold 7 over Tailscale.">
+  <meta name="theme-color" content="#0b0d10">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MacDeck">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>MacDeck — Remote Mac Control Surface</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+  <link rel="apple-touch-icon" href="/icons/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="layout-flex" data-theme="obsidian">
+
+  <!-- Pairing Overlay (Shown until authenticated) -->
+  <section id="pairing-overlay" class="pairing-overlay" aria-label="Pair with your Mac">
+    <div class="pairing-card">
+      <div class="pairing-brand">
+        <img src="/icons/icon.svg" alt="MacDeck" class="pairing-logo" width="44" height="44">
+        <div>
+          <h1 class="pairing-title">MacDeck</h1>
+          <p class="pairing-subtitle" id="pair-host-label">Connecting to Mac host…</p>
+        </div>
+      </div>
+
+      <div class="pairing-network-bar" id="pair-network-bar">
+        <span class="status-dot" id="pair-status-dot"></span>
+        <span id="pair-network-text">Checking Tailscale &amp; LAN host…</span>
+      </div>
+
+      <form id="pair-form" class="pairing-form" autocomplete="off">
+        <label class="field-label" for="pair-pin-input">6-Digit Pairing PIN</label>
+        <input
+          id="pair-pin-input"
+          class="pin-input"
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          maxlength="8"
+          placeholder="000000"
+          required
+        >
+
+        <label class="field-label" for="pair-device-input">Device Label</label>
+        <input
+          id="pair-device-input"
+          class="text-input"
+          type="text"
+          maxlength="40"
+          placeholder="Galaxy Z Fold 7 / iPhone"
+        >
+
+        <button type="submit" id="pair-submit-btn" class="btn btn-primary btn-lg">
+          Connect to Mac
+        </button>
+        <p id="pair-error" class="pair-error" role="alert" hidden></p>
+      </form>
+
+      <div class="pairing-footer">
+        <span>Tip: Scan the QR code in your Mac's menu bar to pre-fill the PIN. Install via Share → Add to Home Screen for full-screen foldable control.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Remote Control Workspace -->
+  <div id="app-shell" class="app-shell" hidden>
+
+    <!-- Top Precision Telemetry & Utility Bar -->
+    <header class="top-bar" role="banner">
+      <div class="top-bar-left">
+        <span class="live-indicator" id="conn-dot" title="Connection state"></span>
+        <div class="host-identity">
+          <span class="host-name" id="top-host-name">Mac</span>
+          <span class="host-meta" id="top-host-meta">0 fps · -- ms</span>
+        </div>
+      </div>
+
+      <div class="top-bar-center">
+        <div class="segmented-control" id="layout-switcher" role="group" aria-label="Workspace Layout">
+          <button type="button" class="seg-btn active" data-layout="flex" id="btn-layout-flex" title="Flex / Laptop Split (Top Screen + Bottom Deck)">Flex</button>
+          <button type="button" class="seg-btn" data-layout="studio" id="btn-layout-studio" title="Unfolded Z Fold Studio Split">Fold</button>
+          <button type="button" class="seg-btn" data-layout="canvas" id="btn-layout-canvas" title="Full Screen Display">Full</button>
+          <button type="button" class="seg-btn" data-layout="trackpad" id="btn-layout-trackpad" title="Giant Magic Trackpad Only">Pad</button>
+        </div>
+      </div>
+
+      <div class="top-bar-right">
+        <select id="display-select" class="compact-select" aria-label="Select Mac display">
+          <option value="0">Display 1</option>
+        </select>
+
+        <button type="button" id="btn-audio-toggle" class="icon-btn" aria-label="Toggle Mac Audio" title="Stream Mac Audio">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+
+        <button type="button" id="btn-touch-mode" class="icon-btn active" aria-label="Toggle Direct Screen Touch" title="Direct Touch on Screen: Tap to Click">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v6"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+        </button>
+
+        <button type="button" id="btn-stream-settings" class="icon-btn" aria-label="Stream Settings" title="Stream Quality, Tailscale &amp; Session">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace (Screen Pane + Foldable Control Deck) -->
+    <main class="workspace-grid" id="workspace-grid">
+
+      <!-- TOP / LEFT PANE: Live Mac Screen Viewport -->
+      <section class="screen-pane" id="screen-pane" aria-label="Live Mac Display">
+        <div class="screen-stage" id="screen-stage">
+          <canvas id="mac-screen-canvas" class="mac-screen-canvas"></canvas>
+          <div id="touch-ripple" class="touch-ripple" hidden></div>
+          <div id="paused-banner" class="paused-banner" hidden>
+            <strong>Remote Control Paused</strong>
+            <span>Resume from your Mac's menu bar to re-enable input.</span>
+          </div>
+          <div id="zoom-pill" class="zoom-pill" hidden>
+            <span id="zoom-pill-value">100%</span>
+            <button type="button" id="btn-reset-zoom" class="zoom-reset-btn">Reset</button>
+          </div>
+        </div>
+
+        <!-- Floating Canvas Controls (visible especially in Full Screen mode) -->
+        <div class="canvas-fab-bar" id="canvas-fab-bar">
+          <button type="button" class="fab-pill" id="fab-zoom-out" title="Zoom View Out">−</button>
+          <button type="button" class="fab-pill" id="fab-zoom-in" title="Zoom View In">+</button>
+          <button type="button" class="fab-pill" id="fab-fit-mode" title="Toggle Fit / Fill">Fit</button>
+          <button type="button" class="fab-pill fab-drawer-toggle" id="fab-toggle-deck" title="Show/Hide Control Deck">Deck</button>
+        </div>
+      </section>
+
+      <!-- BOTTOM / RIGHT PANE: Tactile Control Deck -->
+      <section class="control-deck" id="control-deck" aria-label="Mac Control Deck">
+
+        <!-- Hinge Touch Bar: Persistent Sticky Modifiers + Core macOS Shortcuts -->
+        <div class="modifier-strip" id="modifier-strip" role="toolbar" aria-label="Mac Modifiers and Quick Shortcuts">
+          <div class="mod-group">
+            <button type="button" class="key-chip" data-key="Escape" id="bar-esc">esc</button>
+            <button type="button" class="key-chip mod-chip" data-mod="cmd" id="mod-cmd" aria-pressed="false">⌘</button>
+            <button type="button" class="key-chip mod-chip" data-mod="opt" id="mod-opt" aria-pressed="false">⌥</button>
+            <button type="button" class="key-chip mod-chip" data-mod="ctrl" id="mod-ctrl" aria-pressed="false">⌃</button>
+            <button type="button" class="key-chip mod-chip" data-mod="shift" id="mod-shift" aria-pressed="false">⇧</button>
+            <button type="button" class="key-chip mod-chip" data-mod="fn" id="mod-fn" aria-pressed="false">fn</button>
+            <button type="button" class="key-chip" data-key="Tab" id="bar-tab">⇥</button>
+          </div>
+
+          <div class="shortcut-scroll">
+            <button type="button" class="shortcut-chip" data-shortcut="spotlight" title="Spotlight Search (⌘Space)">Spotlight</button>
+            <button type="button" class="shortcut-chip" data-shortcut="app_switcher" title="App Switcher (⌘Tab)">⌘Tab</button>
+            <button type="button" class="shortcut-chip" data-gesture="mission_control" title="Mission Control">Spaces</button>
+            <button type="button" class="shortcut-chip" data-shortcut="copy" title="Copy (⌘C)">Copy</button>
+            <button type="button" class="shortcut-chip" data-shortcut="paste" title="Paste (⌘V)">Paste</button>
+            <button type="button" class="shortcut-chip" data-shortcut="undo" title="Undo (⌘Z)">Undo</button>
+            <button type="button" class="shortcut-chip" data-shortcut="save" title="Save (⌘S)">Save</button>
+            <button type="button" class="shortcut-chip" data-shortcut="screenshot_ui" title="Screenshot Toolbar (⇧⌘5)">Capture</button>
+            <button type="button" class="shortcut-chip" data-shortcut="close_window" title="Close Window (⌘W)">⌘W</button>
+            <button type="button" class="shortcut-chip" data-shortcut="force_quit" title="Force Quit (⌥⌘Esc)">Force Quit</button>
+          </div>
+        </div>
+
+        <!-- Deck Mode Tabs -->
+        <nav class="deck-tabs" id="deck-tabs" role="tablist" aria-label="Control Panels">
+          <button type="button" class="deck-tab active" role="tab" aria-selected="true" data-tab="trackpad" id="tab-trackpad">Trackpad</button>
+          <button type="button" class="deck-tab" role="tab" aria-selected="false" data-tab="keyboard" id="tab-keyboard">Keyboard</button>
+          <button type="button" class="deck-tab" role="tab" aria-selected="false" data-tab="controls" id="tab-controls">System</button>
+          <button type="button" class="deck-tab" role="tab" aria-selected="false" data-tab="apps" id="tab-apps">Apps</button>
+          <button type="button" class="deck-tab" role="tab" aria-selected="false" data-tab="files" id="tab-files">Files</button>
+          <button type="button" class="deck-tab" role="tab" aria-selected="false" data-tab="terminal" id="tab-terminal">Terminal</button>
+        </nav>
+
+        <!-- Panel Container -->
+        <div class="deck-panels">
+
+          <!-- PANEL 1: Precision Magic Trackpad -->
+          <div class="deck-panel active" id="panel-trackpad" role="tabpanel">
+            <div class="trackpad-layout">
+              <div class="trackpad-gesture-bar">
+                <button type="button" class="mini-action" data-gesture="mission_control" id="gesture-mc">Mission Control</button>
+                <button type="button" class="mini-action" data-gesture="app_expose" id="gesture-expose">Exposé</button>
+                <button type="button" class="mini-action" data-gesture="space_left" id="gesture-space-l">← Space</button>
+                <button type="button" class="mini-action" data-gesture="space_right" id="gesture-space-r">Space →</button>
+                <button type="button" class="mini-action" data-gesture="show_desktop" id="gesture-desktop">Desktop</button>
+                <button type="button" class="mini-action" data-gesture="launchpad" id="gesture-launch">Launchpad</button>
+              </div>
+
+              <div class="trackpad-body">
+                <div class="trackpad-surface" id="trackpad-surface" aria-label="Multi-touch Magic Trackpad">
+                  <div class="trackpad-hint" id="trackpad-hint">
+                    <span>1-finger move &amp; tap · 2-finger scroll &amp; right-click · 3-finger swipe Spaces</span>
+                  </div>
+                  <div class="trackpad-telemetry" id="trackpad-telemetry">Magic Trackpad</div>
+                </div>
+
+                <!-- Right-side Tactile Scroll Rail -->
+                <div class="scroll-rail" id="scroll-rail" aria-label="Precision Vertical Scroll Strip">
+                  <span class="rail-label">SCROLL</span>
+                </div>
+              </div>
+
+              <div class="trackpad-buttons">
+                <button type="button" class="tp-btn" id="btn-left-click">Left Click</button>
+                <button type="button" class="tp-btn tp-btn-toggle" id="btn-drag-lock" aria-pressed="false">Drag Lock</button>
+                <button type="button" class="tp-btn" id="btn-middle-click">Middle</button>
+                <button type="button" class="tp-btn" id="btn-right-click">Right Click</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL 2: Complete Apple Mac Keyboard -->
+          <div class="deck-panel" id="panel-keyboard" role="tabpanel">
+            <div class="keyboard-toolbar">
+              <form id="native-text-form" class="native-text-form">
+                <input
+                  id="native-text-input"
+                  class="native-text-input"
+                  type="text"
+                  placeholder="Type or voice-dictate using iPhone / Fold keyboard…"
+                  autocomplete="off"
+                  autocorrect="on"
+                >
+                <button type="submit" id="btn-send-text" class="btn btn-primary btn-sm">Send</button>
+                <button type="button" id="btn-send-enter" class="btn btn-ghost btn-sm" title="Send text + Return">↵</button>
+              </form>
+              <button type="button" id="btn-fn-row-mode" class="btn btn-ghost btn-sm" aria-pressed="false">F1–F12</button>
+            </div>
+            <div id="mac-keyboard-root" class="mac-keyboard" aria-label="Full Mac Keyboard"></div>
+          </div>
+
+          <!-- PANEL 3: Hardware, Media, Window Manager & Power Controls -->
+          <div class="deck-panel" id="panel-controls" role="tabpanel">
+            <div class="controls-grid">
+
+              <!-- Audio & Display Sliders -->
+              <div class="control-block">
+                <div class="block-header">
+                  <span class="block-title">Audio &amp; Display</span>
+                  <span class="block-meta" id="sys-battery-badge">--%</span>
+                </div>
+                <div class="slider-row">
+                  <button type="button" id="btn-mute" class="chip-btn" aria-pressed="false">Vol</button>
+                  <input type="range" id="slider-volume" class="hw-slider" min="0" max="100" value="50" aria-label="Mac Output Volume">
+                  <span class="slider-val" id="val-volume">50%</span>
+                </div>
+                <div class="slider-row">
+                  <span class="slider-icon">Sun</span>
+                  <input type="range" id="slider-brightness" class="hw-slider" min="0" max="100" value="75" aria-label="Mac Display Brightness">
+                  <span class="slider-val" id="val-brightness">75%</span>
+                </div>
+                <div class="media-transport">
+                  <button type="button" class="btn btn-surface" data-media="prev" id="media-prev">⏮ Prev</button>
+                  <button type="button" class="btn btn-primary" data-media="play_pause" id="media-play">⏯ Play / Pause</button>
+                  <button type="button" class="btn btn-surface" data-media="next" id="media-next">Next ⏭</button>
+                </div>
+              </div>
+
+              <!-- Window Snapping & Tiling -->
+              <div class="control-block">
+                <div class="block-header">
+                  <span class="block-title">Window Manager</span>
+                  <span class="block-meta" id="sys-active-app">Finder</span>
+                </div>
+                <div class="window-grid">
+                  <button type="button" class="win-btn" data-tile="left" id="tile-left">◧ Left Half</button>
+                  <button type="button" class="win-btn" data-tile="right" id="tile-right">◨ Right Half</button>
+                  <button type="button" class="win-btn" data-tile="maximize" id="tile-max">⬜ Fill</button>
+                  <button type="button" class="win-btn" data-tile="top" id="tile-top">⬒ Top Half</button>
+                  <button type="button" class="win-btn" data-tile="bottom" id="tile-bottom">⬓ Bottom</button>
+                  <button type="button" class="win-btn" data-tile="center" id="tile-center">▣ Center</button>
+                  <button type="button" class="win-btn" data-tile="fullscreen" id="tile-full">⤢ Fullscreen</button>
+                  <button type="button" class="win-btn" data-tile="minimize" id="tile-min">− Minimize</button>
+                  <button type="button" class="win-btn win-btn-danger" data-tile="close" id="tile-close">✕ Close</button>
+                </div>
+              </div>
+
+              <!-- System Toggles & Power -->
+              <div class="control-block">
+                <div class="block-header">
+                  <span class="block-title">System &amp; Power</span>
+                  <span class="block-meta" id="sys-telemetry-badge">CPU --% · RAM --</span>
+                </div>
+                <div class="toggle-grid">
+                  <button type="button" class="toggle-tile" id="toggle-dark-mode" aria-pressed="false">
+                    <span class="toggle-name">Dark Mode</span>
+                    <span class="toggle-state" id="state-dark-mode">Off</span>
+                  </button>
+                  <button type="button" class="toggle-tile" id="toggle-caffeinate" aria-pressed="false">
+                    <span class="toggle-name">Keep Awake</span>
+                    <span class="toggle-state" id="state-caffeinate">Off</span>
+                  </button>
+                </div>
+                <div class="power-row">
+                  <button type="button" class="btn btn-surface btn-sm" data-power="lock" id="power-lock">Lock Mac</button>
+                  <button type="button" class="btn btn-surface btn-sm" data-power="sleep_display" id="power-disp">Display Off</button>
+                  <button type="button" class="btn btn-surface btn-sm" data-power="sleep" id="power-sleep">Sleep</button>
+                  <button type="button" class="btn btn-danger-subtle btn-sm" data-power="restart" id="power-restart">Restart</button>
+                  <button type="button" class="btn btn-danger-subtle btn-sm" data-power="shutdown" id="power-shutdown">Shut Down</button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- PANEL 4: App Switcher & Launcher -->
+          <div class="deck-panel" id="panel-apps" role="tabpanel">
+            <div class="apps-toolbar">
+              <input type="search" id="apps-search" class="text-input text-input-sm" placeholder="Filter running &amp; installed Mac apps…">
+              <button type="button" id="btn-refresh-apps" class="btn btn-ghost btn-sm">Refresh</button>
+            </div>
+            <div class="apps-split">
+              <div class="apps-column">
+                <h2 class="section-heading">Running on Mac</h2>
+                <div id="running-apps-list" class="item-list"></div>
+              </div>
+              <div class="apps-column">
+                <h2 class="section-heading">Launch Application</h2>
+                <div id="installed-apps-list" class="item-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL 5: Clipboard Sync & File Transfer -->
+          <div class="deck-panel" id="panel-files" role="tabpanel">
+            <div class="clip-files-grid">
+              <div class="control-block">
+                <div class="block-header">
+                  <span class="block-title">Two-Way Clipboard Sync</span>
+                  <button type="button" id="btn-clip-pull" class="btn btn-ghost btn-xs">Pull from Mac</button>
+                </div>
+                <textarea id="clipboard-textarea" class="clip-textarea" rows="3" placeholder="Paste text from iPhone / Z Fold 7 here to send to your Mac…"></textarea>
+                <div class="clip-actions">
+                  <button type="button" id="btn-clip-push" class="btn btn-surface btn-sm">Copy to Mac</button>
+                  <button type="button" id="btn-clip-paste" class="btn btn-primary btn-sm">Send &amp; Paste (⌘V)</button>
+                  <button type="button" id="btn-clip-copy-local" class="btn btn-ghost btn-sm">Copy to Phone</button>
+                </div>
+              </div>
+
+              <div class="control-block files-block">
+                <div class="block-header">
+                  <span class="block-title">Mac Files</span>
+                  <label class="btn btn-primary btn-xs upload-label">
+                    Upload to Mac
+                    <input type="file" id="file-upload-input" multiple hidden>
+                  </label>
+                </div>
+                <div class="quick-paths">
+                  <button type="button" class="path-chip" data-path="~">Home</button>
+                  <button type="button" class="path-chip" data-path="~/Desktop">Desktop</button>
+                  <button type="button" class="path-chip" data-path="~/Downloads">Downloads</button>
+                  <button type="button" class="path-chip" data-path="~/Documents">Documents</button>
+                  <button type="button" class="path-chip" id="btn-files-up">↑ Up</button>
+                </div>
+                <div class="current-path-bar" id="files-current-path">~</div>
+                <div id="files-list" class="item-list files-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL 6: Quick Remote Terminal -->
+          <div class="deck-panel" id="panel-terminal" role="tabpanel">
+            <div class="terminal-wrap">
+              <div class="terminal-presets">
+                <button type="button" class="path-chip" data-cmd="tailscale status">tailscale status</button>
+                <button type="button" class="path-chip" data-cmd="pmset -g batt">battery</button>
+                <button type="button" class="path-chip" data-cmd="uptime">uptime</button>
+                <button type="button" class="path-chip" data-cmd="ls -la ~/Desktop">Desktop</button>
+                <button type="button" class="path-chip" data-cmd="df -h /">disk</button>
+                <button type="button" class="path-chip" id="btn-term-clear">Clear</button>
+              </div>
+              <pre id="terminal-output" class="terminal-output">MacDeck Remote Shell ready. Commands execute in zsh on your Mac.</pre>
+              <form id="terminal-form" class="terminal-form">
+                <span class="term-prompt">$</span>
+                <input type="text" id="terminal-input" class="terminal-input" placeholder="Run command on Mac…" autocomplete="off" autocapitalize="off" spellcheck="false">
+                <button type="submit" id="btn-term-run" class="btn btn-primary btn-sm">Run</button>
+              </form>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+      <div class="modal-header">
+        <h2 id="settings-modal-title">Stream &amp; Connection</h2>
+        <button type="button" id="btn-close-settings" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-row">
+          <label for="cfg-codec">Video Stream Codec</label>
+          <select id="cfg-codec" class="compact-select">
+            <option value="auto">Adaptive JPEG (Universal)</option>
+            <option value="h264">Hardware H.264 (WebCodecs)</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label for="cfg-fps">Target Frame Rate: <strong id="cfg-fps-val">30 fps</strong></label>
+          <input type="range" id="cfg-fps" class="hw-slider" min="10" max="60" step="5" value="30">
+        </div>
+        <div class="setting-row">
+          <label for="cfg-quality">Image Quality: <strong id="cfg-quality-val">72%</strong></label>
+          <input type="range" id="cfg-quality" class="hw-slider" min="35" max="95" step="5" value="72">
+        </div>
+        <div class="setting-row">
+          <label for="cfg-scale">Resolution Scale: <strong id="cfg-scale-val">85%</strong></label>
+          <input type="range" id="cfg-scale" class="hw-slider" min="40" max="125" step="5" value="85">
+        </div>
+        <div class="setting-row">
+          <label for="cfg-sensitivity">Trackpad Speed: <strong id="cfg-sens-val">1.6×</strong></label>
+          <input type="range" id="cfg-sensitivity" class="hw-slider" min="0.6" max="3.5" step="0.1" value="1.6">
+        </div>
+
+        <div class="network-info-box" id="settings-network-box">
+          <div><strong>Host:</strong> <span id="info-hostname">--</span></div>
+          <div><strong>Tailscale:</strong> <span id="info-tailscale">--</span></div>
+          <div><strong>LAN:</strong> <span id="info-lan">--</span></div>
+          <div><strong>Permissions:</strong> <span id="info-perms">--</span></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-unpair" class="btn btn-danger-subtle btn-sm">Disconnect &amp; Forget</button>
+        <button type="button" id="btn-apply-settings" class="btn btn-primary btn-sm">Apply Stream Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Power Confirm Dialog -->
+  <div id="confirm-modal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-card-sm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+      <h2 id="confirm-title">Confirm Action</h2>
+      <p id="confirm-message" class="confirm-message"></p>
+      <div class="modal-footer">
+        <button type="button" id="btn-confirm-cancel" class="btn btn-ghost btn-sm">Cancel</button>
+        <button type="button" id="btn-confirm-ok" class="btn btn-danger btn-sm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

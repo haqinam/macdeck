@@ -1,0 +1,19 @@
+{
+  "name": "MacDeck Remote Control",
+  "short_name": "MacDeck",
+  "description": "Full-control macOS remote desktop, Magic Trackpad, Mac keyboard, and system deck built for iPhone and Galaxy Z Fold 7.",
+  "start_url": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "fullscreen"],
+  "orientation": "any",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

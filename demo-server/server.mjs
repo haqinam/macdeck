@@ -1,0 +1,763 @@
+#!/usr/bin/env node
+/**
+ * MacDeck Interactive macOS Simulator Server (Zero External Dependencies)
+ * Implements the exact MacDeck Wire Protocol v1 used by mac-agent (Swift).
+ */
+import http from 'node:http';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { spawn, exec } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const WEB_ROOT = path.resolve(__dirname, '../web-client');
+const PORT = Number(process.env.PORT || process.argv.find((a) => a.startsWith('--port='))?.split('=')[1] || 9455);
+const PAIRING_PIN = process.env.MACDECK_PIN || '246810';
+const SANDBOX_FILES = path.resolve(__dirname, 'sandbox-home');
+
+fs.mkdirSync(path.join(SANDBOX_FILES, 'Desktop'), { recursive: true });
+fs.mkdirSync(path.join(SANDBOX_FILES, 'Downloads'), { recursive: true });
+fs.mkdirSync(path.join(SANDBOX_FILES, 'Documents'), { recursive: true });
+if (!fs.existsSync(path.join(SANDBOX_FILES, 'Desktop', 'Welcome-MacDeck.txt'))) {
+  fs.writeFileSync(
+    path.join(SANDBOX_FILES, 'Desktop', 'Welcome-MacDeck.txt'),
+    'MacDeck File Transfer Ready!\nYou can download files to your iPhone or Galaxy Z Fold 7 or upload files straight to your Mac.\n'
+  );
+}
+
+// ============================================================================
+// SIMULATED MAC STATE
+// ============================================================================
+
+const sessions = new Map();
+const failedPins = new Map();
+const wsClients = new Set();
+
+const sim = {
+  hostname: "MacBook Pro (Simulator)",
+  paused: false,
+  activeDisplayIndex: 0,
+  displays: [
+    { index: 0, id: 1, name: "Built-in Liquid Retina XDR", width: 1280, height: 800, scale: 2.0, isPrimary: true },
+    { index: 1, id: 2, name: "Studio Display 5K", width: 1280, height: 800, scale: 2.0, isPrimary: false }
+  ],
+  volume: 65,
+  muted: false,
+  brightness: 82,
+  darkMode: true,
+  caffeinate: false,
+  activeApp: "Notes",
+  runningApps: [
+    { name: "Notes", bundleId: "com.apple.Notes", pid: 410, isActive: true, isHidden: false },
+    { name: "Safari", bundleId: "com.apple.Safari", pid: 512, isActive: false, isHidden: false },
+    { name: "Terminal", bundleId: "com.apple.Terminal", pid: 620, isActive: false, isHidden: false },
+    { name: "VS Code", bundleId: "com.microsoft.VSCode", pid: 788, isActive: false, isHidden: false },
+    { name: "Music", bundleId: "com.apple.Music", pid: 901, isActive: false, isHidden: false }
+  ],
+  installedApps: [
+    { name: "Finder", path: "/System/Library/CoreServices/Finder.app" },
+    { name: "Safari", path: "/Applications/Safari.app" },
+    { name: "Notes", path: "/System/Applications/Notes.app" },
+    { name: "Terminal", path: "/System/Applications/Utilities/Terminal.app" },
+    { name: "Messages", path: "/System/Applications/Messages.app" },
+    { name: "Music", path: "/System/Applications/Music.app" },
+    { name: "System Settings", path: "/System/Applications/System Settings.app" },
+    { name: "VS Code", path: "/Applications/Visual Studio Code.app" }
+  ],
+  clipboard: "https://macbook-pro.tailnet.ts.net — Synced from MacDeck",
+  stream: { displayIndex: 0, fps: 20, quality: 72, scale: 0.85, codec: "auto", audio: false },
+  cursorX: 640,
+  cursorY: 360,
+  window: { x: 140, y: 82, w: 960, h: 570 },
+  spaceIndex: 1,
+  missionControl: false,
+  spotlight: false,
+  spotlightQuery: "",
+  typedBuffer: "MacDeck Remote Control ready over Tailscale.\nTry trackpad gestures, Mac shortcuts, window tiling, or typing!",
+  recentEvents: ["Connected to MacDeck simulator"],
+  hud: null,
+  hudUntil: 0
+};
+
+function logEvent(msg) {
+  sim.recentEvents.push(msg);
+  if (sim.recentEvents.length > 20) sim.recentEvents.shift();
+}
+
+function showHud(label, percent = null) {
+  sim.hud = { label, percent };
+  sim.hudUntil = Date.now() + 2000;
+}
+
+function buildStateSnapshot() {
+  const memTotal = Number((os.totalmem() / 1073741824).toFixed(1));
+  const memUsed = Number(((os.totalmem() - os.freemem()) / 1073741824).toFixed(1));
+  return {
+    app: "MacDeck",
+    version: "1.0.0",
+    mode: "simulator",
+    hostname: sim.hostname,
+    osVersion: "macOS 15.4 (Simulator)",
+    paused: sim.paused,
+    activeDisplayIndex: sim.activeDisplayIndex,
+    displays: sim.displays,
+    volume: sim.volume,
+    muted: sim.muted,
+    brightness: sim.brightness,
+    darkMode: sim.darkMode,
+    caffeinate: sim.caffeinate,
+    battery: { present: true, percent: 91, charging: true, source: "AC Power" },
+    telemetry: { cpuPercent: 14.2, memoryUsedGB: memUsed, memoryTotalGB: memTotal, uptimeSec: Math.floor(os.uptime()) },
+    activeApp: sim.activeApp,
+    runningApps: sim.runningApps,
+    installedApps: sim.installedApps,
+    clipboardPreview: sim.clipboard.slice(0, 240),
+    network: {
+      hostname: sim.hostname,
+      port: PORT,
+      lanIP: "127.0.0.1",
+      lanUrl: `http://127.0.0.1:${PORT}`,
+      tailscaleIP: "100.64.0.42",
+      tailscaleDNS: "macbook-pro.tailnet.ts.net",
+      tailscaleUrl: "https://macbook-pro.tailnet.ts.net",
+      tailscaleServeActive: true,
+      preferredUrl: `http://127.0.0.1:${PORT}`
+    },
+    permissions: { screenRecording: true, accessibility: true },
+    stream: sim.stream
+  };
+}
+
+// ============================================================================
+// PERSISTENT PYTHON JPEG FRAME WORKER
+// ============================================================================
+
+const renderer = spawn('python3', [path.join(__dirname, 'frame_renderer.py')], { stdio: ['pipe', 'pipe', 'inherit'] });
+let renderBuffer = Buffer.alloc(0);
+let pendingRenderResolve = null;
+
+renderer.stdout.on('data', (chunk) => {
+  renderBuffer = Buffer.concat([renderBuffer, chunk]);
+  while (renderBuffer.length >= 4 && pendingRenderResolve) {
+    const len = renderBuffer.readUInt32BE(0);
+    if (renderBuffer.length < 4 + len) break;
+    const jpeg = renderBuffer.subarray(4, 4 + len);
+    renderBuffer = renderBuffer.subarray(4 + len);
+    const resolve = pendingRenderResolve;
+    pendingRenderResolve = null;
+    resolve(Buffer.from(jpeg));
+  }
+});
+
+function renderFrameAsync() {
+  if (pendingRenderResolve) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    pendingRenderResolve = resolve;
+    const now = new Date();
+    const clock = now.toTimeString().slice(0, 5);
+    const payload = {
+      darkMode: sim.darkMode,
+      activeDisplayIndex: sim.activeDisplayIndex,
+      quality: sim.stream.quality,
+      scale: sim.stream.scale,
+      activeApp: sim.activeApp,
+      battery: { percent: 91 },
+      volume: sim.volume,
+      muted: sim.muted,
+      brightness: sim.brightness,
+      clock,
+      window: sim.window,
+      spaceIndex: sim.spaceIndex,
+      missionControl: sim.missionControl,
+      spotlight: sim.spotlight,
+      spotlightQuery: sim.spotlightQuery,
+      typedBuffer: sim.typedBuffer,
+      recentEvents: sim.recentEvents,
+      cursorX: sim.cursorX,
+      cursorY: sim.cursorY,
+      hud: Date.now() < sim.hudUntil ? sim.hud : null
+    };
+    renderer.stdin.write(JSON.stringify(payload) + '\n');
+  });
+}
+
+let frameSeq = 0;
+function encodePacket(type, flags, displayId, width, height, seq, payload) {
+  const header = Buffer.alloc(16);
+  header.writeUInt8(type, 0);
+  header.writeUInt8(flags, 1);
+  header.writeUInt16BE(displayId, 2);
+  header.writeUInt16BE(width, 4);
+  header.writeUInt16BE(height, 6);
+  header.writeUInt32BE(seq >>> 0, 8);
+  header.writeUInt32BE((Date.now() >>> 0), 12);
+  return Buffer.concat([header, payload]);
+}
+
+let streamTimer = null;
+function startStreamingLoop() {
+  if (streamTimer) return;
+  const tick = async () => {
+    if (wsClients.size === 0) {
+      streamTimer = null;
+      return;
+    }
+    const jpeg = await renderFrameAsync();
+    if (jpeg && jpeg.length > 0) {
+      frameSeq = (frameSeq + 1) >>> 0;
+      const w = Math.max(320, Math.floor(1280 * sim.stream.scale) & ~1);
+      const h = Math.max(200, Math.floor(800 * sim.stream.scale) & ~1);
+      const packet = encodePacket(0x01, 0x03, sim.activeDisplayIndex, w, h, frameSeq, jpeg);
+      for (const client of wsClients) {
+        client.sendBinary(packet);
+      }
+    }
+    const intervalMs = Math.max(50, Math.round(1000 / Math.min(24, sim.stream.fps || 15)));
+    streamTimer = setTimeout(tick, intervalMs);
+  };
+  tick();
+}
+
+// ============================================================================
+// MINIMAL RFC 6455 WEBSOCKET CONNECTION
+// ============================================================================
+
+class SimpleWSClient {
+  constructor(socket, token, deviceName) {
+    this.socket = socket;
+    this.token = token;
+    this.deviceName = deviceName;
+    this.buffer = Buffer.alloc(0);
+    this.closed = false;
+
+    socket.on('data', (chunk) => {
+      this.buffer = Buffer.concat([this.buffer, chunk]);
+      this.parseFrames();
+    });
+    socket.on('close', () => this.cleanup());
+    socket.on('error', () => this.cleanup());
+  }
+
+  cleanup() {
+    if (this.closed) return;
+    this.closed = true;
+    wsClients.delete(this);
+  }
+
+  sendFrame(opcode, payload) {
+    if (this.closed || this.socket.destroyed) return;
+    const len = payload.length;
+    let header;
+    if (len < 126) {
+      header = Buffer.from([0x80 | opcode, len]);
+    } else if (len <= 65535) {
+      header = Buffer.alloc(4);
+      header[0] = 0x80 | opcode;
+      header[1] = 126;
+      header.writeUInt16BE(len, 2);
+    } else {
+      header = Buffer.alloc(10);
+      header[0] = 0x80 | opcode;
+      header[1] = 127;
+      header.writeBigUInt64BE(BigInt(len), 2);
+    }
+    this.socket.write(Buffer.concat([header, payload]));
+  }
+
+  sendJSON(obj) {
+    this.sendFrame(0x01, Buffer.from(JSON.stringify(obj), 'utf8'));
+  }
+
+  sendBinary(buf) {
+    this.sendFrame(0x02, buf);
+  }
+
+  parseFrames() {
+    while (this.buffer.length >= 2) {
+      const b0 = this.buffer[0];
+      const b1 = this.buffer[1];
+      const opcode = b0 & 0x0f;
+      const masked = (b1 & 0x80) !== 0;
+      let len = b1 & 0x7f;
+      let offset = 2;
+
+      if (len === 126) {
+        if (this.buffer.length < 4) return;
+        len = this.buffer.readUInt16BE(2);
+        offset = 4;
+      } else if (len === 127) {
+        if (this.buffer.length < 10) return;
+        len = Number(this.buffer.readBigUInt64BE(2));
+        offset = 10;
+      }
+
+      const maskLen = masked ? 4 : 0;
+      const total = offset + maskLen + len;
+      if (this.buffer.length < total) return;
+
+      const payload = Buffer.from(this.buffer.subarray(offset + maskLen, total));
+      if (masked) {
+        const mask = this.buffer.subarray(offset, offset + 4);
+        for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i % 4];
+      }
+      this.buffer = this.buffer.subarray(total);
+
+      if (opcode === 0x01) {
+        handleWSMessage(this, payload.toString('utf8'));
+      } else if (opcode === 0x08) {
+        this.socket.end();
+        this.cleanup();
+        return;
+      } else if (opcode === 0x09) {
+        this.sendFrame(0x0a, payload);
+      }
+    }
+  }
+}
+
+function broadcastState() {
+  const snap = buildStateSnapshot();
+  for (const c of wsClients) {
+    c.sendJSON({ t: 'state', data: snap });
+  }
+}
+
+function handleWSMessage(client, text) {
+  let msg;
+  try { msg = JSON.parse(text); } catch { return; }
+
+  switch (msg.t) {
+    case 'ping':
+      client.sendJSON({ t: 'pong', ts: msg.ts, hostTs: Date.now() });
+      return;
+    case 'stream.ack':
+      return;
+    case 'stream.config':
+      if (typeof msg.displayIndex === 'number') {
+        sim.stream.displayIndex = msg.displayIndex;
+        sim.activeDisplayIndex = msg.displayIndex;
+      }
+      if (typeof msg.fps === 'number') sim.stream.fps = msg.fps;
+      if (typeof msg.quality === 'number') sim.stream.quality = msg.quality;
+      if (typeof msg.scale === 'number') sim.stream.scale = msg.scale;
+      if (typeof msg.codec === 'string') sim.stream.codec = msg.codec;
+      if (typeof msg.audio === 'boolean') sim.stream.audio = msg.audio;
+      logEvent(`Stream config: ${sim.stream.fps}fps Q${sim.stream.quality}`);
+      broadcastState();
+      return;
+    case 'mouse.move':
+      sim.cursorX = Math.max(0, Math.min(1279, sim.cursorX + (msg.dx || 0)));
+      sim.cursorY = Math.max(0, Math.min(799, sim.cursorY + (msg.dy || 0)));
+      return;
+    case 'mouse.abs':
+      sim.cursorX = Math.round(Math.max(0, Math.min(1, msg.x || 0)) * 1279);
+      sim.cursorY = Math.round(Math.max(0, Math.min(1, msg.y || 0)) * 799);
+      return;
+    case 'mouse.click':
+    case 'mouse.down':
+      if (typeof msg.x === 'number' && typeof msg.y === 'number') {
+        sim.cursorX = Math.round(msg.x * 1279);
+        sim.cursorY = Math.round(msg.y * 799);
+      }
+      sim.missionControl = false;
+      sim.spotlight = false;
+      logEvent(`Mouse ${msg.button || 'left'} click @ (${Math.round(sim.cursorX)}, ${Math.round(sim.cursorY)})`);
+      return;
+    case 'mouse.scroll':
+      logEvent(`Scroll dx=${msg.dx || 0} dy=${msg.dy || 0}`);
+      return;
+    case 'gesture':
+      if (msg.name === 'mission_control') sim.missionControl = !sim.missionControl;
+      else if (msg.name === 'space_left') sim.spaceIndex = Math.max(1, sim.spaceIndex - 1);
+      else if (msg.name === 'space_right') sim.spaceIndex = Math.min(4, sim.spaceIndex + 1);
+      logEvent(`Gesture: ${msg.name}`);
+      showHud(`Gesture: ${msg.name.replace('_', ' ')}`);
+      return;
+    case 'key.tap': {
+      const mods = (msg.modifiers || []).join('+');
+      logEvent(`Key: ${mods ? mods + '+' : ''}${msg.code}`);
+      if (msg.code === 'Backspace') {
+        sim.typedBuffer = sim.typedBuffer.slice(0, -1);
+      } else if (msg.code === 'Enter') {
+        sim.typedBuffer += '\n';
+      } else if (msg.code === 'Space') {
+        sim.typedBuffer += ' ';
+      } else if (msg.code === 'Escape') {
+        sim.spotlight = false;
+        sim.missionControl = false;
+      } else if (/^Key[A-Z]$/.test(msg.code) && !(msg.modifiers || []).includes('cmd')) {
+        const ch = msg.code.slice(3);
+        sim.typedBuffer += (msg.modifiers || []).includes('shift') ? ch : ch.toLowerCase();
+      } else if (/^Digit[0-9]$/.test(msg.code) && !(msg.modifiers || []).includes('cmd')) {
+        sim.typedBuffer += msg.code.slice(5);
+      }
+      return;
+    }
+    case 'key.text':
+      if (msg.text) {
+        sim.typedBuffer += msg.text;
+        logEvent(`Typed text: "${msg.text.slice(0, 32)}"`);
+      }
+      return;
+    case 'shortcut':
+      if (msg.name === 'spotlight') sim.spotlight = !sim.spotlight;
+      logEvent(`Shortcut: ${msg.name}`);
+      showHud(`Shortcut: ${msg.name}`);
+      return;
+    case 'sys.volume':
+      sim.volume = Math.max(0, Math.min(100, Number(msg.value) || 0));
+      showHud(`Volume ${sim.volume}%`, sim.volume);
+      logEvent(`Volume -> ${sim.volume}%`);
+      broadcastState();
+      return;
+    case 'sys.mute':
+      sim.muted = Boolean(msg.muted);
+      showHud(sim.muted ? 'Audio Muted' : `Volume ${sim.volume}%`, sim.muted ? 0 : sim.volume);
+      broadcastState();
+      return;
+    case 'sys.brightness':
+      sim.brightness = Math.max(0, Math.min(100, Number(msg.value) || 0));
+      showHud(`Brightness ${sim.brightness}%`, sim.brightness);
+      broadcastState();
+      return;
+    case 'sys.media':
+      showHud(`Media: ${msg.action}`);
+      logEvent(`Media: ${msg.action}`);
+      return;
+    case 'sys.toggle':
+      if (msg.name === 'dark_mode') sim.darkMode = typeof msg.value === 'boolean' ? msg.value : !sim.darkMode;
+      if (msg.name === 'caffeinate') sim.caffeinate = typeof msg.value === 'boolean' ? msg.value : !sim.caffeinate;
+      logEvent(`Toggle ${msg.name}`);
+      broadcastState();
+      return;
+    case 'sys.display':
+      sim.activeDisplayIndex = Math.max(0, Math.min(sim.displays.length - 1, Number(msg.index) || 0));
+      sim.stream.displayIndex = sim.activeDisplayIndex;
+      showHud(sim.displays[sim.activeDisplayIndex].name);
+      broadcastState();
+      return;
+    case 'sys.power':
+      showHud(`Power: ${msg.action}`);
+      logEvent(`Power action: ${msg.action}`);
+      return;
+    case 'app.activate': {
+      for (const a of sim.runningApps) {
+        a.isActive = a.bundleId === msg.bundleId;
+        if (a.isActive) { a.isHidden = false; sim.activeApp = a.name; }
+      }
+      logEvent(`Focused ${sim.activeApp}`);
+      broadcastState();
+      return;
+    }
+    case 'app.hide': {
+      const app = sim.runningApps.find((a) => a.bundleId === msg.bundleId);
+      if (app) app.isHidden = true;
+      broadcastState();
+      return;
+    }
+    case 'app.quit':
+      sim.runningApps = sim.runningApps.filter((a) => a.bundleId !== msg.bundleId);
+      broadcastState();
+      return;
+    case 'app.launch': {
+      const name = path.basename(String(msg.nameOrPath || 'App'), '.app');
+      if (!sim.runningApps.some((a) => a.name === name)) {
+        sim.runningApps.push({ name, bundleId: `com.macdeck.${name.toLowerCase()}`, pid: 1000 + sim.runningApps.length, isActive: true, isHidden: false });
+      }
+      for (const a of sim.runningApps) a.isActive = a.name === name;
+      sim.activeApp = name;
+      logEvent(`Launched ${name}`);
+      broadcastState();
+      return;
+    }
+    case 'window.tile': {
+      const layouts = {
+        left: { x: 16, y: 44, w: 616, h: 668 },
+        right: { x: 648, y: 44, w: 616, h: 668 },
+        top: { x: 16, y: 44, w: 1248, h: 326 },
+        bottom: { x: 16, y: 386, w: 1248, h: 326 },
+        maximize: { x: 16, y: 44, w: 1248, h: 668 },
+        fullscreen: { x: 0, y: 32, w: 1280, h: 768 },
+        center: { x: 180, y: 92, w: 920, h: 560 }
+      };
+      if (layouts[msg.layout]) sim.window = layouts[msg.layout];
+      logEvent(`Window tiled: ${msg.layout}`);
+      showHud(`Window: ${msg.layout}`);
+      return;
+    }
+    case 'clipboard.get':
+      client.sendJSON({ t: 'clipboard', text: sim.clipboard, updatedAt: Date.now() });
+      return;
+    case 'clipboard.set':
+      sim.clipboard = String(msg.text || '');
+      if (msg.paste) sim.typedBuffer += sim.clipboard;
+      client.sendJSON({ t: 'toast', level: 'success', message: msg.paste ? 'Pasted to Mac' : 'Copied to Mac clipboard' });
+      broadcastState();
+      return;
+    case 'files.list': {
+      const target = resolveSafePath(msg.path);
+      const items = fs.existsSync(target) ? fs.readdirSync(target, { withFileTypes: true }) : [];
+      const entries = items.map((d) => {
+        const full = path.join(target, d.name);
+        const st = fs.statSync(full);
+        return { name: d.name, path: full, isDirectory: d.isDirectory(), size: st.size, modifiedAt: st.mtime.toISOString() };
+      }).sort((a, b) => (a.isDirectory === b.isDirectory ? a.name.localeCompare(b.name) : a.isDirectory ? -1 : 1));
+      const parent = target === SANDBOX_FILES ? null : path.dirname(target);
+      client.sendJSON({ t: 'rpc.res', reqId: msg.reqId || '', ok: true, data: { path: target, parent, home: SANDBOX_FILES, entries } });
+      return;
+    }
+    case 'files.reveal':
+      logEvent('Revealed item in Finder');
+      client.sendJSON({ t: 'rpc.res', reqId: msg.reqId || '', ok: true, data: { ok: true } });
+      return;
+    case 'terminal.exec': {
+      const cmd = String(msg.command || '').trim();
+      const reqId = msg.reqId || '';
+      if (cmd === 'tailscale status') {
+        client.sendJSON({
+          t: 'rpc.res',
+          reqId,
+          ok: true,
+          data: {
+            exitCode: 0,
+            stdout: "100.64.0.42   macbook-pro       user@   macOS   active; direct\n100.64.0.77   galaxy-z-fold-7   user@   android active; direct\n100.64.0.88   iphone-duo        user@   iOS     active; direct\n",
+            stderr: "",
+            cwd: SANDBOX_FILES
+          }
+        });
+        return;
+      }
+      if (cmd === 'pmset -g batt') {
+        client.sendJSON({
+          t: 'rpc.res',
+          reqId,
+          ok: true,
+          data: { exitCode: 0, stdout: "Now drawing from 'AC Power'\n -InternalBattery-0\t91%; charging; 0:24 remaining\n", stderr: "", cwd: SANDBOX_FILES }
+        });
+        return;
+      }
+      exec(cmd, { cwd: SANDBOX_FILES, timeout: 6000 }, (err, stdout, stderr) => {
+        client.sendJSON({
+          t: 'rpc.res',
+          reqId,
+          ok: true,
+          data: { exitCode: err ? (err.code || 1) : 0, stdout, stderr, cwd: SANDBOX_FILES }
+        });
+      });
+      return;
+    }
+  }
+}
+
+// ============================================================================
+// HTTP & REST SERVER
+// ============================================================================
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png'
+};
+
+function resolveSafePath(rawPath) {
+  let rel = (rawPath || '~').replace(/^~\/?/, '');
+  const resolved = path.resolve(SANDBOX_FILES, rel.startsWith(SANDBOX_FILES) ? path.relative(SANDBOX_FILES, rel) : rel);
+  if (!resolved.startsWith(SANDBOX_FILES)) return SANDBOX_FILES;
+  return resolved;
+}
+
+function readBody(req) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+  });
+}
+
+function sendJSON(res, code, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+  res.end(body);
+}
+
+function extractToken(req, urlObj) {
+  const auth = req.headers.authorization || '';
+  if (auth.toLowerCase().startsWith('bearer ')) return auth.slice(7).trim();
+  return urlObj.searchParams.get('token') || '';
+}
+
+const server = http.createServer(async (req, res) => {
+  const urlObj = new URL(req.url || '/', `http://127.0.0.1:${PORT}`);
+  const pathname = urlObj.pathname;
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' });
+    return res.end();
+  }
+
+  if (req.method === 'GET' && pathname === '/api/health') {
+    return sendJSON(res, 200, {
+      ok: true,
+      app: 'MacDeck',
+      version: '1.0.0',
+      mode: 'simulator',
+      hostname: sim.hostname,
+      tailscaleUrl: 'https://macbook-pro.tailnet.ts.net',
+      lanUrl: `http://127.0.0.1:${PORT}`,
+      requiresPairing: true
+    });
+  }
+
+  if (req.method === 'POST' && pathname === '/api/pair') {
+    const body = await readBody(req);
+    let parsed;
+    try { parsed = JSON.parse(body.toString('utf8')); } catch { return sendJSON(res, 400, { error: 'Invalid JSON' }); }
+    const ip = req.socket.remoteAddress || 'local';
+    const fail = failedPins.get(ip) || { count: 0, until: 0 };
+    if (fail.count >= 8 && Date.now() < fail.until) {
+      return sendJSON(res, 429, { error: 'Too many PIN attempts' });
+    }
+    if (String(parsed.pin || '').trim() !== PAIRING_PIN) {
+      failedPins.set(ip, { count: fail.count + 1, until: Date.now() + 300000 });
+      return sendJSON(res, 401, { error: 'Incorrect pairing PIN' });
+    }
+    failedPins.delete(ip);
+    const token = crypto.randomBytes(24).toString('hex');
+    const session = { id: crypto.randomUUID(), token, deviceName: parsed.deviceName || 'Mobile Device' };
+    sessions.set(token, session);
+    return sendJSON(res, 200, { token, sessionId: session.id, deviceName: session.deviceName, hostname: sim.hostname });
+  }
+
+  if (pathname.startsWith('/api/')) {
+    const token = extractToken(req, urlObj);
+    if (!sessions.has(token)) {
+      return sendJSON(res, 401, { error: 'Unauthorized' });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/state') {
+      return sendJSON(res, 200, buildStateSnapshot());
+    }
+
+    if (req.method === 'GET' && pathname === '/api/files') {
+      const target = resolveSafePath(urlObj.searchParams.get('path'));
+      const items = fs.existsSync(target) ? fs.readdirSync(target, { withFileTypes: true }) : [];
+      const entries = items.map((d) => {
+        const full = path.join(target, d.name);
+        const st = fs.statSync(full);
+        return { name: d.name, path: full, isDirectory: d.isDirectory(), size: st.size, modifiedAt: st.mtime.toISOString() };
+      }).sort((a, b) => (a.isDirectory === b.isDirectory ? a.name.localeCompare(b.name) : a.isDirectory ? -1 : 1));
+      const parent = target === SANDBOX_FILES ? null : path.dirname(target);
+      return sendJSON(res, 200, { path: target, parent, home: SANDBOX_FILES, entries });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/files/download') {
+      const target = resolveSafePath(urlObj.searchParams.get('path'));
+      if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
+        return sendJSON(res, 404, { error: 'File not found' });
+      }
+      const data = fs.readFileSync(target);
+      res.writeHead(200, {
+        'Content-Type': 'application/octet-stream',
+        'Content-Disposition': `attachment; filename="${path.basename(target)}"`
+      });
+      return res.end(data);
+    }
+
+    if (req.method === 'POST' && pathname === '/api/files/upload') {
+      const dir = resolveSafePath(urlObj.searchParams.get('dir') || '~/Downloads');
+      const name = path.basename(urlObj.searchParams.get('name') || 'upload.bin');
+      const data = await readBody(req);
+      const dest = path.join(dir, name);
+      fs.writeFileSync(dest, data);
+      logEvent(`Uploaded file: ${name}`);
+      return sendJSON(res, 200, { ok: true, path: dest, size: data.length });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/files/reveal') {
+      logEvent('Revealed item in Finder');
+      return sendJSON(res, 200, { ok: true });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/terminal/exec') {
+      const body = await readBody(req);
+      let parsed;
+      try { parsed = JSON.parse(body.toString('utf8')); } catch { return sendJSON(res, 400, { error: 'Invalid JSON' }); }
+      const cmd = String(parsed.command || '').trim();
+      if (cmd === 'tailscale status') {
+        return sendJSON(res, 200, {
+          exitCode: 0,
+          stdout: "100.64.0.42   macbook-pro       user@   macOS   active; direct\n100.64.0.77   galaxy-z-fold-7   user@   android active; direct\n100.64.0.88   iphone-duo        user@   iOS     active; direct\n",
+          stderr: "",
+          cwd: SANDBOX_FILES
+        });
+      }
+      if (cmd === 'pmset -g batt') {
+        return sendJSON(res, 200, { exitCode: 0, stdout: "Now drawing from 'AC Power'\n -InternalBattery-0\t91%; charging; 0:24 remaining\n", stderr: "", cwd: SANDBOX_FILES });
+      }
+      return exec(cmd, { cwd: SANDBOX_FILES, timeout: 6000 }, (err, stdout, stderr) => {
+        sendJSON(res, 200, { exitCode: err ? (err.code || 1) : 0, stdout, stderr, cwd: SANDBOX_FILES });
+      });
+    }
+
+    return sendJSON(res, 404, { error: 'Not found' });
+  }
+
+  // Static PWA assets
+  let rel = pathname === '/' ? '/index.html' : pathname;
+  if (rel.includes('..')) { res.writeHead(403); return res.end('Forbidden'); }
+  let filePath = path.join(WEB_ROOT, rel);
+  if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    filePath = path.join(WEB_ROOT, 'index.html');
+  }
+  const ext = path.extname(filePath).toLowerCase();
+  res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+  fs.createReadStream(filePath).pipe(res);
+});
+
+server.on('upgrade', (req, socket) => {
+  const urlObj = new URL(req.url || '/', `http://127.0.0.1:${PORT}`);
+  if (urlObj.pathname !== '/ws') {
+    socket.destroy();
+    return;
+  }
+  const token = urlObj.searchParams.get('token') || '';
+  const session = sessions.get(token);
+  if (!session) {
+    socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
+    socket.destroy();
+    return;
+  }
+  const key = req.headers['sec-websocket-key'];
+  if (!key) { socket.destroy(); return; }
+
+  const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  socket.write([
+    'HTTP/1.1 101 Switching Protocols',
+    'Upgrade: websocket',
+    'Connection: Upgrade',
+    `Sec-WebSocket-Accept: ${accept}`,
+    '', ''
+  ].join('\r\n'));
+
+  const client = new SimpleWSClient(socket, token, urlObj.searchParams.get('device') || session.deviceName);
+  wsClients.add(client);
+  client.sendJSON({ t: 'state', data: buildStateSnapshot() });
+  startStreamingLoop();
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`==================================================`);
+  console.log(`  MacDeck Interactive Simulator running on :${PORT}`);
+  console.log(`  Pairing PIN : ${PAIRING_PIN}`);
+  console.log(`  Quick URL   : http://127.0.0.1:${PORT}/?pin=${PAIRING_PIN}`);
+  console.log(`==================================================`);
+});
+
+process.on('SIGINT', () => { renderer.kill(); process.exit(0); });
+process.on('SIGTERM', () => { renderer.kill(); process.exit(0); });

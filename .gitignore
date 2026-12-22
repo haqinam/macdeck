@@ -1,0 +1,5 @@
+.DS_Store
+mac-agent/.build/
+mac-agent/.swiftpm/
+demo-server/sandbox-home/
+*.log
