@@ -21,6 +21,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
     private var encodedHeight: Int = 720
 
     var onPacket: ((Data, FramePacketType, UInt32) -> Void)?
+    var onError: ((String) -> Void)?
 
     func updateConfig(_ newConfig: StreamConfig) {
         let needsRestart = !isRunning
@@ -35,18 +36,24 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
                 await stop()
                 await start()
             }
+        } else if !isRunning {
+            Task { await start() }
         }
     }
 
     func start() async {
         guard !isRunning else { return }
         guard CGPreflightScreenCaptureAccess() else {
+            onError?("Screen Recording permission needed on Mac: enable MacDeck in System Settings → Privacy & Security → Screen Recording, then Quit & Reopen MacDeck.")
             return
         }
 
         do {
             let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-            guard !content.displays.isEmpty else { return }
+            guard !content.displays.isEmpty else {
+                onError?("No active Mac displays found to stream.")
+                return
+            }
             let idx = max(0, min(config.displayIndex, content.displays.count - 1))
             let display = content.displays[idx]
 
@@ -65,7 +72,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             scConfig.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(max(5, min(60, config.fps))))
             scConfig.showsCursor = true
             scConfig.pixelFormat = kCVPixelFormatType_32BGRA
-            scConfig.queueDepth = 3
+            scConfig.queueDepth = 4
             scConfig.capturesAudio = config.audio
             scConfig.sampleRate = 48000
             scConfig.channelCount = 2
@@ -85,7 +92,9 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             self.stream = scStream
             self.isRunning = true
         } catch {
-            print("[MacDeck] ScreenCaptureKit start failed: \(error.localizedDescription)")
+            let msg = "ScreenCaptureKit failed: \(error.localizedDescription)"
+            print("[MacDeck] \(msg)")
+            onError?(msg)
             self.isRunning = false
         }
     }
@@ -121,7 +130,9 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     func stream(_ stream: SCStream, didStopWithError error: Error) {
-        print("[MacDeck] SCStream stopped with error: \(error.localizedDescription)")
+        let msg = "Stream stopped: \(error.localizedDescription)"
+        print("[MacDeck] \(msg)")
+        onError?(msg)
         isRunning = false
     }
 
@@ -133,10 +144,9 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
         let qualityFloat = CGFloat(max(30, min(95, config.quality))) / 100.0
         let displayId = UInt16(max(0, config.displayIndex))
 
-        encodeQueue.async { [weak self] in
-            guard let self = self else { return }
+        autoreleasepool {
             let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
-            let colorSpace = CGColorSpaceCreateDeviceRGB()
+            let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
             guard let jpeg = self.ciContext.jpegRepresentation(
                 of: ciImage,
                 colorSpace: colorSpace,

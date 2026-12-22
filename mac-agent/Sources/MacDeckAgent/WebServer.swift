@@ -34,6 +34,18 @@ final class WebServer {
         self.streamer.onPacket = { [weak self] packet, type, seq in
             self?.broadcastBinary(packet: packet, type: type, seq: seq)
         }
+        self.streamer.onError = { [weak self] message in
+            self?.broadcastToast(level: "warn", message: message)
+        }
+    }
+
+    private func broadcastToast(level: String, message: String) {
+        clientsLock.lock()
+        let active = Array(clients.values)
+        clientsLock.unlock()
+        for c in active {
+            c.sendJSON(["t": "toast", "level": level, "message": message])
+        }
     }
 
     func refreshNetworkInfo() {
@@ -369,9 +381,7 @@ final class WebServer {
             client.startReading()
             self.sendState(to: client)
 
-            if wasEmpty {
-                Task { await self.streamer.start() }
-            }
+            Task { await self.streamer.start() }
         })
     }
 

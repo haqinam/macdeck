@@ -86,6 +86,8 @@ else
 fi
 
 echo "[4/4] Launching MacDeck.app..."
+pkill -x MacDeckAgent >/dev/null 2>&1 || true
+sleep 0.3
 open "$APP_DIR"
 
 echo ""
