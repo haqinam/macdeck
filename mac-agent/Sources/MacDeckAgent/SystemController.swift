@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 import AppKit
 import CoreGraphics
 import ApplicationServices
@@ -425,8 +426,8 @@ final class SystemController {
             }
         }
         if res == KERN_SUCCESS {
-            let pageSize = Double(vm_kernel_page_size)
-            let active = Double(vmStats.active_count + vmStats.wire_count + vmStats.compressor_page_count) * pageSize
+            let pageSize = Double(getpagesize())
+            let active = (Double(vmStats.active_count) + Double(vmStats.wire_count) + Double(vmStats.compressor_page_count)) * pageSize
             usedMem = active / 1_073_741_824.0
         }
 

@@ -23,6 +23,8 @@ let package = Package(
                 .linkedFramework("CoreVideo"),
                 .linkedFramework("CoreGraphics"),
                 .linkedFramework("CoreImage"),
+                .linkedFramework("ImageIO"),
+                .linkedFramework("Combine"),
                 .linkedFramework("ApplicationServices"),
                 .linkedFramework("IOKit"),
                 .linkedFramework("Carbon")

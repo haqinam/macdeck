@@ -4,6 +4,7 @@ import VideoToolbox
 import CoreMedia
 import CoreImage
 import CoreVideo
+import ImageIO
 import AppKit
 
 final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
@@ -139,7 +140,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             guard let jpeg = self.ciContext.jpegRepresentation(
                 of: ciImage,
                 colorSpace: colorSpace,
-                options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: qualityFloat]
+                options: [CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String): qualityFloat]
             ) else { return }
 
             self.seq &+= 1
@@ -173,7 +174,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             imageBufferAttributes: nil,
             compressedDataAllocator: nil,
             outputCallback: h264OutputCallback,
-            refcon: refcon,
+            outputCallbackRefCon: refcon,
             compressionSessionOut: &session
         )
         guard status == noErr, let s = session else { return }
