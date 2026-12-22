@@ -115,7 +115,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             }
         case .audio:
             encodeAudio(sampleBuffer: sampleBuffer)
-        @unknown default:
+        default:
             break
         }
     }
@@ -174,7 +174,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             imageBufferAttributes: nil,
             compressedDataAllocator: nil,
             outputCallback: h264OutputCallback,
-            outputCallbackRefCon: refcon,
+            refcon: refcon,
             compressionSessionOut: &session
         )
         guard status == noErr, let s = session else { return }

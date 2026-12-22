@@ -166,7 +166,7 @@ struct TerminalExecResponse: Codable {
 struct ConnectedSession: Codable, Identifiable {
     let id: String
     let token: String
-    let deviceName: String
+    var deviceName: String
     let createdAt: Date
     var lastSeenAt: Date
     var remoteAddress: String
