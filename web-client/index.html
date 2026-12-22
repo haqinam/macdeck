@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="description" content="MacDeck — Complete low-latency macOS remote control, Magic Trackpad, Mac keyboard, window manager, and system deck optimized for iPhone and Galaxy Z Fold 7 over Tailscale.">
-  <meta name="theme-color" content="#0b0d10">
+  <meta name="description" content="MacDeck — Full-screen low-latency macOS remote control, Magic Trackpad, Mac keyboard, window manager, and system deck built for iPhone and Galaxy Z Fold 7 over Tailscale.">
+  <meta name="theme-color" content="#07090c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="MacDeck">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>MacDeck — Remote Mac Control Surface</title>
+  <title>MacDeck — Remote Mac Control</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
   <link rel="apple-touch-icon" href="/icons/icon.svg">
@@ -18,9 +18,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
-<body class="layout-flex" data-theme="obsidian">
+<body class="layout-canvas" data-theme="obsidian">
 
-  <!-- Pairing Overlay (Shown until authenticated) -->
+  <!-- Pairing Overlay -->
   <section id="pairing-overlay" class="pairing-overlay" aria-label="Pair with your Mac">
     <div class="pairing-card">
       <div class="pairing-brand">
@@ -65,56 +65,62 @@
       </form>
 
       <div class="pairing-footer">
-        <span>Tip: Scan the QR code in your Mac's menu bar to pre-fill the PIN. Install via Share → Add to Home Screen for full-screen foldable control.</span>
+        <span>Tip: Add to Home Screen (Share → Add to Home Screen) so Safari's browser chrome disappears completely.</span>
       </div>
     </div>
   </section>
 
-  <!-- Main Remote Control Workspace -->
+  <!-- Main Remote Workspace -->
   <div id="app-shell" class="app-shell" hidden>
 
-    <!-- Top Precision Telemetry & Utility Bar -->
-    <header class="top-bar" role="banner">
+    <!-- Ultra-Slim Top Bar (auto-compact, never steals screen space) -->
+    <header class="top-bar" id="top-bar" role="banner">
       <div class="top-bar-left">
         <span class="live-indicator" id="conn-dot" title="Connection state"></span>
-        <div class="host-identity">
-          <span class="host-name" id="top-host-name">Mac</span>
-          <span class="host-meta" id="top-host-meta">0 fps · -- ms</span>
-        </div>
-      </div>
-
-      <div class="top-bar-center">
-        <div class="segmented-control" id="layout-switcher" role="group" aria-label="Workspace Layout">
-          <button type="button" class="seg-btn active" data-layout="flex" id="btn-layout-flex" title="Flex / Laptop Split (Top Screen + Bottom Deck)">Flex</button>
-          <button type="button" class="seg-btn" data-layout="studio" id="btn-layout-studio" title="Unfolded Z Fold Studio Split">Fold</button>
-          <button type="button" class="seg-btn" data-layout="canvas" id="btn-layout-canvas" title="Full Screen Display">Full</button>
-          <button type="button" class="seg-btn" data-layout="trackpad" id="btn-layout-trackpad" title="Giant Magic Trackpad Only">Pad</button>
-        </div>
+        <span class="host-name" id="top-host-name">MacBook Pro</span>
+        <span class="host-meta" id="top-host-meta">0 fps · -- ms</span>
       </div>
 
       <div class="top-bar-right">
+        <div class="segmented-control" id="layout-switcher" role="group" aria-label="Workspace Layout">
+          <button type="button" class="seg-btn active" data-layout="canvas" id="btn-layout-canvas" title="Full Screen Mac (Recommended)">Full</button>
+          <button type="button" class="seg-btn" data-layout="flex" id="btn-layout-flex" title="Flex Mode Split (Top Screen + Bottom Deck)">Flex</button>
+          <button type="button" class="seg-btn" data-layout="studio" id="btn-layout-studio" title="Side-by-Side Split">Split</button>
+          <button type="button" class="seg-btn" data-layout="trackpad" id="btn-layout-trackpad" title="Giant Magic Trackpad Only">Pad</button>
+        </div>
+
         <select id="display-select" class="compact-select" aria-label="Select Mac display">
           <option value="0">Display 1</option>
         </select>
 
         <button type="button" id="btn-audio-toggle" class="icon-btn" aria-label="Toggle Mac Audio" title="Stream Mac Audio">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
         </button>
 
-        <button type="button" id="btn-touch-mode" class="icon-btn active" aria-label="Toggle Direct Screen Touch" title="Direct Touch on Screen: Tap to Click">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v6"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+        <button type="button" id="btn-fullscreen" class="icon-btn" aria-label="Toggle Browser Fullscreen" title="Enter Fullscreen">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
         </button>
 
-        <button type="button" id="btn-stream-settings" class="icon-btn" aria-label="Stream Settings" title="Stream Quality, Tailscale &amp; Session">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <button type="button" id="btn-stream-settings" class="icon-btn" aria-label="Stream Settings" title="Stream Quality &amp; Connection">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+
+        <button type="button" id="btn-hide-chrome" class="icon-btn" aria-label="Hide Top Bar" title="Pure Full-Bleed Screen (Hide Bars)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
         </button>
       </div>
     </header>
 
-    <!-- Main Split Workspace (Screen Pane + Foldable Control Deck) -->
+    <!-- Corner Restore Pill when Pure Full-Bleed Mode is active -->
+    <button type="button" id="btn-restore-chrome" class="restore-chrome-pill" hidden title="Show MacDeck Controls">
+      <span class="live-indicator connected"></span>
+      <span>Controls</span>
+    </button>
+
+    <!-- Main Workspace -->
     <main class="workspace-grid" id="workspace-grid">
 
-      <!-- TOP / LEFT PANE: Live Mac Screen Viewport -->
+      <!-- HERO PANE: Full-Bleed Live Mac Display -->
       <section class="screen-pane" id="screen-pane" aria-label="Live Mac Display">
         <div class="screen-stage" id="screen-stage">
           <canvas id="mac-screen-canvas" class="mac-screen-canvas"></canvas>
@@ -129,17 +135,53 @@
           </div>
         </div>
 
-        <!-- Floating Canvas Controls (visible especially in Full Screen mode) -->
-        <div class="canvas-fab-bar" id="canvas-fab-bar">
-          <button type="button" class="fab-pill" id="fab-zoom-out" title="Zoom View Out">−</button>
-          <button type="button" class="fab-pill" id="fab-zoom-in" title="Zoom View In">+</button>
-          <button type="button" class="fab-pill" id="fab-fit-mode" title="Toggle Fit / Fill">Fit</button>
-          <button type="button" class="fab-pill fab-drawer-toggle" id="fab-toggle-deck" title="Show/Hide Control Deck">Deck</button>
+        <!-- Floating Bottom Glass Dock (Full Screen Mode) -->
+        <div class="floating-dock-wrap" id="floating-dock-wrap">
+          <!-- Optional quick floating modifier bar (toggled via ⌘ button) -->
+          <div class="floating-mod-bar" id="floating-mod-bar" hidden>
+            <button type="button" class="key-chip" data-key="Escape">esc</button>
+            <button type="button" class="key-chip mod-chip" data-mod="cmd" aria-pressed="false">⌘</button>
+            <button type="button" class="key-chip mod-chip" data-mod="opt" aria-pressed="false">⌥</button>
+            <button type="button" class="key-chip mod-chip" data-mod="ctrl" aria-pressed="false">⌃</button>
+            <button type="button" class="key-chip mod-chip" data-mod="shift" aria-pressed="false">⇧</button>
+            <button type="button" class="key-chip" data-key="Tab">⇥</button>
+            <span class="dock-sep"></span>
+            <button type="button" class="shortcut-chip" data-shortcut="spotlight">Spotlight</button>
+            <button type="button" class="shortcut-chip" data-shortcut="app_switcher">⌘Tab</button>
+            <button type="button" class="shortcut-chip" data-gesture="mission_control">Spaces</button>
+            <button type="button" class="shortcut-chip" data-shortcut="copy">Copy</button>
+            <button type="button" class="shortcut-chip" data-shortcut="paste">Paste</button>
+            <button type="button" class="shortcut-chip" data-shortcut="undo">Undo</button>
+          </div>
+
+          <div class="floating-dock" id="floating-dock" role="toolbar" aria-label="Quick Remote Controls">
+            <button type="button" class="dock-btn active" id="btn-touch-mode" title="Switch between Trackpad-on-Screen (glide cursor anywhere) and Direct Tap">
+              <span id="pointer-mode-label">Trackpad</span>
+            </button>
+            <span class="dock-sep"></span>
+            <button type="button" class="dock-btn" id="dock-btn-mods" title="Quick Mac Modifiers &amp; Shortcuts">⌘</button>
+            <button type="button" class="dock-btn" id="dock-btn-keyboard" title="Pop Up Full Mac Keyboard">Keyboard</button>
+            <button type="button" class="dock-btn" id="dock-btn-controls" title="Volume, Brightness, Media &amp; Windows">System</button>
+            <button type="button" class="dock-btn" id="dock-btn-apps" title="Mac App Switcher &amp; Launcher">Apps</button>
+            <button type="button" class="dock-btn" id="dock-btn-files" title="Clipboard &amp; Mac Files">Files</button>
+            <button type="button" class="dock-btn" id="dock-btn-terminal" title="Remote Mac Terminal">Term</button>
+            <span class="dock-sep"></span>
+            <button type="button" class="dock-btn dock-btn-icon" id="fab-zoom-out" title="Zoom Out">−</button>
+            <button type="button" class="dock-btn dock-btn-icon" id="fab-zoom-in" title="Zoom In">+</button>
+            <button type="button" class="dock-btn" id="fab-fit-mode" title="Toggle Fit (Full Mac Screen) / Fill">Fit</button>
+          </div>
         </div>
       </section>
 
-      <!-- BOTTOM / RIGHT PANE: Tactile Control Deck -->
+      <!-- CONTROL DECK (Slide-Over Drawer in Full Mode, Docked Pane in Flex/Split/Pad Mode) -->
       <section class="control-deck" id="control-deck" aria-label="Mac Control Deck">
+
+        <!-- Drawer Close Handle (shown when opened as overlay in Full Screen mode) -->
+        <div class="drawer-header" id="drawer-header">
+          <div class="drawer-grip"></div>
+          <span class="drawer-title" id="drawer-title">Mac Control Deck</span>
+          <button type="button" id="btn-close-deck" class="btn btn-ghost btn-xs">Done ✕</button>
+        </div>
 
         <!-- Hinge Touch Bar: Persistent Sticky Modifiers + Core macOS Shortcuts -->
         <div class="modifier-strip" id="modifier-strip" role="toolbar" aria-label="Mac Modifiers and Quick Shortcuts">
@@ -195,12 +237,11 @@
               <div class="trackpad-body">
                 <div class="trackpad-surface" id="trackpad-surface" aria-label="Multi-touch Magic Trackpad">
                   <div class="trackpad-hint" id="trackpad-hint">
-                    <span>1-finger move &amp; tap · 2-finger scroll &amp; right-click · 3-finger swipe Spaces</span>
+                    <span>1-finger glide &amp; tap · 2-finger scroll &amp; right-click · 3-finger swipe Spaces</span>
                   </div>
                   <div class="trackpad-telemetry" id="trackpad-telemetry">Magic Trackpad</div>
                 </div>
 
-                <!-- Right-side Tactile Scroll Rail -->
                 <div class="scroll-rail" id="scroll-rail" aria-label="Precision Vertical Scroll Strip">
                   <span class="rail-label">SCROLL</span>
                 </div>
@@ -239,7 +280,6 @@
           <div class="deck-panel" id="panel-controls" role="tabpanel">
             <div class="controls-grid">
 
-              <!-- Audio & Display Sliders -->
               <div class="control-block">
                 <div class="block-header">
                   <span class="block-title">Audio &amp; Display</span>
@@ -262,7 +302,6 @@
                 </div>
               </div>
 
-              <!-- Window Snapping & Tiling -->
               <div class="control-block">
                 <div class="block-header">
                   <span class="block-title">Window Manager</span>
@@ -281,7 +320,6 @@
                 </div>
               </div>
 
-              <!-- System Toggles & Power -->
               <div class="control-block">
                 <div class="block-header">
                   <span class="block-title">System &amp; Power</span>

@@ -52,9 +52,9 @@ document.addEventListener('visibilitychange', () => {
 // ============================================================================
 
 function applyLayout(mode, persist = true) {
-  const valid = ['flex', 'studio', 'canvas', 'trackpad'];
-  const next = valid.includes(mode) ? mode : 'flex';
-  document.body.classList.remove('layout-flex', 'layout-studio', 'layout-canvas', 'layout-trackpad', 'deck-drawer-open');
+  const valid = ['canvas', 'flex', 'studio', 'trackpad'];
+  const next = valid.includes(mode) ? mode : 'canvas';
+  document.body.classList.remove('layout-flex', 'layout-studio', 'layout-canvas', 'layout-trackpad', 'deck-drawer-open', 'drawer-bottom-mode');
   document.body.classList.add(`layout-${next}`);
 
   document.querySelectorAll('#layout-switcher .seg-btn').forEach((btn) => {
@@ -65,28 +65,22 @@ function applyLayout(mode, persist = true) {
     activateDeckTab('trackpad');
   }
   if (persist) {
-    localStorage.setItem('macdeck_layout', next);
+    localStorage.setItem('macdeck_layout_v2', next);
   }
 }
 
 function chooseSmartInitialLayout() {
-  const saved = localStorage.getItem('macdeck_layout');
+  const saved = localStorage.getItem('macdeck_layout_v2');
   if (saved) return saved;
-  // Detect folded posture API (Samsung Galaxy Z Fold 7 Flex Mode)
+  // Half-folded Galaxy Z Fold 7 automatically enters Flex laptop split
   if (navigator.devicePosture && navigator.devicePosture.type === 'folded') {
     return 'flex';
   }
   if (window.matchMedia('(vertical-viewport-segments: 2)').matches) {
     return 'flex';
   }
-  if (window.matchMedia('(horizontal-viewport-segments: 2)').matches) {
-    return 'studio';
-  }
-  // Wide tablet / unfolded Z Fold 7 landscape
-  if (window.innerWidth >= 820 && window.innerHeight >= 560) {
-    return 'studio';
-  }
-  return 'flex';
+  // Default everywhere else: Full-screen immersive Mac display with floating glass dock!
+  return 'canvas';
 }
 
 if (navigator.devicePosture && typeof navigator.devicePosture.addEventListener === 'function') {
@@ -94,6 +88,8 @@ if (navigator.devicePosture && typeof navigator.devicePosture.addEventListener =
     if (navigator.devicePosture.type === 'folded') {
       applyLayout('flex', false);
       showToast('Flex Mode detected — Split Laptop Layout', 'info');
+    } else {
+      applyLayout('canvas', false);
     }
   });
 }
@@ -109,7 +105,7 @@ function activeModifiersList() {
 }
 
 function syncModifierUI() {
-  document.querySelectorAll('#modifier-strip .mod-chip').forEach((btn) => {
+  document.querySelectorAll('.mod-chip').forEach((btn) => {
     const mod = btn.dataset.mod;
     const st = modifierState[mod] || 0;
     btn.classList.toggle('armed', st === 1);
@@ -184,7 +180,6 @@ window.addEventListener('keydown', (e) => {
   if (e.shiftKey || modifierState.shift > 0) mods.push('shift');
   if (modifierState.fn > 0) mods.push('fn');
 
-  // Ignore bare modifier keys on physical keyboard
   if (['Meta', 'Control', 'Alt', 'Shift'].includes(e.key)) return;
 
   e.preventDefault();
@@ -226,10 +221,13 @@ const macKeyboard = new MacKeyboard({
 });
 
 // ============================================================================
-// DECK TABS & UI BINDINGS
+// DECK TABS, FLOATING DOCK & UI BINDINGS
 // ============================================================================
 
+let activeDeckTab = 'trackpad';
+
 function activateDeckTab(tabName) {
+  activeDeckTab = tabName;
   document.querySelectorAll('#deck-tabs .deck-tab').forEach((btn) => {
     const isActive = btn.dataset.tab === tabName;
     btn.classList.toggle('active', isActive);
@@ -239,9 +237,48 @@ function activateDeckTab(tabName) {
     panel.classList.toggle('active', panel.id === `panel-${tabName}`);
   });
 
+  const titles = {
+    trackpad: 'Magic Trackpad',
+    keyboard: 'Mac Keyboard',
+    controls: 'System & Window Controls',
+    apps: 'Mac Apps',
+    files: 'Clipboard & Mac Files',
+    terminal: 'Remote Mac Terminal'
+  };
+  if ($('drawer-title')) $('drawer-title').textContent = titles[tabName] || 'Mac Control Deck';
+  document.body.classList.toggle('drawer-bottom-mode', tabName === 'keyboard');
+
+  syncFloatingDockHighlights();
+
   if (tabName === 'files' && client.token) {
     loadDirectory(currentFilesPath);
     client.send({ t: 'clipboard.get' });
+  }
+}
+
+function toggleDrawerForTab(tabName) {
+  const isOpen = document.body.classList.contains('deck-drawer-open');
+  if (isOpen && activeDeckTab === tabName) {
+    document.body.classList.remove('deck-drawer-open');
+  } else {
+    activateDeckTab(tabName);
+    document.body.classList.add('deck-drawer-open');
+  }
+  syncFloatingDockHighlights();
+}
+
+function syncFloatingDockHighlights() {
+  const isOpen = document.body.classList.contains('deck-drawer-open');
+  const map = {
+    keyboard: 'dock-btn-keyboard',
+    controls: 'dock-btn-controls',
+    apps: 'dock-btn-apps',
+    files: 'dock-btn-files',
+    terminal: 'dock-btn-terminal'
+  };
+  for (const [tab, id] of Object.entries(map)) {
+    const el = $(id);
+    if (el) el.classList.toggle('active', isOpen && activeDeckTab === tab);
   }
 }
 
@@ -249,19 +286,36 @@ document.querySelectorAll('#deck-tabs .deck-tab').forEach((btn) => {
   btn.addEventListener('click', () => activateDeckTab(btn.dataset.tab));
 });
 
+$('btn-close-deck')?.addEventListener('click', () => {
+  document.body.classList.remove('deck-drawer-open');
+  syncFloatingDockHighlights();
+});
+
+$('dock-btn-keyboard')?.addEventListener('click', () => toggleDrawerForTab('keyboard'));
+$('dock-btn-controls')?.addEventListener('click', () => toggleDrawerForTab('controls'));
+$('dock-btn-apps')?.addEventListener('click', () => toggleDrawerForTab('apps'));
+$('dock-btn-files')?.addEventListener('click', () => toggleDrawerForTab('files'));
+$('dock-btn-terminal')?.addEventListener('click', () => toggleDrawerForTab('terminal'));
+
+$('dock-btn-mods')?.addEventListener('click', (e) => {
+  const bar = $('floating-mod-bar');
+  bar.hidden = !bar.hidden;
+  e.currentTarget.classList.toggle('active', !bar.hidden);
+});
+
 document.querySelectorAll('#layout-switcher .seg-btn').forEach((btn) => {
   btn.addEventListener('click', () => applyLayout(btn.dataset.layout));
 });
 
-// Touch Bar modifiers & quick shortcuts
-document.querySelectorAll('#modifier-strip .mod-chip').forEach((btn) => {
+// Touch Bar & Floating Mod Bar modifiers + quick shortcuts
+document.querySelectorAll('.mod-chip').forEach((btn) => {
   btn.addEventListener('click', () => {
     haptic(10);
     toggleModifier(btn.dataset.mod);
   });
 });
 
-document.querySelectorAll('#modifier-strip [data-key]').forEach((btn) => {
+document.querySelectorAll('[data-key]').forEach((btn) => {
   btn.addEventListener('click', () => {
     haptic(6);
     sendKeyPress(btn.dataset.key);
@@ -282,15 +336,55 @@ document.querySelectorAll('[data-gesture]').forEach((btn) => {
   });
 });
 
-// Canvas FAB buttons
+// Canvas zoom & Fit/Fill buttons
 $('fab-zoom-in').addEventListener('click', () => screenCanvas.adjustZoom(0.35));
 $('fab-zoom-out').addEventListener('click', () => screenCanvas.adjustZoom(-0.35));
 $('fab-fit-mode').addEventListener('click', (e) => {
   const fill = screenCanvas.toggleFillMode();
   e.currentTarget.textContent = fill ? 'Fill' : 'Fit';
 });
-$('fab-toggle-deck').addEventListener('click', () => {
-  document.body.classList.toggle('deck-drawer-open');
+
+// Pointer mode toggle (Trackpad-on-Screen vs Direct Tap)
+function syncPointerModeUI() {
+  const isTrackpad = screenCanvas.pointerMode === 'trackpad';
+  const lbl = $('pointer-mode-label');
+  if (lbl) lbl.textContent = isTrackpad ? 'Trackpad' : 'Direct Tap';
+  $('btn-touch-mode').classList.toggle('active', isTrackpad);
+}
+syncPointerModeUI();
+
+$('btn-touch-mode').addEventListener('click', () => {
+  const next = screenCanvas.pointerMode === 'trackpad' ? 'direct' : 'trackpad';
+  screenCanvas.setPointerMode(next);
+  syncPointerModeUI();
+  showToast(
+    next === 'trackpad'
+      ? 'Trackpad-on-Screen: glide anywhere to move cursor, 2-finger scroll'
+      : 'Direct Tap: tap exact spot on Mac screen to click',
+    'info'
+  );
+});
+
+// Fullscreen & Pure Full-Bleed Chrome toggle
+$('btn-fullscreen')?.addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => {
+      showToast('Tip: Use Share → Add to Home Screen for native iOS fullscreen', 'info');
+    });
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
+});
+
+$('btn-hide-chrome')?.addEventListener('click', () => {
+  document.body.classList.add('chrome-hidden');
+  document.body.classList.remove('deck-drawer-open');
+  $('btn-restore-chrome').hidden = false;
+});
+
+$('btn-restore-chrome')?.addEventListener('click', () => {
+  document.body.classList.remove('chrome-hidden');
+  $('btn-restore-chrome').hidden = true;
 });
 
 // Top bar controls
@@ -304,13 +398,6 @@ $('btn-audio-toggle').addEventListener('click', (e) => {
   e.currentTarget.classList.toggle('active', next);
   client.send({ t: 'stream.config', audio: next });
   showToast(next ? 'Mac system audio streaming ON' : 'Mac audio muted', 'info');
-});
-
-$('btn-touch-mode').addEventListener('click', (e) => {
-  const next = !screenCanvas.directTouchEnabled;
-  screenCanvas.setDirectTouch(next);
-  e.currentTarget.classList.toggle('active', next);
-  showToast(next ? 'Direct screen touch enabled' : 'Screen touch locked (Trackpad only)', 'info');
 });
 
 // Native keyboard text / dictation bridge
@@ -685,6 +772,7 @@ $('cfg-sensitivity').addEventListener('input', (e) => {
   const v = Number(e.target.value);
   $('cfg-sens-val').textContent = `${v.toFixed(1)}×`;
   trackpad.setSensitivity(v);
+  screenCanvas.setSensitivity(v);
 });
 
 $('btn-apply-settings').addEventListener('click', () => {

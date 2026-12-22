@@ -10,18 +10,28 @@ export class ScreenCanvasController {
     this.zoomValEl = zoomValEl;
     this.client = client;
 
-    this.directTouchEnabled = true;
+    // 'trackpad' = drag anywhere on screen to glide Mac cursor smoothly (recommended on phones/foldables)
+    // 'direct'   = tap exact pixel on Mac screen to click there
+    this.pointerMode = localStorage.getItem('macdeck_pointer_mode') || 'trackpad';
+    this.sensitivity = Number(localStorage.getItem('macdeck_sensitivity') || 1.6);
+
     this.zoom = 1;
     this.panX = 0;
     this.panY = 0;
     this.fillMode = false;
 
+    this.touches = new Map();
+    this.maxFingers = 0;
+    this.touchStartTs = 0;
+    this.totalMove = 0;
+    this.gestureFired = false;
+    this.threeFingerOrigin = null;
     this.pinchStartDist = 0;
     this.pinchStartZoom = 1;
     this.longPressTimer = null;
     this.touchStartPt = null;
-    this.touchMoved = false;
     this.lastTapTs = 0;
+    this.tapDragging = false;
 
     resetZoomBtn?.addEventListener('click', () => this.resetZoom());
     this.bindInteractions();
@@ -37,15 +47,24 @@ export class ScreenCanvasController {
       this.canvas.height = h;
     }
     this.ctx.drawImage(image, 0, 0, w, h);
-    if (kind === 'bitmap' && typeof image.close === 'function') {
-      image.close();
-    } else if (kind === 'videoFrame' && typeof image.close === 'function') {
+    if ((kind === 'bitmap' || kind === 'videoFrame') && typeof image.close === 'function') {
       image.close();
     }
   }
 
-  setDirectTouch(enabled) {
-    this.directTouchEnabled = Boolean(enabled);
+  setPointerMode(mode) {
+    this.pointerMode = mode === 'direct' ? 'direct' : 'trackpad';
+    localStorage.setItem('macdeck_pointer_mode', this.pointerMode);
+    return this.pointerMode;
+  }
+
+  setSensitivity(val) {
+    this.sensitivity = Math.max(0.5, Math.min(4, Number(val) || 1.6));
+  }
+
+  accelerate(delta) {
+    const boost = 1 + Math.min(2.1, Math.abs(delta) * 0.045);
+    return delta * this.sensitivity * boost;
   }
 
   toggleFillMode() {
@@ -83,14 +102,29 @@ export class ScreenCanvasController {
     }
   }
 
-  clientToNormalized(clientX, clientY) {
+  // Computes exact rendered bitmap rect inside canvas when object-fit: contain is active
+  getRenderedVideoRect() {
     const rect = this.canvas.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return null;
-    const x = (clientX - rect.left) / rect.width;
-    const y = (clientY - rect.top) / rect.height;
+    const cw = this.canvas.width || 1280;
+    const ch = this.canvas.height || 800;
+    if (this.fillMode) return rect;
+    const scale = Math.min(rect.width / cw, rect.height / ch);
+    const rw = cw * scale;
+    const rh = ch * scale;
     return {
-      x: Math.max(0, Math.min(1, x)),
-      y: Math.max(0, Math.min(1, y))
+      left: rect.left + (rect.width - rw) / 2,
+      top: rect.top + (rect.height - rh) / 2,
+      width: rw,
+      height: rh
+    };
+  }
+
+  clientToNormalized(clientX, clientY) {
+    const r = this.getRenderedVideoRect();
+    if (r.width <= 0 || r.height <= 0) return null;
+    return {
+      x: Math.max(0, Math.min(1, (clientX - r.left) / r.width)),
+      y: Math.max(0, Math.min(1, (clientY - r.top) / r.height))
     };
   }
 
@@ -101,17 +135,43 @@ export class ScreenCanvasController {
     this.rippleEl.style.top = `${clientY - rect.top}px`;
     this.rippleEl.hidden = false;
     this.rippleEl.style.animation = 'none';
-    // Force reflow to restart animation
     void this.rippleEl.offsetWidth;
     this.rippleEl.style.animation = '';
-    setTimeout(() => { this.rippleEl.hidden = true; }, 380);
+    setTimeout(() => { this.rippleEl.hidden = true; }, 350);
+  }
+
+  getCentroid() {
+    let x = 0, y = 0, n = 0;
+    for (const pt of this.touches.values()) { x += pt.x; y += pt.y; n += 1; }
+    return n > 0 ? { x: x / n, y: y / n } : { x: 0, y: 0 };
   }
 
   bindInteractions() {
     const st = this.stage;
 
-    // Touch controls on the live Mac canvas
     st.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const now = performance.now();
+
+      if (this.touches.size === 0) {
+        this.touchStartTs = now;
+        this.totalMove = 0;
+        this.maxFingers = 0;
+        this.gestureFired = false;
+        this.threeFingerOrigin = null;
+
+        if (this.pointerMode === 'trackpad' && e.touches.length === 1 && now - this.lastTapTs < 220) {
+          this.tapDragging = true;
+          this.client.send({ t: 'mouse.down', button: 'left' });
+          haptic(10);
+        }
+      }
+
+      for (const t of e.changedTouches) {
+        this.touches.set(t.identifier, { x: t.clientX, y: t.clientY });
+      }
+      this.maxFingers = Math.max(this.maxFingers, this.touches.size);
+
       if (e.touches.length === 2) {
         clearTimeout(this.longPressTimer);
         this.pinchStartDist = Math.hypot(
@@ -123,91 +183,148 @@ export class ScreenCanvasController {
           x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
           y: (e.touches[0].clientY + e.touches[1].clientY) / 2
         };
-        return;
-      }
-
-      if (e.touches.length === 1 && this.directTouchEnabled) {
+      } else if (e.touches.length === 3) {
+        clearTimeout(this.longPressTimer);
+        this.threeFingerOrigin = this.getCentroid();
+      } else if (e.touches.length === 1) {
         const t = e.touches[0];
         this.touchStartPt = { x: t.clientX, y: t.clientY };
-        this.touchMoved = false;
-
-        this.longPressTimer = setTimeout(() => {
-          if (!this.touchMoved && this.touchStartPt) {
-            const norm = this.clientToNormalized(this.touchStartPt.x, this.touchStartPt.y);
-            if (norm) {
-              this.client.send({ t: 'mouse.click', button: 'right', count: 1, x: norm.x, y: norm.y });
-              this.showRipple(this.touchStartPt.x, this.touchStartPt.y);
-              haptic(18);
-              this.touchMoved = true;
+        if (this.pointerMode === 'direct') {
+          this.longPressTimer = setTimeout(() => {
+            if (this.totalMove < 10 && this.touchStartPt) {
+              const norm = this.clientToNormalized(this.touchStartPt.x, this.touchStartPt.y);
+              if (norm) {
+                this.client.send({ t: 'mouse.click', button: 'right', count: 1, x: norm.x, y: norm.y });
+                this.showRipple(this.touchStartPt.x, this.touchStartPt.y);
+                haptic(18);
+                this.gestureFired = true;
+              }
             }
-          }
-        }, 480);
-      }
-    }, { passive: true });
-
-    st.addEventListener('touchmove', (e) => {
-      if (e.touches.length === 2 && this.pinchStartDist > 0) {
-        e.preventDefault();
-        const dist = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
-        const ratio = dist / this.pinchStartDist;
-        this.setZoom(this.pinchStartZoom * ratio);
-
-        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-        if (this.touchStartPt && this.zoom > 1.02) {
-          this.panX += (midX - this.touchStartPt.x);
-          this.panY += (midY - this.touchStartPt.y);
-          this.applyTransform();
-        }
-        this.touchStartPt = { x: midX, y: midY };
-        return;
-      }
-
-      if (e.touches.length === 1 && this.touchStartPt) {
-        const t = e.touches[0];
-        const dx = t.clientX - this.touchStartPt.x;
-        const dy = t.clientY - this.touchStartPt.y;
-        if (Math.hypot(dx, dy) > 8) {
-          clearTimeout(this.longPressTimer);
-          this.touchMoved = true;
-        }
-        if (this.zoom > 1.02) {
-          e.preventDefault();
-          this.panX += dx;
-          this.panY += dy;
-          this.touchStartPt = { x: t.clientX, y: t.clientY };
-          this.applyTransform();
-        } else if (this.directTouchEnabled && this.touchMoved) {
-          e.preventDefault();
-          const norm = this.clientToNormalized(t.clientX, t.clientY);
-          if (norm) this.client.send({ t: 'mouse.abs', x: norm.x, y: norm.y });
+          }, 480);
         }
       }
     }, { passive: false });
 
-    st.addEventListener('touchend', (e) => {
+    st.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      const count = e.touches.length;
+
+      if (count === 1) {
+        const t = e.touches[0];
+        const prev = this.touches.get(t.identifier);
+        if (prev) {
+          const rawDx = t.clientX - prev.x;
+          const rawDy = t.clientY - prev.y;
+          this.totalMove += Math.hypot(rawDx, rawDy);
+          this.touches.set(t.identifier, { x: t.clientX, y: t.clientY });
+          if (this.totalMove > 10) clearTimeout(this.longPressTimer);
+
+          if (this.pointerMode === 'trackpad') {
+            if (Math.abs(rawDx) > 0.1 || Math.abs(rawDy) > 0.1) {
+              this.client.send({
+                t: 'mouse.move',
+                dx: Number(this.accelerate(rawDx).toFixed(2)),
+                dy: Number(this.accelerate(rawDy).toFixed(2))
+              });
+            }
+          } else if (this.zoom > 1.02) {
+            this.panX += rawDx;
+            this.panY += rawDy;
+            this.applyTransform();
+          } else {
+            const norm = this.clientToNormalized(t.clientX, t.clientY);
+            if (norm) this.client.send({ t: 'mouse.abs', x: norm.x, y: norm.y });
+          }
+        }
+      } else if (count === 2) {
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        const prevMid = this.touchStartPt || { x: midX, y: midY };
+        const dx = midX - prevMid.x;
+        const dy = midY - prevMid.y;
+        this.totalMove += Math.hypot(dx, dy);
+
+        for (const t of e.touches) this.touches.set(t.identifier, { x: t.clientX, y: t.clientY });
+
+        // Pinch changes zoom; parallel 2-finger drag scrolls Mac!
+        const distDelta = Math.abs(dist - this.pinchStartDist);
+        if (this.pinchStartDist > 0 && distDelta > 28) {
+          this.setZoom(this.pinchStartZoom * (dist / this.pinchStartDist));
+          if (this.zoom > 1.02) {
+            this.panX += dx;
+            this.panY += dy;
+            this.applyTransform();
+          }
+        } else {
+          this.client.send({ t: 'mouse.scroll', dx: Math.round(dx * 2.4), dy: Math.round(dy * 2.4) });
+        }
+        this.touchStartPt = { x: midX, y: midY };
+      } else if (count >= 3) {
+        for (const t of e.touches) this.touches.set(t.identifier, { x: t.clientX, y: t.clientY });
+        if (this.threeFingerOrigin && !this.gestureFired) {
+          const cur = this.getCentroid();
+          const dx = cur.x - this.threeFingerOrigin.x;
+          const dy = cur.y - this.threeFingerOrigin.y;
+          if (Math.hypot(dx, dy) > 48) {
+            this.gestureFired = true;
+            const name = Math.abs(dx) > Math.abs(dy)
+              ? (dx > 0 ? 'space_left' : 'space_right')
+              : (dy < 0 ? 'mission_control' : 'app_expose');
+            this.client.send({ t: 'gesture', name });
+            haptic(18);
+          }
+        }
+      }
+    }, { passive: false });
+
+    const endTouch = (e) => {
+      e.preventDefault();
       clearTimeout(this.longPressTimer);
-      if (e.touches.length === 0 && this.directTouchEnabled && !this.touchMoved && this.touchStartPt) {
-        const norm = this.clientToNormalized(this.touchStartPt.x, this.touchStartPt.y);
-        if (norm) {
-          const now = performance.now();
-          const isDouble = now - this.lastTapTs < 280;
-          this.lastTapTs = now;
-          this.client.send({ t: 'mouse.click', button: 'left', count: isDouble ? 2 : 1, x: norm.x, y: norm.y });
-          this.showRipple(this.touchStartPt.x, this.touchStartPt.y);
-          haptic(8);
+      for (const t of e.changedTouches) this.touches.delete(t.identifier);
+
+      if (this.touches.size === 0) {
+        const elapsed = performance.now() - this.touchStartTs;
+        if (this.tapDragging) {
+          this.tapDragging = false;
+          this.client.send({ t: 'mouse.up', button: 'left' });
+          return;
+        }
+        if (elapsed < 280 && this.totalMove < 14 && !this.gestureFired) {
+          if (this.maxFingers === 2) {
+            this.client.send({ t: 'mouse.click', button: 'right', count: 1 });
+            haptic(14);
+          } else if (this.maxFingers === 1) {
+            if (this.pointerMode === 'direct' && this.touchStartPt) {
+              const norm = this.clientToNormalized(this.touchStartPt.x, this.touchStartPt.y);
+              if (norm) {
+                const now = performance.now();
+                const isDouble = now - this.lastTapTs < 280;
+                this.lastTapTs = now;
+                this.client.send({ t: 'mouse.click', button: 'left', count: isDouble ? 2 : 1, x: norm.x, y: norm.y });
+                this.showRipple(this.touchStartPt.x, this.touchStartPt.y);
+                haptic(8);
+              }
+            } else {
+              this.client.send({ t: 'mouse.click', button: 'left', count: 1 });
+              this.lastTapTs = performance.now();
+              haptic(8);
+            }
+          }
         }
       }
       if (e.touches.length < 2) this.pinchStartDist = 0;
-    });
+    };
 
-    // Direct mouse pointer interaction (for desktop / Fold DeX / Bluetooth mouse)
+    st.addEventListener('touchend', endTouch, { passive: false });
+    st.addEventListener('touchcancel', endTouch, { passive: false });
+
+    // Hardware mouse / trackpad pointer support (iPad Magic Keyboard / Fold DeX / Desktop)
     let pointerActive = false;
     this.canvas.addEventListener('mousedown', (e) => {
-      if (!this.directTouchEnabled) return;
       e.preventDefault();
       pointerActive = true;
       const norm = this.clientToNormalized(e.clientX, e.clientY);
@@ -218,7 +335,6 @@ export class ScreenCanvasController {
     });
 
     this.canvas.addEventListener('mousemove', (e) => {
-      if (!this.directTouchEnabled) return;
       const norm = this.clientToNormalized(e.clientX, e.clientY);
       if (norm) this.client.send({ t: 'mouse.abs', x: norm.x, y: norm.y });
     });
