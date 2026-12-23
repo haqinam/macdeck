@@ -259,7 +259,7 @@ export class ScreenCanvasController {
             this.panY += dy;
             this.applyTransform();
           }
-        } else if Math.abs(dx) > 0.4 || Math.abs(dy) > 0.4 {
+        } else if (Math.abs(dx) > 0.4 || Math.abs(dy) > 0.4) {
           this.client.send({ t: 'mouse.scroll', dx: Math.round(dx * 2.4), dy: Math.round(dy * 2.4) });
         }
         this.touchStartPt = { x: midX, y: midY };
