@@ -413,10 +413,8 @@ final class WebServer {
         }
 
         if type == "stream.ack" {
-            if let seq = json["seq"] as? UInt32 {
-                client.lastAckedSeq = seq
-            } else if let seqInt = json["seq"] as? Int {
-                client.lastAckedSeq = UInt32(max(0, seqInt))
+            if let num = json["seq"] as? NSNumber {
+                client.ackFrame(seq: num.uint32Value)
             }
             return
         }
@@ -598,12 +596,9 @@ final class WebServer {
 
         for client in active {
             if type == .jpeg {
-                // Backpressure: drop JPEG frame if client is > 2 frames behind so latency stays minimal
-                let inFlight = seq &- client.lastAckedSeq
-                if client.lastSentSeq > 0 && inFlight > 2 && inFlight < 1000 {
+                if !client.tryBeginFrame(seq: seq) {
                     continue
                 }
-                client.lastSentSeq = seq
             }
             client.sendBinary(packet)
         }
@@ -695,8 +690,9 @@ final class WSClient {
     private var readBuffer = Data()
     private var closed = false
     private let sendLock = NSLock()
-    var lastSentSeq: UInt32 = 0
-    var lastAckedSeq: UInt32 = 0
+    private var inFlightFrames: Int = 0
+    private var lastSentSeq: UInt32 = 0
+    private var lastFrameSentAt: Date = .distantPast
 
     var onText: ((String) -> Void)?
     var onClose: (() -> Void)?
@@ -705,6 +701,32 @@ final class WSClient {
         self.connection = connection
         self.token = token
         self.deviceName = deviceName
+    }
+
+    func tryBeginFrame(seq: UInt32) -> Bool {
+        sendLock.lock()
+        defer { sendLock.unlock() }
+        let now = Date()
+        if inFlightFrames >= 2 && now.timeIntervalSince(lastFrameSentAt) < 0.45 {
+            return false
+        }
+        if now.timeIntervalSince(lastFrameSentAt) >= 0.45 {
+            inFlightFrames = 0
+        }
+        inFlightFrames += 1
+        lastSentSeq = seq
+        lastFrameSentAt = now
+        return true
+    }
+
+    func ackFrame(seq: UInt32) {
+        sendLock.lock()
+        defer { sendLock.unlock() }
+        if seq == lastSentSeq {
+            inFlightFrames = 0
+        } else if inFlightFrames > 0 {
+            inFlightFrames -= 1
+        }
     }
 
     func startReading() {
