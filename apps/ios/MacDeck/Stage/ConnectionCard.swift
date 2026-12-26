@@ -22,6 +22,9 @@ struct ConnectionCard: View {
             }
         }
         .animation(.smooth(duration: 0.35), value: isWaiting)
+        .animation(.smooth(duration: 0.35), value: isTakingLong)
+        // The card has to fit in half a phone.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .task(id: isWaiting) {
             isTakingLong = false
             guard isWaiting else { return }
@@ -40,13 +43,14 @@ struct ConnectionCard: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                GlassEffectContainer {
-                    HStack(spacing: 10) {
-                        Button("Open Tailscale") { openTailscale() }
-                        Button("Try Now") { session.retryNow() }
-                    }
-                    .buttonStyle(.glass)
+                // Plain buttons, because the card is already glass.
+                HStack(spacing: 10) {
+                    Button("Open Tailscale") { openTailscale() }
+                    Button("Try Now") { session.retryNow() }
                 }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
             }
             .padding(22)
             .frame(maxWidth: 330)
@@ -103,6 +107,7 @@ struct ConnectionCard: View {
 /// A short line from the Mac, such as "Copied from your Mac".
 struct NoticeView: View {
     @Environment(MacSession.self) private var session
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -114,10 +119,17 @@ struct NoticeView: View {
                     .padding(.vertical, 11)
                     .glassEffect(.regular, in: .capsule)
                     .frame(maxWidth: 420)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .transition(arrival)
             }
         }
         .animation(.spring(duration: 0.4), value: session.notice)
+        .onChange(of: session.notice) { _, notice in
+            if let notice { AccessibilityNotification.Announcement(notice).post() }
+        }
         .allowsHitTesting(false)
+    }
+
+    private var arrival: AnyTransition {
+        reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity)
     }
 }
