@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** A sheet that is open, or on its way out. */
@@ -79,6 +80,9 @@ internal class Sheet(locals: CompositionLocalContext, title: String, onDismiss: 
 internal class Sheets { val open = mutableStateListOf<Sheet>() }
 
 internal val LocalSheets = staticCompositionLocalOf<Sheets> { error("GlassSheet needs MacDeckTheme around it") }
+
+/** On a sheet, smoke would look like a hole, so buttons there are clear. */
+internal val LocalIsOnSheet = staticCompositionLocalOf { false }
 
 /** Shows sheets over everything, in the app's own window. A dialog's window would bring the system bars back. */
 @Composable
@@ -124,7 +128,11 @@ private fun SheetView(sheet: Sheet, onGone: () -> Unit) {
     }
     suspend fun letGo(velocity: Float) {
         if (pull.value == 0f) return
-        if (pull.value > height * 0.3f || velocity > 1200f) sheet.onDismiss()
+        if (pull.value > height * 0.3f || velocity > 1200f) {
+            sheet.onDismiss()
+            // The caller takes a frame or two to let go of it.
+            delay(60)
+        }
         if (!sheet.isLeaving) pull.animateTo(0f, spring(dampingRatio = 0.86f, stiffness = 320f), velocity)
     }
     // A list inside scrolls first. Once it's at its top, pulling moves the sheet.
@@ -184,7 +192,7 @@ private fun SheetView(sheet: Sheet, onGone: () -> Unit) {
             ) {
                 Spacer(Modifier.padding(top = 7.dp).size(36.dp, 5.dp).clip(CircleShape).drawBehind { drawRect(Color.White.copy(alpha = 0.3f)) })
                 Header(sheet)
-                Box(Modifier.weight(1f, fill = false).fillMaxWidth()) { sheet.content() }
+                Box(Modifier.weight(1f, fill = false).fillMaxWidth()) { CompositionLocalProvider(LocalIsOnSheet provides true, content = sheet.content) }
             }
         }
     }
