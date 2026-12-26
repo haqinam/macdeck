@@ -88,6 +88,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -195,13 +197,13 @@ fun Modifier.glass(shape: Shape, glass: Glass = Glass.SMOKED): Modifier {
 
             val body = when (glass) {
                 Glass.CLEAR -> across(0.10f)
-                Glass.SMOKED -> across(0.62f, depth = 0.86f)
-                Glass.SOLID -> across(0.97f, depth = 0.88f)
+                Glass.SMOKED -> across(0.67f, depth = 0.86f)
+                Glass.SOLID -> across(1f, depth = 0.8f)
             }
             val sheen = when (glass) {
                 Glass.CLEAR -> 0.13f
                 Glass.SMOKED -> 0.09f
-                Glass.SOLID -> 0.07f
+                Glass.SOLID -> 0.1f
             }
             val topLight = Brush.verticalGradient(
                 listOf(white(sheen), white(sheen * 0.45f), white(sheen * 0.18f), white(sheen * 0.1f)), 0f, minOf(size.height, 120.dp.toPx()),
@@ -215,9 +217,9 @@ fun Modifier.glass(shape: Shape, glass: Glass = Glass.SMOKED): Modifier {
             val tint = Brush.horizontalGradient(
                 0f to left.copy(alpha = 0.6f), 0.3f to middle.copy(alpha = 0.12f), 0.7f to middle.copy(alpha = 0.12f), 1f to right.copy(alpha = 0.6f),
             )
-            val band = across(0.05f)
+            val band = across(0.02f)
             // Strokes are centered on the edge and clipped to the inside, so each shows half its width.
-            val bands = floatArrayOf(14f, 9f, 5f).map { Stroke(it.dp.toPx()) }
+            val bands = List(9) { Stroke((3 + it * 2.2f).dp.toPx()) }
             val line = Stroke(2.2.dp.toPx())
 
             onDrawWithContent {
@@ -388,7 +390,7 @@ fun GlassButton(title: String, onClick: () -> Unit, modifier: Modifier = Modifie
             .defaultMinSize(minWidth = 128.dp, minHeight = 54.dp)
             .graphicsLayer { alpha = strength }
             .pressable(onClick, title, enabled = enabled && !isBusy, haptic = true)
-            .then(if (isMain) Modifier.whiteGlass(CircleShape) else Modifier.glass(CircleShape))
+            .then(if (isMain) Modifier.whiteGlass(CircleShape) else Modifier.glass(CircleShape, if (LocalIsOnSheet.current) Glass.CLEAR else Glass.SMOKED))
             .padding(horizontal = 26.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -410,7 +412,7 @@ internal fun Modifier.whiteGlass(shape: Shape): Modifier {
     val light = LocalAmbience.current
     return shade(shape, 0.7f).clip(shape).drawWithCache {
         val edge = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
-        val body = Brush.horizontalGradient(listOf(0f, 0.3f, 0.7f, 1f).map { lerp(Color.White, light.along(it), if (it == 0f || it == 1f) 0.2f else 0.05f).copy(alpha = 0.95f) })
+        val body = Brush.horizontalGradient(listOf(0f, 0.3f, 0.7f, 1f).map { lerp(Color.White, light.along(it), if (it == 0f || it == 1f) 0.13f else 0.03f).copy(alpha = 0.95f) })
         val topLight = Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = 0.25f), Color.White.copy(alpha = 0f)))
         val line = Stroke(2.5.dp.toPx())
         onDrawBehind {
@@ -490,6 +492,7 @@ fun GlassSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPo
     var width by remember { mutableStateOf(1f) }
     val grip by animateFloatAsState(if (dragged != null) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 600f))
     val thumb = 30.dp
+    val density = LocalDensity.current
 
     fun move(to: Float) {
         val next = to.coerceIn(range.start, range.endInclusive)
@@ -502,6 +505,7 @@ fun GlassSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPo
             .defaultMinSize(minWidth = 120.dp)
             .fillMaxWidth()
             .height(48.dp)
+            .onSizeChanged { width = (it.width - with(density) { thumb.toPx() }).coerceAtLeast(1f) }
             .semantics {
                 contentDescription = label
                 progressBarRangeInfo = ProgressBarRangeInfo(value, range)
@@ -522,7 +526,6 @@ fun GlassSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPo
             )
             .drawBehind {
                 val inset = thumb.toPx() / 2
-                width = (size.width - inset * 2).coerceAtLeast(1f)
                 val part = (((dragged ?: value) - range.start) / length).coerceIn(0f, 1f)
                 val x = inset + width * if (isMirrored) 1 - part else part
                 val middle = size.height / 2
