@@ -20,6 +20,7 @@ final class WebServer {
     private var lastPointer: CGPoint?
     private let cursor = CursorTracker()
     private let pathMonitor = NWPathMonitor()
+    let wakefulness = Wakefulness()
     /// State snapshots and system controls run AppleScript and command line tools.
     /// Off the server queue, they can't hold up a pointer move.
     private let systemQueue = DispatchQueue(label: "com.macdeck.system", qos: .userInitiated)
@@ -174,6 +175,19 @@ final class WebServer {
         activeClients().filter(\.drawsCursor).forEach { sendPointer(position, to: $0) }
     }
 
+    /// After a click, tells the client whether it landed in text, so its keyboard can rise.
+    private func reportTextFocus(to client: WSClient) {
+        for delay in [0.12, 0.45] {
+            systemQueue.asyncAfter(deadline: .now() + delay) { [weak self, weak client] in
+                guard let self, let client, !client.toldTextFocus else { return }
+                let isText = self.system.isTextFocused()
+                client.toldTextFocus = isText
+                client.sendJSON(["t": "focus", "text": isText])
+            }
+        }
+        systemQueue.async { client.toldTextFocus = false }
+    }
+
     // MARK: - Connection health
 
     private func dropSilentClients() {
@@ -229,6 +243,12 @@ final class WebServer {
     // MARK: - Connection Handling
 
     private func handleNewConnection(_ connection: NWConnection) {
+        // Tailscale encrypts what it carries. Plain Wi-Fi doesn't, so it has to be switched on.
+        guard HostSettings.allowsLocalNetwork(hasTailscale: networkInfo.tailscaleIP != nil)
+                || NetworkTrust.isPrivate(connection.endpoint) else {
+            connection.cancel()
+            return
+        }
         connection.start(queue: queue)
         readHTTPRequest(on: connection, buffer: Data())
     }
@@ -530,6 +550,7 @@ final class WebServer {
             self.clientsLock.unlock()
 
             self.auth.setConnected(token: session.token, connected: true, deviceName: deviceHint)
+            self.wakefulness.clientsChanged(anyConnected: true)
             client.startReading()
             self.sendState(to: client)
             if let codec = query["codec"] { self.streamConfig.codec = codec }
@@ -566,6 +587,7 @@ final class WebServer {
         input.releaseAll()
         if !otherCursorClients { cursor.stop() }
         if nowEmpty {
+            wakefulness.clientsChanged(anyConnected: false)
             Task { await streamer.stop() }
         } else {
             updateCursorCapture()
@@ -655,6 +677,7 @@ final class WebServer {
             let count = json["count"] as? Int ?? 1
             input.mouseClick(button: btn, count: count, onlyLast: json["onlyLast"] as? Bool ?? false, normX: json["x"] as? Double, normY: json["y"] as? Double, displayIndex: activeDisplay)
             if json["x"] != nil { acknowledgePointer(from: client, message: json) }
+            if client.drawsCursor, btn == "left" { reportTextFocus(to: client) }
         case "mouse.scroll":
             let dx = json["dx"] as? Double ?? 0
             let dy = json["dy"] as? Double ?? 0
@@ -888,6 +911,9 @@ final class WSClient {
     private var closed = false
     private let sendLock = NSLock()
     private var flow = FlowControl()
+
+    /// Used on the system queue only.
+    var toldTextFocus = false
 
     // Used on the server queue only.
     var drawsCursor = false

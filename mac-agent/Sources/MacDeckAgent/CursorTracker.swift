@@ -10,7 +10,7 @@ final class CursorTracker {
     private var lastTIFF: Data?
 
     func start() {
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [self] in
             guard self.timer == nil else { return }
             let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.sample() }
             RunLoop.main.add(timer, forMode: .common)

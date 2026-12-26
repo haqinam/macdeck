@@ -1,0 +1,71 @@
+import SwiftUI
+
+struct SettingsView: View {
+    @Environment(MacSession.self) private var session
+    @Environment(Preferences.self) private var preferences
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmsForget = false
+
+    var body: some View {
+        @Bindable var preferences = preferences
+        let quality = ConnectionQuality(session)
+        NavigationStack {
+            Form {
+                Section("Pointer") {
+                    Picker("Touching the Mac's screen", selection: $preferences.touchStyle) {
+                        ForEach(Preferences.TouchStyle.allCases) { Text($0.title).tag($0) }
+                    }
+                    VStack(alignment: .leading) {
+                        Text("Pointer speed")
+                        Slider(value: $preferences.pointerSpeed, in: 0.5...2) {
+                            Text("Pointer speed")
+                        } minimumValueLabel: {
+                            Image(systemName: "tortoise")
+                        } maximumValueLabel: {
+                            Image(systemName: "hare")
+                        }
+                    }
+                    Toggle("Natural scrolling", isOn: $preferences.naturalScrolling)
+                    Toggle("Haptics", isOn: $preferences.haptics)
+                }
+                Section {
+                    Toggle("Raise when I click into text", isOn: $preferences.raisesKeyboard)
+                } header: {
+                    Text("Keyboard")
+                }
+                Section {
+                    Toggle("Extra smooth motion", isOn: $preferences.smoothMotion)
+                    LabeledContent("Speed", value: quality.summary)
+                } header: {
+                    Text("Connection")
+                } footer: {
+                    Text(quality.advice ?? "Extra smooth motion shows up to 120 frames a second and uses more battery. It applies the next time you connect.")
+                }
+                Section {
+                    Toggle("Ask to unlock", isOn: $preferences.requiresUnlock)
+                } footer: {
+                    Text("Asks for Touch ID, Face ID or your passcode each time you open MacDeck.")
+                }
+                Section {
+                    Button("Unpair \(session.mac?.name ?? "Mac")", role: .destructive) { confirmsForget = true }
+                        .confirmationDialog("Unpair this Mac?", isPresented: $confirmsForget, titleVisibility: .visible) {
+                            Button("Unpair", role: .destructive) {
+                                dismiss()
+                                session.forgetMac()
+                            }
+                        } message: {
+                            Text("To control it again, you'll scan the code on your Mac.")
+                        }
+                }
+            }
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done", systemImage: "checkmark") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}

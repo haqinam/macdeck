@@ -34,6 +34,9 @@ if [[ ! -x "$BIN_PATH" ]]; then
   BIN_PATH="$(find "$AGENT_DIR/.build" -type f -name MacDeckAgent -perm -u+x | head -n 1)"
 fi
 
+# macOS ties Screen Recording and Accessibility to who signed the app, so sign as before when possible.
+PREVIOUS_SIGNER="$(codesign -dvv "$APP_DIR" 2>&1 | sed -n 's/^Authority=//p' | head -n 1 || true)"
+
 echo "[2/4] Bundling $APP_DIR..."
 pkill -x MacDeckAgent >/dev/null 2>&1 || true
 for _ in 1 2 3 4 5 6 7 8 9 10; do
@@ -44,6 +47,7 @@ rm -rf "$APP_DIR"
 mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources/web-client"
 cp "$BIN_PATH" "$APP_DIR/Contents/MacOS/MacDeckAgent"
 cp -R "$WEB_DIR/." "$APP_DIR/Contents/Resources/web-client/"
+cp "$AGENT_DIR/MacDeck.icns" "$APP_DIR/Contents/Resources/MacDeck.icns"
 
 cat > "$APP_DIR/Contents/Info.plist" << 'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -63,9 +67,11 @@ cat > "$APP_DIR/Contents/Info.plist" << 'EOF'
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>1.0.0</string>
+  <string>2.0.0</string>
   <key>CFBundleVersion</key>
-  <string>1</string>
+  <string>2</string>
+  <key>CFBundleIconFile</key>
+  <string>MacDeck</string>
   <key>LSMinimumSystemVersion</key>
   <string>13.0</string>
   <key>LSUIElement</key>
@@ -73,7 +79,7 @@ cat > "$APP_DIR/Contents/Info.plist" << 'EOF'
   <key>NSHighResolutionCapable</key>
   <true/>
   <key>NSScreenCaptureUsageDescription</key>
-  <string>MacDeck streams your Mac screen and system audio privately to your paired iPhone and Galaxy Z Fold 7.</string>
+  <string>MacDeck streams your Mac screen and system audio privately to the devices you pair.</string>
   <key>NSAppleEventsUsageDescription</key>
   <string>MacDeck uses System Events to adjust volume, dark mode, and power actions when requested from your paired mobile device.</string>
 </dict>
@@ -81,7 +87,12 @@ cat > "$APP_DIR/Contents/Info.plist" << 'EOF'
 EOF
 
 # Prefer a stable code-signing identity from Keychain so macOS preserves Screen Recording & Accessibility across rebuilds
-SIGN_ID="$(security find-identity -v -p codesigning 2>/dev/null | grep -E "Apple Development|Developer ID|MacDeck" | head -n 1 | awk -F'"' '{print $2}' || true)"
+SIGN_ID="${MACDECK_SIGN_ID:-}"
+IDENTITIES="$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development|Developer ID|MacDeck/ {print $2}' || true)"
+if [[ -z "$SIGN_ID" && -n "$PREVIOUS_SIGNER" ]] && grep -Fxq "$PREVIOUS_SIGNER" <<< "$IDENTITIES"; then
+  SIGN_ID="$PREVIOUS_SIGNER"
+fi
+SIGN_ID="${SIGN_ID:-$(head -n 1 <<< "$IDENTITIES")}"
 if [[ -n "$SIGN_ID" ]]; then
   echo "Signing MacDeck.app with stable identity: $SIGN_ID"
   codesign --force --deep --sign "$SIGN_ID" "$APP_DIR" >/dev/null 2>&1 || true
@@ -104,5 +115,5 @@ echo ""
 echo "MacDeck is now running in your macOS menu bar!"
 echo "Click the Mac + iPhone icon in the top-right menu bar to:"
 echo "  1. Grant Screen Recording & Accessibility permissions (first run only)"
-echo "  2. Scan the QR code with your iPhone or Galaxy Z Fold 7"
+echo "  2. Scan the QR code with MacDeck on your phone or tablet"
 echo "  3. Add to Home Screen for full-screen foldable control"

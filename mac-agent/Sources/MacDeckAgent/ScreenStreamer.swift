@@ -124,10 +124,10 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
         Task {
             try? await Task.sleep(nanoseconds: UInt64(delaySeconds * 1_000_000_000))
             await stopInternal(keepDesired: true)
-            stateLock.lock()
-            let want = shouldRun
-            isRestarting = false
-            stateLock.unlock()
+            let want = stateLock.withLock {
+                isRestarting = false
+                return shouldRun
+            }
             if want {
                 await start()
             }
@@ -149,10 +149,10 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     func start() async {
-        stateLock.lock()
-        shouldRun = true
-        let alreadyRunning = isRunning
-        stateLock.unlock()
+        let alreadyRunning = stateLock.withLock {
+            shouldRun = true
+            return isRunning
+        }
         guard !alreadyRunning else { return }
 
         guard CGPreflightScreenCaptureAccess() else {
@@ -222,17 +222,17 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             try await scStream.startCapture()
             self.stream = scStream
             startHousekeeping()
-            stateLock.lock()
-            self.isRunning = true
-            self.forceNextKeyFrame = true
-            stateLock.unlock()
+            stateLock.withLock {
+                isRunning = true
+                forceNextKeyFrame = true
+            }
         } catch {
             let msg = "ScreenCaptureKit restarting: \(error.localizedDescription)"
             print("[MacDeck] \(msg)")
-            stateLock.lock()
-            self.isRunning = false
-            let want = self.shouldRun
-            stateLock.unlock()
+            let want = stateLock.withLock {
+                isRunning = false
+                return shouldRun
+            }
             if want {
                 scheduleRestart(delaySeconds: 1.5)
             }
@@ -244,15 +244,14 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     private func stopInternal(keepDesired: Bool) async {
-        stateLock.lock()
-        if !keepDesired {
-            shouldRun = false
+        let (wasRunning, currentStream) = stateLock.withLock {
+            if !keepDesired { shouldRun = false }
+            defer {
+                isRunning = false
+                stream = nil
+            }
+            return (isRunning, stream)
         }
-        let wasRunning = isRunning
-        isRunning = false
-        let currentStream = stream
-        stream = nil
-        stateLock.unlock()
 
         if wasRunning, let s = currentStream {
             try? await s.stopCapture()

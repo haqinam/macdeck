@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs>
+<linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#5B7CFF"/><stop offset=".36" stop-color="#A66BFF"/>
+  <stop offset=".68" stop-color="#FF6F9C"/><stop offset="1" stop-color="#FFB25E"/>
+</linearGradient>
+<linearGradient id="spill" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#6F7BFF"/><stop offset=".4" stop-color="#C27BFF"/>
+  <stop offset=".72" stop-color="#FF7FA0"/><stop offset="1" stop-color="#FFBE73"/>
+</linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".5" stop-color="#fff" stop-opacity=".36"/>
+  <stop offset="1" stop-color="#fff" stop-opacity=".1"/>
+</linearGradient>
+<linearGradient id="sheen" x1="0" y1="0" x2=".7" y2="1">
+  <stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity=".15"/>
+</linearGradient>
+<radialGradient id="room" cx=".5" cy=".56" r=".62">
+  <stop offset="0" stop-color="#34284F"/><stop offset=".5" stop-color="#151320"/><stop offset="1" stop-color="#08080C"/>
+</radialGradient>
+<mask id="falloff" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect y="560" width="1024" height="330" fill="url(#fade)"/></mask>
+<filter id="soft" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="22"/></filter>
+</defs><g transform="translate(-61 -52) scale(1.12)"><rect x="226" y="550" width="572" height="24" rx="12" fill="#fff"/><path d="M452 280 V446 L491 410 L517 470 L546 457 L520 399 L573 395 Z" fill="#fff" stroke="#fff" stroke-width="14" stroke-linejoin="round"/></g></svg>

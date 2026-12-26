@@ -78,169 +78,152 @@ final class AppController: ObservableObject {
 struct MenuBarPopoverView: View {
     @ObservedObject var controller: AppController
     @ObservedObject var auth: AuthManager
+    @State private var opensAtLogin = HostSettings.opensAtLogin
+    @State private var staysReachable = HostSettings.staysReachable
+    @State private var allowsLocalNetwork = false
 
-    var pairingLink: String {
-        "\(controller.network.preferredUrl)/?pin=\(auth.pairingPin)"
+    private var address: String {
+        allowsLocalNetwork && controller.network.tailscaleUrl == nil
+            ? controller.network.lanUrl ?? controller.network.preferredUrl
+            : controller.network.preferredUrl
     }
 
+    private var pairingLink: String { "\(address)/?pin=\(auth.pairingPin)" }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
+            header
+            if !controller.permissions.screenRecording || !controller.permissions.accessibility { permissions }
+            pairing
+            if !auth.sessions.isEmpty { devices }
+            options
+            if let message = controller.statusMessage {
+                Text(message).font(.caption).foregroundColor(.secondary)
+            }
+            footer
+        }
+        .padding(18)
+        .frame(width: 340)
+        .onAppear {
+            opensAtLogin = HostSettings.opensAtLogin
+            allowsLocalNetwork = HostSettings.allowsLocalNetwork(hasTailscale: controller.network.tailscaleIP != nil)
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 44, height: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("MacDeck").font(.headline)
+                Text(status).font(.subheadline).foregroundColor(.secondary)
+            }
+            Spacer()
+            Button(controller.paused ? "Resume" : "Pause") { controller.togglePause() }
+        }
+    }
+
+    private var status: String {
+        if controller.paused { return "Paused" }
+        if let device = auth.sessions.first(where: \.isConnected) { return "\(device.deviceName) is connected" }
+        return "Ready for your devices"
+    }
+
+    private var permissions: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("MacDeck needs your permission to show and control this Mac.").font(.subheadline)
             HStack {
-                Image(systemName: "macbook.and.iphone")
-                    .font(.title2)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("MacDeck Host")
-                        .font(.headline)
-                    Text(controller.paused ? "Remote Control Paused" : "Ready on port \(controller.port)")
-                        .font(.caption)
-                        .foregroundColor(controller.paused ? .orange : .green)
+                if !controller.permissions.screenRecording {
+                    Button("Allow Screen Recording") { controller.system.requestScreenRecordingPermission() }
                 }
-                Spacer()
-                Button(controller.paused ? "Resume" : "Pause") {
-                    controller.togglePause()
+                if !controller.permissions.accessibility {
+                    Button("Allow Accessibility") { controller.system.requestAccessibilityPermission() }
                 }
-                .controlSize(.small)
-            }
-
-            Divider()
-
-            // Permissions check
-            if !controller.permissions.screenRecording || !controller.permissions.accessibility {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("macOS Permissions Needed")
-                        .font(.caption.bold())
-                        .foregroundColor(.orange)
-                    if !controller.permissions.screenRecording {
-                        Button("Grant Screen Recording") {
-                            controller.system.requestScreenRecordingPermission()
-                        }
-                        .controlSize(.small)
-                    }
-                    if !controller.permissions.accessibility {
-                        Button("Grant Accessibility Control") {
-                            controller.system.requestAccessibilityPermission()
-                        }
-                        .controlSize(.small)
-                    }
-                }
-                .padding(8)
-                .background(Color.orange.opacity(0.12))
-                .cornerRadius(8)
-            }
-
-            // QR Code & Pairing PIN
-            HStack(alignment: .top, spacing: 12) {
-                if let qr = controller.makeQRCode(for: pairingLink) {
-                    Image(nsImage: qr)
-                        .interpolation(.none)
-                        .resizable()
-                        .frame(width: 112, height: 112)
-                        .background(Color.white)
-                        .cornerRadius(8)
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("PAIRING PIN")
-                        .font(.caption2.bold())
-                        .foregroundColor(.secondary)
-                    Text(auth.pairingPin)
-                        .font(.system(size: 24, weight: .bold, design: .monospaced))
-                    Button("New PIN") { auth.rotatePin() }
-                        .controlSize(.mini)
-                    Button("Copy Pairing URL") { controller.copyURL(pairingLink) }
-                        .controlSize(.mini)
-                }
-            }
-
-            // Network / Tailscale
-            VStack(alignment: .leading, spacing: 4) {
-                if let ts = controller.network.tailscaleUrl {
-                    HStack {
-                        Label("Tailscale", systemImage: "network")
-                            .font(.caption.bold())
-                        Spacer()
-                        Button("Copy") { controller.copyURL(ts) }
-                            .controlSize(.mini)
-                    }
-                    Text(ts)
-                        .font(.system(size: 11, design: .monospaced))
-                        .textSelection(.enabled)
-                    if !controller.network.tailscaleServeActive {
-                        Button("Enable Tailscale HTTPS (PWA Ready)") {
-                            controller.enableTailscaleHTTPS()
-                        }
-                        .controlSize(.small)
-                    }
-                } else {
-                    Text("Tailscale not detected — LAN mode active")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-
-                if let lan = controller.network.lanUrl {
-                    HStack {
-                        Text("LAN: \(lan)")
-                            .font(.system(size: 11, design: .monospaced))
-                            .foregroundColor(.secondary)
-                        Spacer()
-                        Button("Copy") { controller.copyURL(lan) }
-                            .controlSize(.mini)
-                    }
-                }
-            }
-
-            if let msg = controller.statusMessage {
-                Text(msg)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-
-            Divider()
-
-            // Paired Devices
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Paired Devices (\(auth.sessions.count))")
-                    .font(.caption.bold())
-                    .foregroundColor(.secondary)
-                if auth.sessions.isEmpty {
-                    Text("Scan QR code on phone or tablet")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                } else {
-                    ForEach(auth.sessions) { session in
-                        HStack {
-                            Circle()
-                                .fill(session.isConnected ? Color.green : Color.gray)
-                                .frame(width: 7, height: 7)
-                            Text(session.deviceName)
-                                .font(.caption)
-                            Spacer()
-                            Button("Revoke") { controller.revokeSession(session) }
-                                .controlSize(.mini)
-                        }
-                    }
-                }
-            }
-
-            Divider()
-
-            HStack {
-                Button("Refresh") { controller.refresh() }
-                    .controlSize(.small)
-                Button("Update") {
-                    controller.statusMessage = "Updating MacDeck (~15s)..."
-                    controller.system.triggerSelfUpdate()
-                }
-                .controlSize(.small)
-                Spacer()
-                Button("Quit MacDeck") {
-                    controller.server.stop()
-                    NSApp.terminate(nil)
-                }
-                .controlSize(.small)
             }
         }
-        .padding(14)
-        .frame(width: 320)
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var pairing: some View {
+        HStack(spacing: 16) {
+            if let code = controller.makeQRCode(for: pairingLink) {
+                Image(nsImage: code)
+                    .interpolation(.none)
+                    .resizable()
+                    .padding(8)
+                    .frame(width: 132, height: 132)
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: 14))
+                    .accessibilityLabel("Pairing code")
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Pair a device").font(.headline)
+                Text("Scan this in MacDeck on your phone or tablet.")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(auth.pairingPin)
+                    .font(.system(size: 22, weight: .semibold))
+                    .monospacedDigit()
+                    .textSelection(.enabled)
+                Button("Copy Link") { controller.copyURL(pairingLink) }.controlSize(.small)
+            }
+        }
+    }
+
+    private var devices: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Your devices").font(.headline)
+            ForEach(auth.sessions) { session in
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(session.isConnected ? Color.green : Color.secondary.opacity(0.4))
+                        .frame(width: 7, height: 7)
+                    Text(session.deviceName)
+                    Spacer()
+                    Button("Remove") { controller.revokeSession(session) }.controlSize(.small)
+                }
+            }
+        }
+    }
+
+    private var options: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle("Open at login", isOn: $opensAtLogin)
+                .onChange(of: opensAtLogin) { HostSettings.opensAtLogin = $0 }
+            Toggle("Stay awake when plugged in", isOn: $staysReachable)
+                .onChange(of: staysReachable) {
+                    HostSettings.staysReachable = $0
+                    controller.server.wakefulness.settingsChanged()
+                }
+            Toggle("Allow Wi-Fi without Tailscale (not encrypted)", isOn: $allowsLocalNetwork)
+                .onChange(of: allowsLocalNetwork) { HostSettings.setAllowsLocalNetwork($0) }
+            if controller.network.tailscaleUrl == nil {
+                Text("Tailscale isn't running, so devices can only connect on this Wi-Fi network.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            } else if !controller.network.tailscaleServeActive {
+                Button("Turn On HTTPS for the Web App") { controller.enableTailscaleHTTPS() }.controlSize(.small)
+            }
+        }
+        .toggleStyle(.checkbox)
+    }
+
+    private var footer: some View {
+        HStack {
+            Button("Update") {
+                controller.statusMessage = "Updating MacDeck. It reopens by itself."
+                controller.system.triggerSelfUpdate()
+            }
+            Spacer()
+            Button("Quit") {
+                controller.server.stop()
+                NSApp.terminate(nil)
+            }
+        }
+        .controlSize(.small)
     }
 }
 
@@ -255,6 +238,7 @@ final class MenuBarDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        HostSettings.enableLoginItemOnFirstLaunch()
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let btn = item.button {
             btn.image = NSImage(systemSymbolName: "macbook.and.iphone", accessibilityDescription: "MacDeck")
