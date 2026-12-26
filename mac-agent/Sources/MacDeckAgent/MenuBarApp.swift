@@ -226,6 +226,11 @@ struct MenuBarPopoverView: View {
             HStack {
                 Button("Refresh") { controller.refresh() }
                     .controlSize(.small)
+                Button("Update") {
+                    controller.statusMessage = "Updating MacDeck (~15s)..."
+                    controller.system.triggerSelfUpdate()
+                }
+                .controlSize(.small)
                 Spacer()
                 Button("Quit MacDeck") {
                     controller.server.stop()

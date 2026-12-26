@@ -609,6 +609,9 @@ final class WebServer {
                     client.sendJSON(["t": "rpc.res", "reqId": reqId, "ok": true, "data": obj])
                 }
             }
+        case "sys.update":
+            broadcastToast(level: "info", message: "Updating MacDeck on Mac (~15s)… reconnecting automatically.")
+            system.triggerSelfUpdate()
         default:
             break
         }

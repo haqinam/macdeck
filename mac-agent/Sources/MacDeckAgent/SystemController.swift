@@ -399,6 +399,25 @@ final class SystemController {
         }
     }
 
+    func triggerSelfUpdate() {
+        let script = """
+        nohup /bin/bash -c '
+          set -e
+          sleep 0.4
+          if [ -d "$HOME/macdeck/.git" ]; then
+            cd "$HOME/macdeck" && git pull --ff-only origin main
+          else
+            rm -rf "$HOME/macdeck" && git clone https://github.com/haqinam/macdeck.git "$HOME/macdeck"
+          fi
+          bash "$HOME/macdeck/scripts/install-mac.sh"
+        ' >/tmp/macdeck-update.log 2>&1 </dev/null &
+        """
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: "/bin/bash")
+        proc.arguments = ["-c", script]
+        try? proc.run()
+    }
+
     // MARK: - Telemetry & Snapshot
 
     func batteryInfo() -> BatteryInfo {

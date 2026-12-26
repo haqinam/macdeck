@@ -795,6 +795,21 @@ $('btn-unpair').addEventListener('click', () => {
   client.unpair();
 });
 
+$('btn-update-macdeck')?.addEventListener('click', () => {
+  $('settings-modal').hidden = true;
+  client.send({ t: 'sys.update' });
+  showToast('Updating MacDeck on your Mac (~15s)…', 'info');
+  // Auto-reload once the restarted host comes back up
+  let sawDisconnect = false;
+  const onStatus = (st) => {
+    if (st === 'disconnected') sawDisconnect = true;
+    if (st === 'connected' && sawDisconnect) {
+      location.reload();
+    }
+  };
+  client.on('status', onStatus);
+});
+
 // ============================================================================
 // STATE SYNCHRONIZATION & PAIRING LIFECYCLE
 // ============================================================================
