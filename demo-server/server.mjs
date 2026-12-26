@@ -783,7 +783,8 @@ server.on('upgrade', (req, socket) => {
   startStreamingLoop();
 });
 
-server.listen(PORT, '0.0.0.0', () => {
+// The terminal here runs real commands and the PIN is public, so only this computer can connect unless HOST says otherwise.
+server.listen(PORT, process.env.HOST ?? '127.0.0.1', () => {
   console.log(`==================================================`);
   console.log(`  MacDeck Interactive Simulator running on :${PORT}`);
   console.log(`  Pairing PIN : ${PAIRING_PIN}`);

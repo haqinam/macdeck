@@ -82,6 +82,8 @@ private struct KeyCap: View {
     @State private var isGliding = false
     @State private var lastPoint = CGPoint.zero
 
+    @GestureState private var isTouched = false
+
     private static let feedback = UIImpactFeedbackGenerator(style: .light)
 
     private var isLit: Bool {
@@ -101,11 +103,17 @@ private struct KeyCap: View {
             .contentShape(.rect.inset(by: -2.5))
             .gesture(
                 DragGesture(minimumDistance: 0)
+                    .updating($isTouched) { _, touched, _ in touched = true }
                     .onChanged { value in
                         if !isDown { press(at: value.location) } else { move(to: value.location, from: value.startLocation) }
                     }
                     .onEnded { _ in release() }
             )
+            .onChange(of: isTouched) {
+                // iOS can take a touch away without ending the gesture, which would leave the key repeating.
+                guard !isTouched else { return }
+                Task { if isDown, !isTouched { letGo() } }
+            }
             .onDisappear { repeating?.cancel() }
             .accessibilityElement()
             .accessibilityLabel(key.label)
@@ -169,9 +177,13 @@ private struct KeyCap: View {
     }
 
     private func release() {
+        if key.id == "Space", !isGliding { session.tapKey("Space") }
+        letGo()
+    }
+
+    private func letGo() {
         repeating?.cancel()
         repeating = nil
-        if key.id == "Space", !isGliding { session.tapKey("Space") }
         isGliding = false
         isDown = false
     }

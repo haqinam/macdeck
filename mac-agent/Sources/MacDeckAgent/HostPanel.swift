@@ -35,7 +35,6 @@ struct HostPanel: View {
         }
         .background { backdrop.ignoresSafeArea() }
         .environment(\.colorScheme, .dark)
-        .tint(Palette.violet)
         .onAppear(perform: appear)
         .onChange(of: controller.paused) { _ in settleLid() }
         .onChange(of: auth.sessions.count) { _ in pairsAnother = false }
@@ -324,6 +323,7 @@ struct HostPanel: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .toggleStyle(.switch)
+        .tint(Palette.violet)
         .controlSize(.small)
     }
 

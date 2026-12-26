@@ -1,4 +1,4 @@
-import CoreGraphics
+import SwiftUI
 
 /// Divides the window between the Mac's screen and the controls.
 ///
@@ -91,5 +91,11 @@ struct StagePlan: Equatable {
     static func keyboardHeight(in space: CGFloat) -> CGFloat {
         let shared = min(max(space * 0.56, 230), 320)
         return space - shared - gap >= shortestPad ? shared : max(space, 0)
+    }
+
+    /// A closed iPhone Duo keeps a whole column clear beside its camera. Below the camera, the controls can use it.
+    func deckInsets(_ insets: EdgeInsets, cameras: [CGRect]) -> EdgeInsets {
+        guard style == .stacked, !cameras.isEmpty, !cameras.contains(where: { $0.intersects(deck) }) else { return insets }
+        return EdgeInsets(top: insets.top, leading: 0, bottom: insets.bottom, trailing: 0)
     }
 }

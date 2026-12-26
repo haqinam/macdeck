@@ -15,7 +15,7 @@ struct StageView: View {
         // The outer reader knows what the system covers. The inner one spans the whole window, fold included.
         GeometryReader { safe in
             GeometryReader { full in
-                stage(size: full.size, insets: full.clearing(safe.safeAreaInsets), fold: full.activeFold)
+                stage(size: full.size, insets: full.clearing(safe.safeAreaInsets), fold: full.activeFold, cameras: full.cameras)
             }
             .ignoresSafeArea()
         }
@@ -31,7 +31,7 @@ struct StageView: View {
         }
     }
 
-    private func stage(size: CGSize, insets: EdgeInsets, fold: CGRect?) -> some View {
+    private func stage(size: CGSize, insets: EdgeInsets, fold: CGRect?, cameras: [CGRect]) -> some View {
         let fitsMacKeyboard = StagePlan.fitsMacKeyboard(size: size, fold: fold)
         let keyboard: StagePlan.Keyboard = !controls.typing ? .none : fitsMacKeyboard ? .mac : .system
         let plan = StagePlan(
@@ -51,7 +51,7 @@ struct StageView: View {
             LightLine()
                 .placed(in: plan.light)
                 .opacity(plan.style == .immersive ? 0 : 1)
-            surface(plan, keyboard: keyboard, size: size, insets: insets)
+            surface(plan, keyboard: keyboard, size: size, insets: plan.deckInsets(insets, cameras: cameras))
             keyCapture(usesSystemKeyboard: !fitsMacKeyboard)
             NoticeView()
                 .frame(width: plan.screen.width)
@@ -60,7 +60,8 @@ struct StageView: View {
         .animation(.stage(reduceMotion: reduceMotion), value: plan)
         .sensoryFeedback(trigger: plan.style) { old, new in
             // The click of a lid settling into place.
-            preferences.haptics && old != new && (new == .laptop || new == .book) ? .impact(weight: .medium, intensity: 0.8) : nil
+            guard preferences.haptics, old != new, new == .laptop || new == .book else { return nil }
+            return .impact(weight: .medium, intensity: 0.8)
         }
     }
 
@@ -90,7 +91,7 @@ struct StageView: View {
             FloatingControls()
                 .padding(insets)
                 .padding(12)
-                .frame(width: size.width, height: size.height)
+                .frame(width: size.width, height: size.height, alignment: .bottom)
                 .transition(.opacity)
         } else {
             DeckView(plan: plan, keyboard: keyboard, legendLight: hinge.lift, insets: insets)
@@ -125,11 +126,16 @@ extension GeometryProxy {
         return nil
     }
 
+    /// Cameras and other parts of the screen that can't show anything.
+    var cameras: [CGRect] {
+        guard #available(iOS 27.1, *) else { return [] }
+        return reservedRegions(kind: .occlusion).map(\.frame)
+    }
+
     /// The safe area, grown to clear a camera or iPad's window buttons in a top corner. iOS doesn't count those itself.
     func clearing(_ safeArea: EdgeInsets) -> EdgeInsets {
-        guard #available(iOS 27.1, *) else { return safeArea }
         // Anything taller is at the side, where moving down wouldn't help.
-        let corners = reservedRegions(kind: .occlusion).map(\.frame).filter { $0.maxY <= 100 }
+        let corners = cameras.filter { $0.maxY <= 100 }
         var insets = safeArea
         insets.top = max(insets.top, corners.map(\.maxY).max() ?? 0)
         return insets

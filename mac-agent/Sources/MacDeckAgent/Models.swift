@@ -86,7 +86,7 @@ struct NetworkInfo: Codable {
 
     /// The address to type by hand. Clients fill in "http://" and the usual port themselves.
     var typedAddress: String {
-        let host = tailscaleDNS ?? tailscaleIP ?? lanIP ?? hostname
+        let host = tailscaleIP ?? tailscaleDNS ?? lanIP ?? hostname
         return port == 9455 ? host : "\(host):\(port)"
     }
 }

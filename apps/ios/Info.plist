@@ -39,6 +39,8 @@
 			     NWConnection that carries the screen. Tailscale encrypts everything sent to these. -->
 			<key>100.64.0.0/10</key>
 			<dict><key>NSExceptionAllowsInsecureHTTPLoads</key><true/></dict>
+			<key>fd7a:115c:a1e0::/48</key>
+			<dict><key>NSExceptionAllowsInsecureHTTPLoads</key><true/></dict>
 			<!-- NSIncludesSubdomains is documented to reach one level: name.ts.net, not mac.name.ts.net.
 			     Until that's tested on a device, plain http has to use the Mac's 100.x address. -->
 			<key>ts.net</key>

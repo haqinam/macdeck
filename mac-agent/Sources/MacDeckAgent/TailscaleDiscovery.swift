@@ -67,7 +67,9 @@ final class TailscaleDiscovery {
             tsUrl = nil
         }
 
-        let preferred = tsUrl ?? lanUrl ?? "http://127.0.0.1:\(port)"
+        // Without HTTPS, the number is safer than the name: iOS allows plain http to Tailscale's addresses, not to every name.
+        let numbered = serveActive ? nil : tsIP.map { "http://\($0):\(port)" }
+        let preferred = numbered ?? tsUrl ?? lanUrl ?? "http://127.0.0.1:\(port)"
         return NetworkInfo(
             hostname: hostname,
             port: port,

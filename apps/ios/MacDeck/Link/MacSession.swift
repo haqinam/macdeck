@@ -326,7 +326,7 @@ final class MacSession {
         case .pong(let sentAt):
             // Only now has the connection proved itself. One that opens and drops at once keeps backing off.
             failures = 0
-            let sample = (ProcessInfo.processInfo.systemUptime - sentAt) * 1000
+            let sample = (Self.clock - sentAt) * 1000
             latency = latency.map { $0 * 0.7 + sample * 0.3 } ?? sample
         case .pointer(let point, let number):
             pointer.confirm(point, through: number)
@@ -370,8 +370,12 @@ final class MacSession {
         socket?.send(message)
     }
 
+    /// Seconds since the app started counting. How long the device has been on is nobody else's business.
+    private static let clockStart = ProcessInfo.processInfo.systemUptime
+    private static var clock: Double { ProcessInfo.processInfo.systemUptime - clockStart }
+
     private func ping() {
-        send("ping", ["ts": ProcessInfo.processInfo.systemUptime])
+        send("ping", ["ts": Self.clock])
     }
 
     /// The Mac ignores input while it is paused, so predicting a move then would only drift.
