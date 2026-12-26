@@ -106,6 +106,13 @@ for _ in {1..20}; do
   sleep 0.2
 done
 pkill -9 -x MacDeckAgent >/dev/null 2>&1 || true
+NEW_SIGNER="$(codesign -dvv "$APP_DIR" 2>&1 | sed -n 's/^Authority=//p' | head -n 1 || true)"
+if [[ -d "$INSTALLED_APP" && ( -z "$NEW_SIGNER" || "$NEW_SIGNER" != "$PREVIOUS_SIGNER" ) ]]; then
+  # The old switches stay on in System Settings but don't count for the new signature. Clear them so macOS asks again.
+  tccutil reset ScreenCapture com.macdeck.host >/dev/null 2>&1 || true
+  tccutil reset Accessibility com.macdeck.host >/dev/null 2>&1 || true
+  echo "The signature changed, so macOS asks for Screen Recording and Accessibility once more."
+fi
 rm -rf "$INSTALLED_APP"
 mv "$APP_DIR" "$INSTALLED_APP"
 sleep 0.5
