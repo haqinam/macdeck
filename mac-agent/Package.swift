@@ -29,6 +29,11 @@ let package = Package(
                 .linkedFramework("IOKit"),
                 .linkedFramework("Carbon")
             ]
+        ),
+        .testTarget(
+            name: "MacDeckAgentTests",
+            dependencies: ["MacDeckAgent"],
+            path: "Tests/MacDeckAgentTests"
         )
     ]
 )

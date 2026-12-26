@@ -202,7 +202,7 @@ struct MenuBarPopoverView: View {
                     .font(.caption.bold())
                     .foregroundColor(.secondary)
                 if auth.sessions.isEmpty {
-                    Text("Scan QR code on iPhone or Galaxy Z Fold 7")
+                    Text("Scan QR code on phone or tablet")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 } else {

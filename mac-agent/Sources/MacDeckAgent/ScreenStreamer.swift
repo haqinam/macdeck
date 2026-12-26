@@ -24,7 +24,23 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
     private var lastJpegPacketValue: Data?
     private var forceNextKeyFrame = false
 
-    var onPacket: ((Data, FramePacketType, UInt32) -> Void)?
+    // Used on captureQueue only.
+    private var latestFrame: CVPixelBuffer?
+    private var latestIsUnsent = false
+    private var lastEncodeAt: TimeInterval = 0
+    private var refinementsLeft = 0
+    private var housekeeping: DispatchSourceTimer?
+    private var bitrate = BitrateController(ceiling: 12_000_000)
+
+    private var lastGlow: [Int] = []
+    private var lastGlowAt: TimeInterval = 0
+
+    /// Average screen colors, for clients that light their controls with them.
+    /// Eight 0xRRGGBB values: four across the top half, then four across the bottom half.
+    var onGlow: (([Int]) -> Void)?
+    /// Asked before each encode. Returning false holds the newest capture until `pump()`.
+    var mayEncode: (() -> Bool)?
+    var onPacket: ((Data, FramePacketType, UInt32, _ isKeyframe: Bool) -> Void)?
     var onError: ((String) -> Void)?
     var onDisplaysChanged: ((Int) -> Void)?
 
@@ -38,6 +54,25 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
         stateLock.lock()
         forceNextKeyFrame = true
         stateLock.unlock()
+        // A still screen produces no captures, so answer from the last one.
+        captureQueue.async { [weak self] in self?.encodeLatest() }
+    }
+
+    /// Call when a client catches up, to send the newest capture that was held back.
+    func pump() {
+        captureQueue.async { [weak self] in
+            guard let self, self.latestIsUnsent else { return }
+            self.encodeLatest()
+        }
+    }
+
+    /// Feeds the bitrate controller with how long frames are queueing on the way to a client.
+    func report(queueDelay: TimeInterval) {
+        captureQueue.async { [weak self] in
+            guard let self, let session = self.compressionSession,
+                  let rate = self.bitrate.observe(queueDelay: queueDelay, now: ProcessInfo.processInfo.systemUptime) else { return }
+            VTSessionSetProperty(session, key: kVTCompressionPropertyKey_AverageBitRate, value: NSNumber(value: rate))
+        }
     }
 
     override init() {
@@ -105,6 +140,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             || newConfig.scale != config.scale
             || newConfig.fps != config.fps
             || newConfig.audio != config.audio
+            || newConfig.showsCursor != config.showsCursor
             || newConfig.codec != config.codec
         self.config = newConfig
         if needsRestart && shouldRun {
@@ -138,7 +174,10 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             }
             onDisplaysChanged?(clampedIdx)
 
-            let display = content.displays[clampedIdx]
+            // The two display lists can be in a different order, so match by ID.
+            let display = Self.displayID(at: clampedIdx).flatMap { id in
+                content.displays.first { $0.displayID == id }
+            } ?? content.displays[clampedIdx]
             let filter = SCContentFilter(display: display, excludingWindows: [])
             let scConfig = SCStreamConfiguration()
 
@@ -160,10 +199,11 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             scConfig.width = targetW
             scConfig.height = targetH
             scConfig.scalesToFit = true
-            scConfig.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(max(5, min(60, config.fps))))
-            scConfig.showsCursor = true
+            scConfig.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(max(5, min(120, config.fps))))
+            scConfig.showsCursor = config.showsCursor
             scConfig.pixelFormat = kCVPixelFormatType_32BGRA
-            scConfig.queueDepth = 4
+            // One buffer is retained here for refinement, on top of those ScreenCaptureKit cycles.
+            scConfig.queueDepth = 6
             scConfig.capturesAudio = config.audio
             scConfig.sampleRate = 48000
             scConfig.channelCount = 2
@@ -181,6 +221,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             }
             try await scStream.startCapture()
             self.stream = scStream
+            startHousekeeping()
             stateLock.lock()
             self.isRunning = true
             self.forceNextKeyFrame = true
@@ -216,7 +257,104 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
         if wasRunning, let s = currentStream {
             try? await s.stopCapture()
         }
-        teardownH264Encoder()
+        captureQueue.sync {
+            housekeeping?.cancel()
+            housekeeping = nil
+            latestFrame = nil
+            latestIsUnsent = false
+            lastGlow = []
+            teardownH264Encoder()
+        }
+    }
+
+    private static func displayID(at index: Int) -> CGDirectDisplayID? {
+        var count: UInt32 = 0
+        CGGetActiveDisplayList(0, nil, &count)
+        var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
+        CGGetActiveDisplayList(count, &ids, &count)
+        return ids.indices.contains(index) ? ids[index] : nil
+    }
+
+    // MARK: - Encoding decisions
+
+    private func startHousekeeping() {
+        captureQueue.async { [weak self] in
+            guard let self else { return }
+            self.housekeeping?.cancel()
+            let timer = DispatchSource.makeTimerSource(queue: self.captureQueue)
+            timer.schedule(deadline: .now() + 0.1, repeating: 0.1)
+            timer.setEventHandler { [weak self] in self?.settle() }
+            timer.resume()
+            self.housekeeping = timer
+        }
+    }
+
+    /// Once motion stops, resends the last capture a few times so text sharpens from
+    /// motion quality to full quality. Also retries a capture that was held back.
+    private func settle() {
+        guard ProcessInfo.processInfo.systemUptime - lastEncodeAt > 0.09 else { return }
+        if latestIsUnsent {
+            encodeLatest()
+        } else if refinementsLeft > 0, config.codec == "h264" {
+            refinementsLeft -= 1
+            encodeLatest()
+        }
+    }
+
+    private func encodeLatest() {
+        guard let frame = latestFrame else { return }
+        guard mayEncode?() ?? true else {
+            latestIsUnsent = true
+            return
+        }
+        latestIsUnsent = false
+        lastEncodeAt = ProcessInfo.processInfo.systemUptime
+        if config.codec == "h264", let session = compressionSession {
+            stateLock.lock()
+            let forceKey = forceNextKeyFrame
+            forceNextKeyFrame = false
+            stateLock.unlock()
+            let properties: CFDictionary? = forceKey
+                ? ([kVTEncodeFrameOptionKey_ForceKeyFrame as String: true] as CFDictionary)
+                : nil
+            // Host time rather than capture time: a refined frame reuses an old capture.
+            let pts = CMClockGetTime(CMClockGetHostTimeClock())
+            VTCompressionSessionEncodeFrame(session, imageBuffer: frame, presentationTimeStamp: pts, duration: .invalid, frameProperties: properties, sourceFrameRefcon: nil, infoFlagsOut: nil)
+        } else {
+            encodeJPEG(pixelBuffer: frame)
+        }
+    }
+
+    private func updateGlow(from buffer: CVPixelBuffer) {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard let onGlow, now - lastGlowAt > 0.2 else { return }
+        lastGlowAt = now
+        CVPixelBufferLockBaseAddress(buffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(buffer)?.assumingMemoryBound(to: UInt8.self) else { return }
+        let width = CVPixelBufferGetWidth(buffer), height = CVPixelBufferGetHeight(buffer)
+        let rowBytes = CVPixelBufferGetBytesPerRow(buffer)
+        let columns = 4, rows = 2, samples = 14
+
+        var colors: [Int] = []
+        for row in 0..<rows {
+            for column in 0..<columns {
+                var red = 0, green = 0, blue = 0
+                for y in 0..<samples {
+                    for x in 0..<samples {
+                        let px = (column * samples + x) * width / (columns * samples)
+                        let py = (row * samples + y) * height / (rows * samples)
+                        let pixel = base + py * rowBytes + px * 4
+                        blue += Int(pixel[0]); green += Int(pixel[1]); red += Int(pixel[2])
+                    }
+                }
+                let count = samples * samples
+                colors.append((red / count) << 16 | (green / count) << 8 | (blue / count))
+            }
+        }
+        guard colors != lastGlow else { return }
+        lastGlow = colors
+        onGlow(colors)
     }
 
     // MARK: - SCStreamOutput
@@ -226,19 +364,10 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
         switch type {
         case .screen:
             guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
-            let pts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
-            if config.codec == "h264", let session = compressionSession {
-                stateLock.lock()
-                let forceKey = forceNextKeyFrame
-                forceNextKeyFrame = false
-                stateLock.unlock()
-                let frameProps: CFDictionary? = forceKey
-                    ? ([kVTEncodeFrameOptionKey_ForceKeyFrame as String: true] as CFDictionary)
-                    : nil
-                VTCompressionSessionEncodeFrame(session, imageBuffer: pixelBuffer, presentationTimeStamp: pts, duration: .invalid, frameProperties: frameProps, sourceFrameRefcon: nil, infoFlagsOut: nil)
-            } else {
-                encodeJPEG(pixelBuffer: pixelBuffer)
-            }
+            latestFrame = pixelBuffer
+            refinementsLeft = 4
+            encodeLatest()
+            updateGlow(from: pixelBuffer)
         case .audio:
             encodeAudio(sampleBuffer: sampleBuffer)
         default:
@@ -289,7 +418,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             self.stateLock.lock()
             self.lastJpegPacketValue = packet
             self.stateLock.unlock()
-            self.onPacket?(packet, .jpeg, self.seq)
+            self.onPacket?(packet, .jpeg, self.seq, true)
         }
     }
 
@@ -299,27 +428,37 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
         teardownH264Encoder()
         var session: VTCompressionSession?
         let refcon = Unmanaged.passUnretained(self).toOpaque()
-        let status = VTCompressionSessionCreate(
-            allocator: kCFAllocatorDefault,
-            width: Int32(width),
-            height: Int32(height),
-            codecType: kCMVideoCodecType_H264,
-            encoderSpecification: nil,
-            imageBufferAttributes: nil,
-            compressedDataAllocator: nil,
-            outputCallback: h264OutputCallback,
-            refcon: refcon,
-            compressionSessionOut: &session
-        )
-        guard status == noErr, let s = session else { return }
+        // Low-latency rate control keeps each frame close to its share of the bitrate,
+        // so one busy frame can't clog the link. Not every encoder offers it.
+        let lowLatency = [kVTVideoEncoderSpecification_EnableLowLatencyRateControl: kCFBooleanTrue] as CFDictionary
+        for specification in [lowLatency, nil] where session == nil {
+            _ = VTCompressionSessionCreate(
+                allocator: kCFAllocatorDefault,
+                width: Int32(width),
+                height: Int32(height),
+                codecType: kCMVideoCodecType_H264,
+                encoderSpecification: specification,
+                imageBufferAttributes: nil,
+                compressedDataAllocator: nil,
+                outputCallback: h264OutputCallback,
+                refcon: refcon,
+                compressionSessionOut: &session
+            )
+        }
+        guard let s = session else {
+            onError?("The Mac's video encoder isn't available; using JPEG.")
+            return
+        }
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_RealTime, value: kCFBooleanTrue)
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_ProfileLevel, value: kVTProfileLevel_H264_Main_AutoLevel)
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_AllowFrameReordering, value: kCFBooleanFalse)
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_MaxFrameDelayCount, value: NSNumber(value: 1))
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_ExpectedFrameRate, value: NSNumber(value: fps))
-        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_MaxKeyFrameInterval, value: NSNumber(value: max(30, fps * 2)))
-        let bitrate = max(3_500_000, min(18_000_000, config.quality * 140_000))
-        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_AverageBitRate, value: NSNumber(value: bitrate))
+        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_MaxKeyFrameInterval, value: NSNumber(value: fps * 20))
+        let ceiling = max(3_500_000, min(20_000_000, config.quality * 200_000))
+        let controller = BitrateController(ceiling: ceiling)
+        captureQueue.async { self.bitrate = controller }
+        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_AverageBitRate, value: NSNumber(value: controller.current))
         VTCompressionSessionPrepareToEncodeFrames(s)
         compressionSession = s
     }
@@ -383,7 +522,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             seq: seq,
             timestampMs: ts
         )
-        onPacket?(header.encode(with: annexB), .h264, seq)
+        onPacket?(header.encode(with: annexB), .h264, seq, isKeyframe)
     }
 
     // MARK: - System Audio (PCM Int16 Stereo 48kHz)
@@ -415,7 +554,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             seq: seq,
             timestampMs: ts
         )
-        onPacket?(header.encode(with: pcm), .pcmAudio, seq)
+        onPacket?(header.encode(with: pcm), .pcmAudio, seq, true)
     }
 }
 

@@ -70,6 +70,18 @@ final class TailscaleDiscovery {
         )
     }
 
+    /// How Tailscale reaches a peer: straight to it, or through a relay, which adds latency.
+    static func route(to peerIP: String) -> (direct: Bool, relay: String)? {
+        guard let bin = tailscaleBinary(),
+              let out = runCLI(bin, args: ["status", "--json"]),
+              let json = try? JSONSerialization.jsonObject(with: Data(out.utf8)) as? [String: Any],
+              let peers = json["Peer"] as? [String: [String: Any]],
+              let peer = peers.values.first(where: { ($0["TailscaleIPs"] as? [String])?.contains(peerIP) == true })
+        else { return nil }
+        let direct = (peer["CurAddr"] as? String)?.isEmpty == false
+        return (direct, peer["Relay"] as? String ?? "")
+    }
+
     @discardableResult
     static func enableTailscaleServe(port: Int) -> (ok: Bool, output: String) {
         guard let bin = tailscaleBinary() else {
@@ -101,9 +113,9 @@ final class TailscaleDiscovery {
         proc.standardError = Pipe()
         do {
             try proc.run()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
             proc.waitUntilExit()
             guard proc.terminationStatus == 0 else { return nil }
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
             return String(data: data, encoding: .utf8)
         } catch {
             return nil

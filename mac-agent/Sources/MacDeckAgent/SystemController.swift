@@ -191,7 +191,45 @@ final class SystemController {
             }
     }
 
+    private let iconCache = NSCache<NSString, NSData>()
+
+    /// A 128 px PNG of an app's icon, by bundle identifier or by path to a .app bundle.
+    func appIcon(bundleId: String?, path: String?) -> Data? {
+        let appPath: String?
+        if let bundleId, !bundleId.isEmpty {
+            appPath = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId)?.path
+        } else if let path, path.hasSuffix(".app") {
+            appPath = path
+        } else {
+            appPath = nil
+        }
+        guard let appPath, FileManager.default.fileExists(atPath: appPath) else { return nil }
+        if let cached = iconCache.object(forKey: appPath as NSString) { return cached as Data }
+
+        let edge = 128
+        guard let bitmap = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: edge, pixelsHigh: edge, bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ) else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+        NSWorkspace.shared.icon(forFile: appPath).draw(in: NSRect(x: 0, y: 0, width: edge, height: edge))
+        NSGraphicsContext.restoreGraphicsState()
+        guard let png = bitmap.representation(using: .png, properties: [:]) else { return nil }
+        iconCache.setObject(png as NSData, forKey: appPath as NSString)
+        return png
+    }
+
+    private var installedAppsCache: (apps: [InstalledAppInfo], at: Date)?
+
     func installedApps() -> [InstalledAppInfo] {
+        if let cache = installedAppsCache, Date().timeIntervalSince(cache.at) < 60 { return cache.apps }
+        let apps = scanInstalledApps()
+        installedAppsCache = (apps, Date())
+        return apps
+    }
+
+    private func scanInstalledApps() -> [InstalledAppInfo] {
         let dirs = ["/Applications", "/System/Applications", NSHomeDirectory() + "/Applications"]
         var results: [InstalledAppInfo] = []
         let fm = FileManager.default
@@ -379,15 +417,19 @@ final class SystemController {
 
         do {
             try proc.run()
-            let deadline = Date().addingTimeInterval(20)
-            while proc.isRunning && Date() < deadline {
-                Thread.sleep(forTimeInterval: 0.05)
-            }
-            if proc.isRunning {
+            // Drain both pipes while the command runs. A full pipe blocks the command forever.
+            var outData = Data()
+            var errData = Data()
+            let readers = DispatchGroup()
+            DispatchQueue.global().async(group: readers) { outData = outPipe.fileHandleForReading.readDataToEndOfFile() }
+            DispatchQueue.global().async(group: readers) { errData = errPipe.fileHandleForReading.readDataToEndOfFile() }
+            if readers.wait(timeout: .now() + 20) == .timedOut {
                 proc.terminate()
+                if readers.wait(timeout: .now() + 2) == .timedOut {
+                    return TerminalExecResponse(exitCode: 124, stdout: "", stderr: "Timed out after 20 seconds", cwd: workingDir)
+                }
             }
-            let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
-            let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+            proc.waitUntilExit()
             return TerminalExecResponse(
                 exitCode: proc.terminationStatus,
                 stdout: String(data: outData, encoding: .utf8) ?? "",
@@ -406,8 +448,10 @@ final class SystemController {
           sleep 0.4
           if [ -d "$HOME/macdeck/.git" ]; then
             cd "$HOME/macdeck" && git pull --ff-only origin main
+          elif [ -e "$HOME/macdeck" ]; then
+            echo "$HOME/macdeck exists but is not a git checkout; leaving it alone." && exit 1
           else
-            rm -rf "$HOME/macdeck" && git clone https://github.com/haqinam/macdeck.git "$HOME/macdeck"
+            git clone https://github.com/haqinam/macdeck.git "$HOME/macdeck"
           fi
           bash "$HOME/macdeck/scripts/install-mac.sh"
         ' >/tmp/macdeck-update.log 2>&1 </dev/null &

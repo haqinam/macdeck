@@ -97,6 +97,8 @@ struct StreamConfig: Codable {
     var scale: Double = 1.35
     var codec: String = "auto"
     var audio: Bool = false
+    /// False when every client draws the pointer itself.
+    var showsCursor: Bool = true
 }
 
 struct SystemStateSnapshot: Codable {

@@ -8,6 +8,11 @@ final class InputController {
     private var leftButtonDown = false
     private var rightButtonDown = false
     private var middleButtonDown = false
+    private var heldKeys: Set<String> = []
+    private var scrollRemainder = CGPoint.zero
+    /// Where we last put the pointer. Reading it back from the system lags behind posted events,
+    /// and building the next move on a stale position loses motion.
+    private var placed: (point: CGPoint, at: TimeInterval)?
 
     init() {
         self.eventSource = CGEventSource(stateID: .hidSystemState)
@@ -26,17 +31,44 @@ final class InputController {
     }
 
     private func currentCursorLocation() -> CGPoint {
+        if let placed, ProcessInfo.processInfo.systemUptime - placed.at < 0.2 { return placed.point }
         if let event = CGEvent(source: nil) {
             return event.location
         }
         return .zero
     }
 
+    private func place(_ point: CGPoint) {
+        placed = (point, ProcessInfo.processInfo.systemUptime)
+    }
+
+    /// Pointer position on a display, normalized to 0...1. Values outside mean it is on another display.
+    func cursorPosition(on displayIndex: Int) -> CGPoint {
+        let bounds = displayBounds(for: displayIndex)
+        let location = currentCursorLocation()
+        return CGPoint(x: (location.x - bounds.minX) / bounds.width, y: (location.y - bounds.minY) / bounds.height)
+    }
+
+    /// Lets go of everything a client was holding, so a dropped connection can't leave a stuck drag or key.
+    func releaseAll() {
+        for (name, isDown) in [("left", leftButtonDown), ("right", rightButtonDown), ("middle", middleButtonDown)] where isDown {
+            mouseButton(button: name, down: false, normX: nil, normY: nil, displayIndex: 0)
+        }
+        for code in heldKeys { keyEvent(code: code, down: false, modifiers: []) }
+        heldKeys.removeAll()
+    }
+
     // MARK: - Pointer & Trackpad
 
-    func mouseMoveRelative(dx: Double, dy: Double) {
+    /// `confinedTo` keeps the pointer on the display being viewed, which matches what clients predict.
+    func mouseMoveRelative(dx: Double, dy: Double, confinedTo displayIndex: Int? = nil) {
         let cur = currentCursorLocation()
         var target = CGPoint(x: cur.x + dx, y: cur.y + dy)
+        if let displayIndex {
+            let bounds = displayBounds(for: displayIndex)
+            target.x = max(bounds.minX, min(bounds.maxX - 1, target.x))
+            target.y = max(bounds.minY, min(bounds.maxY - 1, target.y))
+        }
 
         // Clamp within union of all active displays
         let screens = NSScreen.screens
@@ -71,6 +103,7 @@ final class InputController {
             ev.setDoubleValueField(.mouseEventDeltaX, value: dx)
             ev.setDoubleValueField(.mouseEventDeltaY, value: dy)
             ev.post(tap: .cghidEventTap)
+            place(target)
         }
     }
 
@@ -84,10 +117,11 @@ final class InputController {
         let button: CGMouseButton = rightButtonDown ? .right : .left
         if let ev = CGEvent(mouseEventSource: eventSource, mouseType: eventType, mouseCursorPosition: pt, mouseButton: button) {
             ev.post(tap: .cghidEventTap)
+            place(pt)
         }
     }
 
-    func mouseButton(button: String, down: Bool, normX: Double?, normY: Double?, displayIndex: Int) {
+    func mouseButton(button: String, down: Bool, count: Int = 1, normX: Double?, normY: Double?, displayIndex: Int) {
         let pt: CGPoint
         if let nx = normX, let ny = normY {
             let bounds = displayBounds(for: displayIndex)
@@ -116,11 +150,14 @@ final class InputController {
         }
 
         if let ev = CGEvent(mouseEventSource: eventSource, mouseType: evType, mouseCursorPosition: pt, mouseButton: cgButton) {
+            ev.setIntegerValueField(.mouseEventClickState, value: Int64(max(1, min(3, count))))
             ev.post(tap: .cghidEventTap)
+            place(pt)
         }
     }
 
-    func mouseClick(button: String, count: Int, normX: Double?, normY: Double?, displayIndex: Int) {
+    /// `onlyLast` posts just the final click of a multi-click, for clients that already sent the earlier ones.
+    func mouseClick(button: String, count: Int, onlyLast: Bool = false, normX: Double?, normY: Double?, displayIndex: Int) {
         let pt: CGPoint
         if let nx = normX, let ny = normY {
             let bounds = displayBounds(for: displayIndex)
@@ -143,7 +180,8 @@ final class InputController {
         }
 
         let clicks = max(1, min(3, count))
-        for i in 1...clicks {
+        place(pt)
+        for i in (onlyLast ? clicks : 1)...clicks {
             if let down = CGEvent(mouseEventSource: eventSource, mouseType: downType, mouseCursorPosition: pt, mouseButton: cgButton),
                let up = CGEvent(mouseEventSource: eventSource, mouseType: upType, mouseCursorPosition: pt, mouseButton: cgButton) {
                 down.setIntegerValueField(.mouseEventClickState, value: Int64(i))
@@ -155,8 +193,13 @@ final class InputController {
     }
 
     func mouseScroll(dx: Double, dy: Double) {
-        let wheelY = Int32(clamping: Int(dy.rounded()))
-        let wheelX = Int32(clamping: Int(dx.rounded()))
+        // Wheel events are whole pixels. Carry the fraction so slow scrolling stays smooth.
+        let totalX = max(-20_000, min(20_000, dx)) + scrollRemainder.x
+        let totalY = max(-20_000, min(20_000, dy)) + scrollRemainder.y
+        let wheelX = Int32(totalX.rounded(.towardZero))
+        let wheelY = Int32(totalY.rounded(.towardZero))
+        scrollRemainder = CGPoint(x: totalX - Double(wheelX), y: totalY - Double(wheelY))
+        guard wheelX != 0 || wheelY != 0 else { return }
         if let ev = CGEvent(scrollWheelEvent2Source: eventSource, units: .pixel, wheelCount: 2, wheel1: wheelY, wheel2: wheelX, wheel3: 0) {
             ev.post(tap: .cghidEventTap)
         }
@@ -166,6 +209,7 @@ final class InputController {
 
     func keyEvent(code: String, down: Bool, modifiers: [String]) {
         guard let vk = Self.keyCodeMap[code] else { return }
+        if down { heldKeys.insert(code) } else { heldKeys.remove(code) }
         if let ev = CGEvent(keyboardEventSource: eventSource, virtualKey: vk, keyDown: down) {
             let flags = Self.modifierFlags(from: modifiers)
             if !flags.isEmpty {
@@ -197,12 +241,13 @@ final class InputController {
     }
 
     func typeUnicodeText(_ text: String) {
-        for scalar in text.utf16 {
-            var ch = scalar
+        // One event per character: splitting a surrogate pair types two broken characters.
+        for character in text {
+            var units = Array(character.utf16)
             if let down = CGEvent(keyboardEventSource: eventSource, virtualKey: 0, keyDown: true),
                let up = CGEvent(keyboardEventSource: eventSource, virtualKey: 0, keyDown: false) {
-                down.keyboardSetUnicodeString(stringLength: 1, unicodeString: &ch)
-                up.keyboardSetUnicodeString(stringLength: 1, unicodeString: &ch)
+                down.keyboardSetUnicodeString(stringLength: units.count, unicodeString: &units)
+                up.keyboardSetUnicodeString(stringLength: units.count, unicodeString: &units)
                 down.post(tap: .cghidEventTap)
                 up.post(tap: .cghidEventTap)
             }

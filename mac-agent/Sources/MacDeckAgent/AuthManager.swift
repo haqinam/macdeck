@@ -7,21 +7,31 @@ final class AuthManager: ObservableObject {
     @Published private(set) var sessions: [ConnectedSession] = []
 
     private let lock = NSLock()
+    /// The PIN to check against. `pairingPin` mirrors it on the main thread for the menu.
+    private var activePin = ""
     private let storageURL: URL
     private var failedAttempts: [String: (count: Int, resetAt: Date)] = [:]
+    private var failuresOnCurrentPin = 0
+    private let pinIsFixed: Bool
 
-    init(customPin: String? = nil) {
+    private static let maxFailuresPerHost = 8
+    private static let maxFailuresPerPin = 20
+
+    init(customPin: String? = nil, storageDirectory: URL? = nil) {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let dir = appSupport.appendingPathComponent("MacDeck", isDirectory: true)
+        let dir = storageDirectory ?? appSupport.appendingPathComponent("MacDeck", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         self.storageURL = dir.appendingPathComponent("sessions.json")
 
         if let pin = customPin, pin.count >= 4 {
             self.pairingPin = pin
+            self.pinIsFixed = true
         } else {
             self.pairingPin = AuthManager.generatePin()
+            self.pinIsFixed = false
         }
 
+        self.activePin = pairingPin
         loadSessions()
     }
 
@@ -40,11 +50,31 @@ final class AuthManager: ObservableObject {
 
     func rotatePin() {
         lock.lock()
-        let next = AuthManager.generatePin()
+        rotatePinLocked()
         lock.unlock()
+    }
+
+    private func rotatePinLocked() {
+        failuresOnCurrentPin = 0
+        activePin = AuthManager.generatePin()
+        let next = activePin
         DispatchQueue.main.async {
             self.pairingPin = next
         }
+    }
+
+    /// Strips the ephemeral port, so that reconnecting doesn't reset a caller's attempt count.
+    static func hostKey(from remoteAddress: String) -> String {
+        guard let colon = remoteAddress.lastIndex(of: ":") else {
+            // IPv6 endpoints print as "address.port".
+            return remoteAddress
+        }
+        let tail = remoteAddress[remoteAddress.index(after: colon)...]
+        if remoteAddress.filter({ $0 == ":" }).count > 1 {
+            guard let dot = remoteAddress.lastIndex(of: "."), dot > colon else { return remoteAddress }
+            return String(remoteAddress[..<dot])
+        }
+        return tail.allSatisfy(\.isNumber) ? String(remoteAddress[..<colon]) : remoteAddress
     }
 
     func pair(pin: String, deviceName: String, remoteAddress: String) -> Result<ConnectedSession, PairError> {
@@ -52,21 +82,27 @@ final class AuthManager: ObservableObject {
         defer { lock.unlock() }
 
         let now = Date()
-        if let record = failedAttempts[remoteAddress], record.resetAt > now, record.count >= 8 {
+        let host = Self.hostKey(from: remoteAddress)
+        if let record = failedAttempts[host], record.resetAt > now, record.count >= Self.maxFailuresPerHost {
             return .failure(.rateLimited)
         }
 
         let trimmed = pin.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed == pairingPin else {
+        guard trimmed == activePin else {
             var count = 1
-            if let existing = failedAttempts[remoteAddress], existing.resetAt > now {
+            if let existing = failedAttempts[host], existing.resetAt > now {
                 count = existing.count + 1
             }
-            failedAttempts[remoteAddress] = (count, now.addingTimeInterval(300))
+            failedAttempts[host] = (count, now.addingTimeInterval(300))
+            failuresOnCurrentPin += 1
+            // Guesses spread over many addresses must not add up on the same PIN.
+            if failuresOnCurrentPin >= Self.maxFailuresPerPin && !pinIsFixed {
+                rotatePinLocked()
+            }
             return .failure(.invalidPin)
         }
 
-        failedAttempts.removeValue(forKey: remoteAddress)
+        failedAttempts.removeValue(forKey: host)
         let cleanName = deviceName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ? "Mobile Device"
             : String(deviceName.prefix(48))
@@ -83,6 +119,7 @@ final class AuthManager: ObservableObject {
         sessions.append(session)
         persistSessionsLocked()
         notifyPublishedLocked()
+        if !pinIsFixed { rotatePinLocked() }
         return .success(session)
     }
 
@@ -145,6 +182,7 @@ final class AuthManager: ObservableObject {
     private func persistSessionsLocked() {
         if let data = try? JSONEncoder().encode(sessions) {
             try? data.write(to: storageURL, options: .atomic)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: storageURL.path)
         }
     }
 
