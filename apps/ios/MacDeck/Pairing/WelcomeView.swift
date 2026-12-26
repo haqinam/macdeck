@@ -88,6 +88,7 @@ struct WelcomeView: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
+            .disabled(isPairing)
             .frame(minHeight: 44)
         }
         .animation(.smooth, value: problem)

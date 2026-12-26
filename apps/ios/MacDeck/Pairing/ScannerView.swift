@@ -5,12 +5,13 @@ import SwiftUI
 struct ScannerView: View {
     let onFound: (String) -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var isDenied = false
+    /// Nil until the person has answered the camera question.
+    @State private var isAllowed: Bool?
 
     var body: some View {
         ZStack {
             Color.black
-            if isDenied {
+            if isAllowed == false {
                 ContentUnavailableView {
                     Label("Camera is off for MacDeck", systemImage: "camera")
                 } description: {
@@ -21,7 +22,7 @@ struct ScannerView: View {
                     }
                     .buttonStyle(.glass)
                 }
-            } else {
+            } else if isAllowed == true {
                 CameraPreview(onFound: onFound)
                 RoundedRectangle(cornerRadius: 36)
                     .strokeBorder(.white.opacity(0.85), lineWidth: 3)
@@ -38,7 +39,7 @@ struct ScannerView: View {
                 .controlSize(.large)
                 .padding()
         }
-        .task { isDenied = await !AVCaptureDevice.requestAccess(for: .video) }
+        .task { isAllowed = await AVCaptureDevice.requestAccess(for: .video) }
     }
 }
 
@@ -56,6 +57,8 @@ private final class CameraView: UIView, AVCaptureMetadataOutputObjectsDelegate {
     private let session = AVCaptureSession()
     private let queue = DispatchQueue(label: "macdeck.camera")
     private var onFound: ((String) -> Void)?
+    private var rotation: AVCaptureDevice.RotationCoordinator?
+    private var rotationWatch: NSKeyValueObservation?
 
     init(onFound: @escaping (String) -> Void) {
         self.onFound = onFound
@@ -69,7 +72,20 @@ private final class CameraView: UIView, AVCaptureMetadataOutputObjectsDelegate {
         session.addInput(input)
         session.addOutput(output)
         output.setMetadataObjectsDelegate(self, queue: .main)
+        // Asking for a type the camera can't read crashes.
+        guard output.availableMetadataObjectTypes.contains(.qr) else { return }
         output.metadataObjectTypes = [.qr]
+        // Otherwise an iPad gives the camera no picture while MacDeck shares the screen.
+        if session.isMultitaskingCameraAccessSupported { session.isMultitaskingCameraAccessEnabled = true }
+        let rotation = AVCaptureDevice.RotationCoordinator(device: camera, previewLayer: preview)
+        self.rotation = rotation
+        rotationWatch = rotation.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.initial, .new]) { [weak preview] rotation, _ in
+            let angle = rotation.videoRotationAngleForHorizonLevelPreview
+            DispatchQueue.main.async {
+                guard let connection = preview?.connection, connection.isVideoRotationAngleSupported(angle) else { return }
+                connection.videoRotationAngle = angle
+            }
+        }
         let session = session
         queue.async { session.startRunning() }
     }
