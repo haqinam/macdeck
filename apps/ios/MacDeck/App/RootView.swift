@@ -4,6 +4,7 @@ struct RootView: View {
     @Environment(MacSession.self) private var session
     @Environment(Preferences.self) private var preferences
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var lock = AppLock()
 
     var body: some View {
@@ -13,7 +14,7 @@ struct RootView: View {
                 LockedView(lock: lock)
             } else if session.phase == .unpaired || session.phase == .rejected {
                 WelcomeView()
-                    .transition(.opacity.combined(with: .scale(scale: 1.04)))
+                    .transition(.opacity.combined(with: .scale(scale: reduceMotion ? 1 : 1.04)))
             } else {
                 StageView()
                     .transition(.opacity)

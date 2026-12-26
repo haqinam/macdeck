@@ -27,6 +27,7 @@ struct SettingsView: View {
                     }
                     Toggle("Natural scrolling", isOn: $preferences.naturalScrolling)
                     Toggle("Haptics", isOn: $preferences.haptics)
+                    NavigationLink("Gestures") { GesturesView() }
                 }
                 Section {
                     Toggle("Raise when I click into text", isOn: $preferences.raisesKeyboard)
@@ -67,5 +68,33 @@ struct SettingsView: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+/// Everything the trackpad understands, in one short list.
+private struct GesturesView: View {
+    var body: some View {
+        Form {
+            Section("One finger") {
+                LabeledContent("Click", value: "Tap")
+                LabeledContent("Drag", value: "Hold, then move")
+            }
+            Section("Two fingers") {
+                LabeledContent("Right-click", value: "Tap")
+                LabeledContent("Scroll", value: "Slide")
+                LabeledContent("Zoom the picture", value: "Pinch")
+            }
+            Section("Three fingers") {
+                LabeledContent("Mission Control", value: "Swipe up")
+                LabeledContent("App windows", value: "Swipe down")
+                LabeledContent("Switch spaces", value: "Swipe left or right")
+            }
+            Section("Keys") {
+                LabeledContent("Keep ⌘ or another key on", value: "Tap twice")
+                LabeledContent("Move the pointer", value: "Slide on the space bar")
+            }
+        }
+        .navigationTitle("Gestures")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

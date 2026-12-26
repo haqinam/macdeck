@@ -34,7 +34,7 @@ struct MacKeyboard: View {
             }
         }
         .padding(8)
-        .glassEffect(.clear, in: .rect(cornerRadius: 28))
+        .smokedGlass(.clear, in: .rect(cornerRadius: 28))
     }
 
     private static func letters(_ text: String) -> [Key] {
