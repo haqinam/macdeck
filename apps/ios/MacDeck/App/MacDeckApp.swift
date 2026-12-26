@@ -21,5 +21,6 @@ struct MacDeckApp: App {
                 .preferredColorScheme(.dark)
                 .tint(.white)
         }
+        .commands { MacCommands(session: session, controls: controls) }
     }
 }
