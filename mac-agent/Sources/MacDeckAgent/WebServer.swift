@@ -274,6 +274,14 @@ final class WebServer {
         }
     }
 
+    /// Goes back to the best shared format when the one client that couldn't play it leaves.
+    private func updateSharedCodec() {
+        let codec = SharedCodec.choose(activeClients().map(\.codec))
+        guard !activeClients().isEmpty, streamConfig.codec != codec else { return }
+        streamConfig.codec = codec
+        streamer.updateConfig(streamConfig)
+    }
+
     /// The pointer is left out of the video only when every connected client draws its own.
     private func updateCursorCapture() {
         let everyoneDraws = activeClients().allSatisfy(\.drawsCursor)
@@ -599,6 +607,7 @@ final class WebServer {
         // Native clients declare what they want up front, so the first capture already matches
         // and doesn't have to restart for a config message.
         client.drawsCursor = query["cursor"] == "client"
+        client.codec = query["codec"] ?? "auto"
         client.onHandedOff = { [weak self] queueDelay in
             self?.streamer.report(queueDelay: queueDelay)
             self?.streamer.pump()
@@ -644,7 +653,7 @@ final class WebServer {
 
         // What the last device asked for, such as sound, isn't meant for this one.
         var config = isAlone ? StreamConfig(displayIndex: streamConfig.displayIndex) : streamConfig
-        if let codec = query["codec"] { config.codec = codec }
+        config.codec = SharedCodec.choose(activeClients().map(\.codec))
         if let fps = query["fps"].flatMap(Int.init) { config.fps = max(5, min(120, fps)) }
         if let quality = query["quality"].flatMap(Int.init) { config.quality = max(30, min(95, quality)) }
         if let scale = query["scale"].flatMap(Double.init) { config.scale = max(0.5, min(2.0, scale)) }
@@ -682,6 +691,7 @@ final class WebServer {
             streamer.stop()
             lastGlow = nil
         } else {
+            updateSharedCodec()
             updateCursorCapture()
             // Whoever left may have been the one holding frames back.
             streamer.pump()
@@ -730,7 +740,10 @@ final class WebServer {
             if let f = json["fps"] as? Int { cfg.fps = max(5, min(120, f)) }
             if let q = json["quality"] as? Int { cfg.quality = max(30, min(95, q)) }
             if let s = json["scale"] as? Double { cfg.scale = max(0.5, min(2.0, s)) }
-            if let c = json["codec"] as? String { cfg.codec = c }
+            if let c = json["codec"] as? String {
+                client.codec = c
+                cfg.codec = SharedCodec.choose(activeClients().map(\.codec))
+            }
             if let a = json["audio"] as? Bool { cfg.audio = a }
             streamConfig = cfg
             streamer.updateConfig(cfg)
@@ -1088,6 +1101,8 @@ final class WSClient {
 
     // Used on the server queue only.
     var drawsCursor = false
+    /// The video format it asked for.
+    var codec = "auto"
     var lastPointerInput = 0
     var lastRouteCheck: TimeInterval = 0
     var lastPausedNotice: TimeInterval = 0

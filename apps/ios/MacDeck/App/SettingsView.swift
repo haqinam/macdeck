@@ -37,6 +37,7 @@ struct SettingsView: View {
                 Section {
                     Toggle("Extra smooth motion", isOn: $preferences.smoothMotion)
                     LabeledContent("Speed", value: quality.summary)
+                    LabeledContent("Picture", value: "\(Int(session.pictureSize.width)) × \(Int(session.pictureSize.height))")
                 } header: {
                     Text("Connection")
                 } footer: {

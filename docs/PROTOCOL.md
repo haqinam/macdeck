@@ -34,7 +34,7 @@ Connect to `/ws` with the token as a header or `?token=`. These query items are 
 | `cursor=client` | Marks a native client. It draws the pointer itself, gets `cursor`, `cursor.image`, `glow`, `route` and `focus`, and must send something at least every 10 seconds or it is disconnected. |
 | `codec`, `fps`, `quality`, `scale` | First stream settings, with the same limits as `stream.config`. |
 
-The iOS app sends `cursor=client&codec=h264&fps=120&quality=90&scale=2`, or 60 fps with "Extra smooth motion" off.
+The iOS app sends `cursor=client&codec=hevc&fps=120&quality=90&scale=2`, or 60 fps with "Extra smooth motion" off.
 
 JSON goes in text frames, with the message type in `t`. Video and sound go in binary frames. Don't split a message over several frames: the Mac doesn't reassemble them. A message can't be larger than 32 MB.
 
@@ -44,7 +44,7 @@ Each binary message has a 16-byte big-endian header, then the payload.
 
 | Offset | Size | Field |
 | --- | --- | --- |
-| 0 | 1 | Type: 1 JPEG, 2 H.264, 3 sound |
+| 0 | 1 | Type: 1 JPEG, 2 H.264, 3 sound, 4 HEVC |
 | 1 | 1 | Flags: bit 0 is set on frames that decode on their own. Bit 1 is always set for video and means nothing. |
 | 2 | 2 | Display index |
 | 4 | 2 | Width in pixels. For sound, 48000, the sample rate. |
@@ -53,10 +53,11 @@ Each binary message has a 16-byte big-endian header, then the payload.
 | 12 | 4 | Send time in Unix milliseconds, modulo 2^32 |
 
 - **H.264** is Annex B with four-byte start codes, Main profile, no B-frames. Each keyframe starts with its SPS and PPS.
+- **HEVC** is the same, Main profile, with a VPS, SPS and PPS before each keyframe. Its colors are Display P3 with the sRGB curve, and the stream says so.
 - **Sound** is 16-bit little-endian stereo PCM.
-- The longer side is at most 2560 pixels. A still screen sends no new frames, apart from up to four that sharpen the last H.264 picture.
+- The longer side is at most 2560 pixels, or 5120 for HEVC, and never more than the display has. Pictures too large for 120 frames a second are sent at 60. A still screen sends no new frames, apart from up to eight that sharpen the last picture.
 
-There is one stream, so one client's settings apply to all of them. The pointer is left out of the video only when every client draws its own.
+There is one stream, so one client's settings apply to all of them. HEVC is used only while every client asked for it. The pointer is left out of the video only when every client draws its own.
 
 ### Pacing
 
@@ -77,7 +78,7 @@ Unknown messages are ignored. While paused, everything except `ping`, `stream.*`
 | `ping` | `ts`, any number. It comes back in `pong`. |
 | `stream.ack` | `seq` |
 | `stream.keyframe` | |
-| `stream.config` | Any of `displayIndex`, `fps` (5 to 120), `quality` (30 to 95), `scale` (0.5 to 2, pixels per point), `codec`, `audio`. Only `codec: "h264"` gives H.264. Anything else, `"auto"` included, gives JPEG. |
+| `stream.config` | Any of `displayIndex`, `fps` (5 to 120), `quality` (30 to 95), `scale` (0.5 to 2, pixels per point), `codec`, `audio`. `codec: "h264"` gives H.264 and `"hevc"` gives HEVC, or H.264 if the Mac can't encode it. Anything else, `"auto"` included, gives JPEG. |
 | `mouse.move` | `dx`, `dy` in points. `confine: true` keeps the pointer on the shown display. |
 | `mouse.abs` | `x`, `y` from 0 to 1 on the shown display |
 | `mouse.down`, `mouse.up` | `button` (`left`, `right`, `middle`), `x?`, `y?`, and `count?` on `down` |

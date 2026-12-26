@@ -10,7 +10,7 @@ final class VideoFeed: @unchecked Sendable {
 
     private let renderer: AVSampleBufferVideoRenderer
     // Used on the socket's queue only.
-    private var assembler = H264Assembler()
+    private var assembler = VideoAssembler()
     private var size = CGSize.zero
     private var showsStill = false
     private var requestKeyframe: (() -> Void)?
@@ -57,20 +57,20 @@ final class VideoFeed: @unchecked Sendable {
             DispatchQueue.main.async { self.onSizeChange?(newSize) }
         }
         switch packet.kind {
-        case .h264: receiveH264(packet)
+        case .h264, .hevc: receiveVideo(packet)
         case .jpeg: receiveJPEG(packet)
         case .audio: break
         }
     }
 
-    private func receiveH264(_ packet: MediaPacket) {
+    private func receiveVideo(_ packet: MediaPacket) {
         if renderer.status == .failed || renderer.requiresFlushToResumeDecoding {
             renderer.flush()
             if !packet.isKeyframe { needKeyframe() }
         }
         // Frames between a flush and the next keyframe build on a picture the decoder no longer has.
         guard packet.isKeyframe || !isWaiting else { return }
-        guard let sample = assembler.sampleBuffer(from: packet.payload) else {
+        guard let sample = assembler.sampleBuffer(from: packet.payload, isHEVC: packet.kind == .hevc) else {
             needKeyframe()
             return
         }

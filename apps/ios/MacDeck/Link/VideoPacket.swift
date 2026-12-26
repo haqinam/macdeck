@@ -4,7 +4,7 @@ import Foundation
 /// One binary message from the Mac: a 16-byte big-endian header, then the payload.
 struct MediaPacket {
     enum Kind: UInt8 {
-        case jpeg = 1, h264 = 2, audio = 3
+        case jpeg = 1, h264 = 2, audio = 3, hevc = 4
     }
 
     let kind: Kind
@@ -28,8 +28,8 @@ struct MediaPacket {
     }
 }
 
-/// Turns the Mac's H.264 stream into sample buffers the display layer can decode.
-struct H264Assembler {
+/// Turns the Mac's H.264 or HEVC stream into sample buffers the display layer can decode.
+struct VideoAssembler {
     private var format: CMVideoFormatDescription?
     private var parameterSets: [Data] = []
 
@@ -54,41 +54,52 @@ struct H264Assembler {
         }
     }
 
-    mutating func sampleBuffer(from stream: Data) -> CMSampleBuffer? {
+    mutating func sampleBuffer(from stream: Data, isHEVC: Bool) -> CMSampleBuffer? {
         var sets: [Data] = []
         var body = Data(capacity: stream.count)
         for unit in Self.units(in: stream) {
-            switch unit[unit.startIndex] & 0x1F {
-            case 7, 8: sets.append(unit)
-            default:
+            if Self.isParameterSet(unit, isHEVC: isHEVC) {
+                sets.append(unit)
+            } else {
                 withUnsafeBytes(of: UInt32(unit.count).bigEndian) { body.append(contentsOf: $0) }
                 body.append(unit)
             }
         }
         if sets.count >= 2, sets != parameterSets {
-            format = Self.makeFormat(from: sets)
+            format = Self.makeFormat(from: sets, isHEVC: isHEVC)
             parameterSets = sets
         }
         guard let format, !body.isEmpty else { return nil }
         return Self.makeSample(body, format: format)
     }
 
-    private static func makeFormat(from sets: [Data]) -> CMVideoFormatDescription? {
+    /// SPS and PPS, and for HEVC the VPS before them.
+    static func isParameterSet(_ unit: Data, isHEVC: Bool) -> Bool {
+        let first = unit[unit.startIndex]
+        return isHEVC ? (32...34).contains(first >> 1 & 0x3F) : (7...8).contains(first & 0x1F)
+    }
+
+    private static func makeFormat(from sets: [Data], isHEVC: Bool) -> CMVideoFormatDescription? {
         let buffers = sets.map { set -> UnsafeMutableBufferPointer<UInt8> in
             let buffer = UnsafeMutableBufferPointer<UInt8>.allocate(capacity: set.count)
             _ = buffer.initialize(from: set)
             return buffer
         }
         defer { buffers.forEach { $0.deallocate() } }
+        let pointers = buffers.map { UnsafePointer($0.baseAddress!) }
+        let sizes = buffers.map(\.count)
         var format: CMFormatDescription?
-        CMVideoFormatDescriptionCreateFromH264ParameterSets(
-            allocator: nil,
-            parameterSetCount: buffers.count,
-            parameterSetPointers: buffers.map { UnsafePointer($0.baseAddress!) },
-            parameterSetSizes: buffers.map(\.count),
-            nalUnitHeaderLength: 4,
-            formatDescriptionOut: &format
-        )
+        if isHEVC {
+            CMVideoFormatDescriptionCreateFromHEVCParameterSets(
+                allocator: nil, parameterSetCount: sizes.count, parameterSetPointers: pointers, parameterSetSizes: sizes,
+                nalUnitHeaderLength: 4, extensions: nil, formatDescriptionOut: &format
+            )
+        } else {
+            CMVideoFormatDescriptionCreateFromH264ParameterSets(
+                allocator: nil, parameterSetCount: sizes.count, parameterSetPointers: pointers, parameterSetSizes: sizes,
+                nalUnitHeaderLength: 4, formatDescriptionOut: &format
+            )
+        }
         return format
     }
 

@@ -239,7 +239,7 @@ final class MacSession {
         parts?.queryItems = [
             URLQueryItem(name: "device", value: UIDevice.current.model),
             URLQueryItem(name: "cursor", value: "client"),
-            URLQueryItem(name: "codec", value: "h264"),
+            URLQueryItem(name: "codec", value: "hevc"),
             URLQueryItem(name: "fps", value: String(frameRate)),
             URLQueryItem(name: "quality", value: "90"),
             URLQueryItem(name: "scale", value: "2")

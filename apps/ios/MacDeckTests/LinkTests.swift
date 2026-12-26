@@ -48,6 +48,14 @@ struct PacketTests {
         #expect(Array(packet.payload) == [0xAA])
     }
 
+    @Test func knowsParameterSetsFromPictures() {
+        #expect(VideoAssembler.isParameterSet(Data([0x67]), isHEVC: false))
+        #expect(!VideoAssembler.isParameterSet(Data([0x65]), isHEVC: false))
+        // VPS, SPS and PPS, then a keyframe.
+        #expect([0x40, 0x42, 0x44].allSatisfy { VideoAssembler.isParameterSet(Data([$0]), isHEVC: true) })
+        #expect(!VideoAssembler.isParameterSet(Data([0x26]), isHEVC: true))
+    }
+
     @Test func rejectsShortOrUnknownPackets() {
         #expect(MediaPacket(Data([1, 2, 3])) == nil)
         #expect(MediaPacket(Data(repeating: 9, count: 20)) == nil)
@@ -55,7 +63,7 @@ struct PacketTests {
 
     @Test func splitsUnitsAtStartCodes() {
         let stream = Data([0, 0, 0, 1, 0x67, 1, 2, 0, 0, 0, 1, 0x68, 3, 0, 0, 0, 1, 0x65, 0, 0, 3, 1, 9])
-        #expect(H264Assembler.units(in: stream) == [Data([0x67, 1, 2]), Data([0x68, 3]), Data([0x65, 0, 0, 3, 1, 9])])
+        #expect(VideoAssembler.units(in: stream) == [Data([0x67, 1, 2]), Data([0x68, 3]), Data([0x65, 0, 0, 3, 1, 9])])
     }
 }
 

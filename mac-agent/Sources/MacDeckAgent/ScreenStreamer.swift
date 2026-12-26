@@ -266,25 +266,19 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             let filter = SCContentFilter(display: display, excludingWindows: [])
             let scConfig = SCStreamConfiguration()
 
-            let scale = max(0.5, min(2.0, config.scale))
-            var rawW = Double(display.width) * scale
-            var rawH = Double(display.height) * scale
-            // Cap max dimension at 2560px to keep H.264 encoding & decode sub-10ms while staying razor-sharp Retina
-            let maxEdge = 2560.0
-            if max(rawW, rawH) > maxEdge {
-                let ratio = maxEdge / max(rawW, rawH)
-                rawW *= ratio
-                rawH *= ratio
-            }
-            let targetW = max(640, Int(rawW.rounded()) & ~1)
-            let targetH = max(360, Int(rawH.rounded()) & ~1)
+            let (targetW, targetH) = PictureSize.pixels(
+                width: Double(display.width), height: Double(display.height), requested: config.scale,
+                backing: Self.backingScale(of: display.displayID), longestEdge: PictureSize.longestEdge(codec: config.codec)
+            )
 
             scConfig.width = targetW
             scConfig.height = targetH
             scConfig.scalesToFit = true
-            scConfig.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(max(5, min(120, config.fps))))
+            scConfig.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(PictureSize.frameRate(requested: config.fps, width: targetW, height: targetH)))
             scConfig.showsCursor = config.showsCursor
             scConfig.pixelFormat = kCVPixelFormatType_32BGRA
+            // The display's own wide colors. The encoder labels them, so the device shows the same ones.
+            if config.codec == "hevc" { scConfig.colorSpaceName = CGColorSpace.displayP3 }
             // One buffer is retained here for refinement, on top of those ScreenCaptureKit cycles.
             scConfig.queueDepth = 6
             scConfig.capturesAudio = config.audio
@@ -293,10 +287,10 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
 
             captureQueue.sync {
                 captureStartedAt = ProcessInfo.processInfo.systemUptime
-                if config.codec == "h264" {
-                    setupH264Encoder(width: targetW, height: targetH)
+                if config.codec == "h264" || config.codec == "hevc" {
+                    setupEncoder(width: targetW, height: targetH)
                 } else {
-                    teardownH264Encoder()
+                    teardownEncoder()
                 }
             }
 
@@ -344,7 +338,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             latestFrame = nil
             latestIsUnsent = false
             lastGlow = []
-            teardownH264Encoder()
+            teardownEncoder()
         }
     }
 
@@ -436,7 +430,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             guard now - self.lastRebuildAt > 1 else { return }
             self.lastRebuildAt = now
             print("[MacDeck] Restarting the video encoder after error \(status)")
-            self.setupH264Encoder(width: CVPixelBufferGetWidth(frame), height: CVPixelBufferGetHeight(frame))
+            self.setupEncoder(width: CVPixelBufferGetWidth(frame), height: CVPixelBufferGetHeight(frame))
             self.stateLock.withLock { self.forceNextKeyFrame = true }
             self.encodeLatest()
         }
@@ -482,7 +476,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
         case .screen:
             guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
             latestFrame = pixelBuffer
-            refinementsLeft = 4
+            refinementsLeft = 8
             encodeLatest()
             updateGlow(from: pixelBuffer)
         case .audio:
@@ -536,10 +530,10 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
         }
     }
 
-    // MARK: - Hardware VideoToolbox H.264 Path (WebCodecs Annex-B)
+    // MARK: - Hardware video, as Annex B
 
-    private func setupH264Encoder(width: Int, height: Int) {
-        teardownH264Encoder()
+    private func setupEncoder(width: Int, height: Int) {
+        teardownEncoder()
         lastForcedKeyAt = 0
         let config = self.config
         var session: VTCompressionSession?
@@ -547,16 +541,20 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
         // Low-latency rate control keeps each frame close to its share of the bitrate,
         // so one busy frame can't clog the link. Not every encoder offers it.
         let lowLatency = [kVTVideoEncoderSpecification_EnableLowLatencyRateControl: kCFBooleanTrue] as CFDictionary
-        for specification in [lowLatency, nil] where session == nil {
+        let codecs = config.codec == "hevc" ? [kCMVideoCodecType_HEVC, kCMVideoCodecType_H264] : [kCMVideoCodecType_H264]
+        let attempts: [(CMVideoCodecType, CFDictionary?)] = codecs.flatMap { [($0, lowLatency), ($0, nil)] }
+        var isHEVC = false
+        for (codec, specification) in attempts where session == nil {
+            isHEVC = codec == kCMVideoCodecType_HEVC
             _ = VTCompressionSessionCreate(
                 allocator: kCFAllocatorDefault,
                 width: Int32(width),
                 height: Int32(height),
-                codecType: kCMVideoCodecType_H264,
+                codecType: codec,
                 encoderSpecification: specification,
                 imageBufferAttributes: nil,
                 compressedDataAllocator: nil,
-                outputCallback: h264OutputCallback,
+                outputCallback: videoOutputCallback,
                 refcon: refcon,
                 compressionSessionOut: &session
             )
@@ -566,7 +564,15 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             return
         }
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_RealTime, value: kCFBooleanTrue)
-        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_ProfileLevel, value: kVTProfileLevel_H264_Main_AutoLevel)
+        VTSessionSetProperty(
+            s, key: kVTCompressionPropertyKey_ProfileLevel,
+            value: isHEVC ? kVTProfileLevel_HEVC_Main_AutoLevel : kVTProfileLevel_H264_Main_AutoLevel
+        )
+        if config.codec == "hevc" {
+            VTSessionSetProperty(s, key: kVTCompressionPropertyKey_ColorPrimaries, value: kCMFormatDescriptionColorPrimaries_P3_D65)
+            VTSessionSetProperty(s, key: kVTCompressionPropertyKey_TransferFunction, value: kCMFormatDescriptionTransferFunction_sRGB)
+            VTSessionSetProperty(s, key: kVTCompressionPropertyKey_YCbCrMatrix, value: kCMFormatDescriptionYCbCrMatrix_ITU_R_709_2)
+        }
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_AllowFrameReordering, value: kCFBooleanFalse)
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_MaxFrameDelayCount, value: NSNumber(value: 1))
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_ExpectedFrameRate, value: NSNumber(value: config.fps))
@@ -577,11 +583,13 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     private func applyBitrate(quality: Int, to session: VTCompressionSession) {
-        bitrate = BitrateController(ceiling: max(3_500_000, min(20_000_000, quality * 200_000)))
+        // Every pixel of a Retina display takes more, and clients that ask for that adapt when the link can't carry it.
+        let ceiling = config.codec == "hevc" ? quality * 500_000 : min(20_000_000, quality * 200_000)
+        bitrate = BitrateController(ceiling: max(3_500_000, ceiling))
         VTSessionSetProperty(session, key: kVTCompressionPropertyKey_AverageBitRate, value: NSNumber(value: bitrate.current))
     }
 
-    private func teardownH264Encoder() {
+    private func teardownEncoder() {
         if let s = compressionSession {
             // Lets frames being encoded come out first, so none can arrive after the next encoder's.
             VTCompressionSessionCompleteFrames(s, untilPresentationTimeStamp: .invalid)
@@ -590,7 +598,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
         }
     }
 
-    fileprivate func handleEncodedH264(sampleBuffer: CMSampleBuffer) {
+    fileprivate func handleEncodedVideo(sampleBuffer: CMSampleBuffer) {
         guard let dataBuffer = CMSampleBufferGetDataBuffer(sampleBuffer) else { return }
         let attachments = CMSampleBufferGetSampleAttachmentsArray(sampleBuffer, createIfNecessary: false) as? [[CFString: Any]]
         let isKeyframe = !(attachments?.first?[kCMSampleAttachmentKey_NotSync] as? Bool ?? false)
@@ -607,25 +615,19 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
         var annexB = Data(capacity: length + 128)
         let formatDesc = CMSampleBufferGetFormatDescription(sampleBuffer)
         if isKeyframe, let formatDesc {
-            var psCount = 0
-            CMVideoFormatDescriptionGetH264ParameterSetAtIndex(formatDesc, parameterSetIndex: 0, parameterSetPointerOut: nil, parameterSetSizeOut: nil, parameterSetCountOut: &psCount, nalUnitHeaderLengthOut: nil)
-            for idx in 0..<psCount {
-                var ptr: UnsafePointer<UInt8>?
-                var size = 0
-                if CMVideoFormatDescriptionGetH264ParameterSetAtIndex(formatDesc, parameterSetIndex: idx, parameterSetPointerOut: &ptr, parameterSetSizeOut: &size, parameterSetCountOut: nil, nalUnitHeaderLengthOut: nil) == noErr,
-                   let p = ptr {
-                    annexB.append(contentsOf: AnnexB.startCode)
-                    annexB.append(p, count: size)
-                }
+            for set in Self.parameterSets(of: formatDesc) {
+                annexB.append(contentsOf: AnnexB.startCode)
+                annexB.append(set)
             }
         }
         annexB.append(contentsOf: units)
 
+        let type: FramePacketType = formatDesc.map { CMFormatDescriptionGetMediaSubType($0) } == kCMVideoCodecType_HEVC ? .hevc : .h264
         let size = formatDesc.map { CMVideoFormatDescriptionGetDimensions($0) } ?? CMVideoDimensions(width: 0, height: 0)
         let seq = nextSequence()
         let ts = UInt32(truncatingIfNeeded: Int64(Date().timeIntervalSince1970 * 1000))
         let header = FrameHeader(
-            type: .h264,
+            type: type,
             flags: isKeyframe ? 0x03 : 0x02,
             displayId: UInt16(clamping: config.displayIndex),
             width: UInt16(clamping: size.width),
@@ -633,7 +635,27 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             seq: seq,
             timestampMs: ts
         )
-        onPacket?(header.encode(with: annexB), .h264, seq, isKeyframe)
+        onPacket?(header.encode(with: annexB), type, seq, isKeyframe)
+    }
+
+    /// What the decoder needs before the first picture: SPS and PPS, and for HEVC the VPS too.
+    private static func parameterSets(of format: CMFormatDescription) -> [Data] {
+        let read = CMFormatDescriptionGetMediaSubType(format) == kCMVideoCodecType_HEVC
+            ? CMVideoFormatDescriptionGetHEVCParameterSetAtIndex
+            : CMVideoFormatDescriptionGetH264ParameterSetAtIndex
+        var count = 0
+        _ = read(format, 0, nil, nil, &count, nil)
+        return (0..<count).compactMap { index in
+            var bytes: UnsafePointer<UInt8>?
+            var size = 0
+            guard read(format, index, &bytes, &size, nil, nil) == noErr, let bytes else { return nil }
+            return Data(bytes: bytes, count: size)
+        }
+    }
+
+    private static func backingScale(of id: CGDirectDisplayID) -> Double {
+        guard let mode = CGDisplayCopyDisplayMode(id), mode.width > 0 else { return 2 }
+        return Double(mode.pixelWidth) / Double(mode.width)
     }
 
     // MARK: - System Audio (PCM Int16 Stereo 48kHz)
@@ -669,12 +691,12 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 }
 
-private let h264OutputCallback: VTCompressionOutputCallback = { refcon, frameRefcon, status, _, sampleBuffer in
+private let videoOutputCallback: VTCompressionOutputCallback = { refcon, frameRefcon, status, _, sampleBuffer in
     guard let refcon else { return }
     let streamer = Unmanaged<ScreenStreamer>.fromOpaque(refcon).takeUnretainedValue()
     guard status == noErr, let sampleBuffer else {
         streamer.frameWasLost(status: status, wasKeyframe: frameRefcon != nil)
         return
     }
-    streamer.handleEncodedH264(sampleBuffer: sampleBuffer)
+    streamer.handleEncodedVideo(sampleBuffer: sampleBuffer)
 }

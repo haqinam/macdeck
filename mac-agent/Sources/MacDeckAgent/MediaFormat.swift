@@ -1,6 +1,6 @@
 import Foundation
 
-/// H.264 as clients expect it: units separated by start codes.
+/// Video as clients expect it: units separated by start codes.
 enum AnnexB {
     static let startCode: [UInt8] = [0, 0, 0, 1]
 
@@ -30,5 +30,33 @@ enum StereoPCM {
             }
         }
         return pcm.withUnsafeBytes { Data($0) }
+    }
+}
+
+/// How large to send the screen.
+enum PictureSize {
+    /// H.264 clients are browsers, where larger pictures cost smoothness. HEVC carries every pixel up to a 5K display's.
+    static func longestEdge(codec: String) -> Double { codec == "hevc" ? 5120 : 2560 }
+
+    /// `requested` and `backing` are pixels per point. Asking for more than the display has would only blur it.
+    static func pixels(width: Double, height: Double, requested: Double, backing: Double, longestEdge: Double) -> (width: Int, height: Int) {
+        let scale = max(0.5, min(requested, max(backing, 1)))
+        let fit = min(1, longestEdge / (max(width, height, 1) * scale))
+        func even(_ value: Double) -> Int { Int((value * scale * fit).rounded()) & ~1 }
+        return (max(640, even(width)), max(360, even(height)))
+    }
+
+    /// Very large displays give up frames before they give up pixels, so the encoder can keep up.
+    static func frameRate(requested: Int, width: Int, height: Int) -> Int {
+        let affordable = 1_000_000_000 / max(width * height, 1)
+        return max(5, min(requested, 120, affordable >= 120 ? 120 : 60))
+    }
+}
+
+/// Every client gets the same video, so it has to be in a format all of them can play.
+enum SharedCodec {
+    static func choose(_ wanted: [String]) -> String {
+        if let other = wanted.first(where: { $0 != "hevc" && $0 != "h264" }) { return other }
+        return wanted.allSatisfy { $0 == "hevc" } && !wanted.isEmpty ? "hevc" : "h264"
     }
 }

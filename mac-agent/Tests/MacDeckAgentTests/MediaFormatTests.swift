@@ -43,4 +43,24 @@ final class MediaFormatTests: XCTestCase {
         XCTAssertEqual(address(port: 9455, dns: "mac.tail.ts.net"), "100.64.0.1")
         XCTAssertEqual(address(port: 9000, dns: nil), "100.64.0.1:9000")
     }
+
+    func testPictureKeepsEveryPixelOfTheDisplay() {
+        func size(_ width: Double, _ height: Double, backing: Double, codec: String) -> [Int] {
+            let edge = PictureSize.longestEdge(codec: codec)
+            let size = PictureSize.pixels(width: width, height: height, requested: 2, backing: backing, longestEdge: edge)
+            return [size.width, size.height]
+        }
+        XCTAssertEqual(size(1728, 1117, backing: 2, codec: "hevc"), [3456, 2234])
+        XCTAssertEqual(size(1728, 1117, backing: 2, codec: "h264")[0], 2560)
+        XCTAssertEqual(size(1920, 1080, backing: 1, codec: "hevc"), [1920, 1080])
+        XCTAssertEqual(size(3008, 1692, backing: 2, codec: "hevc"), [5120, 2880])
+        XCTAssertEqual(PictureSize.frameRate(requested: 120, width: 3456, height: 2234), 120)
+        XCTAssertEqual(PictureSize.frameRate(requested: 120, width: 5120, height: 2880), 60)
+    }
+
+    func testEveryoneGetsVideoTheyCanPlay() {
+        XCTAssertEqual(SharedCodec.choose(["hevc", "hevc"]), "hevc")
+        XCTAssertEqual(SharedCodec.choose(["hevc", "h264"]), "h264")
+        XCTAssertEqual(SharedCodec.choose(["hevc", "auto"]), "auto")
+    }
 }

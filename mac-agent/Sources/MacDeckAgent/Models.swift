@@ -4,6 +4,7 @@ enum FramePacketType: UInt8 {
     case jpeg = 0x01
     case h264 = 0x02
     case pcmAudio = 0x03
+    case hevc = 0x04
 }
 
 struct FrameHeader {
