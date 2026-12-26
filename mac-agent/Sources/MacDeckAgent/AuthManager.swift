@@ -13,6 +13,8 @@ final class AuthManager: ObservableObject {
     /// The paired devices, guarded by `lock`. Requests arrive on other threads than the one the panel reads on.
     private var records: [ConnectedSession] = []
     private let storageURL: URL
+    /// The list as it was last known to be good, in case the main file is damaged.
+    private let backupURL: URL
     private var failedAttempts: [String: (count: Int, resetAt: Date)] = [:]
     private var failuresOnCurrentPin = 0
     private let pinIsFixed: Bool
@@ -25,6 +27,7 @@ final class AuthManager: ObservableObject {
         let dir = storageDirectory ?? appSupport.appendingPathComponent("MacDeck", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         self.storageURL = dir.appendingPathComponent("sessions.json")
+        self.backupURL = dir.appendingPathComponent("sessions-backup.json")
 
         if let pin = customPin, pin.count >= 4 {
             self.pairingPin = pin
@@ -172,22 +175,34 @@ final class AuthManager: ObservableObject {
     }
 
     private func loadSessions() {
-        guard let data = try? Data(contentsOf: storageURL),
-              let decoded = try? JSONDecoder().decode([ConnectedSession].self, from: data) else {
-            return
-        }
-        records = decoded.map { s in
+        guard let saved = Self.read(storageURL) ?? Self.read(backupURL) else { return }
+        records = saved.map { s in
             var copy = s
             copy.isConnected = false
             return copy
         }
         sessions = records
+        // Also gives an install from before there was a backup its first one.
+        persistSessionsLocked()
     }
 
+    /// Reads each device on its own, so one bad entry doesn't unpair the others. Nil if the file can't be read at all.
+    private static func read(_ url: URL) -> [ConnectedSession]? {
+        struct Entry: Decodable {
+            let session: ConnectedSession?
+            init(from decoder: Decoder) { session = try? ConnectedSession(from: decoder) }
+        }
+        guard let data = try? Data(contentsOf: url), let entries = try? JSONDecoder().decode([Entry].self, from: data) else { return nil }
+        let sessions = entries.compactMap(\.session)
+        return sessions.isEmpty && !entries.isEmpty ? nil : sessions
+    }
+
+    /// Both files are written each time, so a device that was removed can't come back from the backup.
     private func persistSessionsLocked() {
-        if let data = try? JSONEncoder().encode(records) {
-            try? data.write(to: storageURL, options: .atomic)
-            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: storageURL.path)
+        guard let data = try? JSONEncoder().encode(records) else { return }
+        for url in [storageURL, backupURL] {
+            try? data.write(to: url, options: .atomic)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
         }
     }
 

@@ -46,4 +46,35 @@ final class AuthManagerTests: XCTestCase {
         XCTAssertEqual(AuthManager.hostKey(from: "100.64.0.9:51234"), "100.64.0.9")
         XCTAssertEqual(AuthManager.hostKey(from: "fd7a:115c:a1e0::1.51234"), "fd7a:115c:a1e0::1")
     }
+
+    private func pairedToken(_ name: String) throws -> String {
+        let auth = AuthManager(customPin: "123456", storageDirectory: directory)
+        return try auth.pair(pin: "123456", deviceName: name, remoteAddress: "100.64.0.9:1").get().token
+    }
+
+    func testDevicesStayPairedAfterARestart() throws {
+        let token = try pairedToken("Duo")
+        XCTAssertNotNil(AuthManager(storageDirectory: directory).validate(token: token))
+    }
+
+    func testADamagedFileDoesNotUnpairAnyone() throws {
+        let token = try pairedToken("Duo")
+        try Data("{".utf8).write(to: directory.appendingPathComponent("sessions.json"))
+        XCTAssertNotNil(AuthManager(storageDirectory: directory).validate(token: token))
+    }
+
+    func testOneBadEntryDoesNotUnpairTheOthers() throws {
+        let token = try pairedToken("Duo")
+        let file = directory.appendingPathComponent("sessions.json")
+        var entries = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [Any])
+        entries.insert(["id": "broken"], at: 0)
+        try JSONSerialization.data(withJSONObject: entries).write(to: file)
+        XCTAssertNotNil(AuthManager(storageDirectory: directory).validate(token: token))
+    }
+
+    func testARemovedDeviceStaysRemoved() throws {
+        let token = try pairedToken("Duo")
+        AuthManager(storageDirectory: directory).revokeAll()
+        XCTAssertNil(AuthManager(storageDirectory: directory).validate(token: token))
+    }
 }

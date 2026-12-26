@@ -89,10 +89,20 @@ SIGN_ID="${MACDECK_SIGN_ID:-}"
 IDENTITIES="$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development|Developer ID|MacDeck/ {print $2}' || true)"
 if [[ -z "$SIGN_ID" && -n "$PREVIOUS_SIGNER" ]] && grep -Fxq "$PREVIOUS_SIGNER" <<< "$IDENTITIES"; then
   SIGN_ID="$PREVIOUS_SIGNER"
+elif [[ -z "$SIGN_ID" && -n "$PREVIOUS_SIGNER" ]]; then
+  rm -rf "$APP_DIR"
+  echo "Error: MacDeck was signed by \"$PREVIOUS_SIGNER\", which isn't in your Keychain now. Another signature would make macOS ask for its permissions again." >&2
+  echo "To go ahead anyway, set MACDECK_SIGN_ID to the signature to use." >&2
+  exit 1
 fi
 SIGN_ID="${SIGN_ID:-$(head -n 1 <<< "$IDENTITIES")}"
 if [[ -n "$SIGN_ID" ]] && codesign --force --deep --sign "$SIGN_ID" "$APP_DIR"; then
   echo "Signed MacDeck.app with stable identity: $SIGN_ID"
+elif [[ -n "$PREVIOUS_SIGNER" ]]; then
+  # Installing it unsigned would throw away the permissions the person already gave.
+  rm -rf "$APP_DIR"
+  echo "Error: couldn't sign as \"$SIGN_ID\". The MacDeck you have is unchanged and still running." >&2
+  exit 1
 else
   codesign --force --deep --sign - "$APP_DIR"
   echo "Signed without an identity. macOS may ask for Screen Recording and Accessibility again."
