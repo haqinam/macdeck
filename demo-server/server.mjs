@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * MacDeck Interactive macOS Simulator Server (Zero External Dependencies)
- * Implements the exact MacDeck Wire Protocol v1 used by mac-agent (Swift).
+ * Speaks the MacDeck protocol. docs/PROTOCOL.md lists where it differs from mac-agent.
+ * Terminal commands run for real, so use it only on a network you trust.
  */
 import http from 'node:http';
 import crypto from 'node:crypto';
