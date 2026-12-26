@@ -31,7 +31,7 @@ noca gateway start
 
 Follow [Configure the model endpoint](https://github.com/NVIDIA/NOCA/blob/main/hosted_docs/docs/quickstart/index.mdx#3-configure-the-model-endpoint) in NVIDIA's guide. Enter your key in Terminal only. MacDeck never asks for it and never sees it.
 
-`noca router start` reads the key from the Terminal window it runs in, so run it again after you restart your Mac.
+Skip `noca router start` there if you do step 5, which starts it for you.
 
 ## 3. Choose where it works
 
@@ -62,6 +62,17 @@ noca router probe macdeck
 ```
 
 Reconnect MacDeck on your device and tap the sparkles. If you set up more than one desktop, you can pick one for each task.
+
+## 5. Keep it running
+
+`noca router start` reads the key from the Terminal window it runs in, so on its own it would need starting again after every restart. This keeps an NVIDIA key in your Mac's Keychain instead, and starts everything when you log in:
+
+```bash
+scripts/ask-your-mac.sh key
+scripts/ask-your-mac.sh login on
+```
+
+`scripts/ask-your-mac.sh status` shows what's running, `login off` undoes the second command, and `forget` removes the key. Set `MACDECK_NOCA_TARGET` if your desktop isn't called `local`.
 
 ## What it may do
 
