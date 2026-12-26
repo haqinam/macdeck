@@ -53,6 +53,7 @@ final class TouchPadView: UIView, UIPointerInteractionDelegate {
 
     private var velocity = CGVector.zero
     private var glide: CADisplayLink?
+    private var lastScrollAt: TimeInterval = 0
 
     /// Light under the fingertip, so the glass answers a touch before the Mac does.
     private let bloom: CAGradientLayer = {
@@ -82,10 +83,8 @@ final class TouchPadView: UIView, UIPointerInteractionDelegate {
         layer.addSublayer(bloom)
         addInteraction(UIPointerInteraction(delegate: self))
         addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered)))
-        let wheel = UIPanGestureRecognizer(target: self, action: #selector(wheeled))
-        wheel.allowedScrollTypesMask = .all
-        wheel.allowedTouchTypes = []
-        addGestureRecognizer(wheel)
+        addScrolling(.discrete, action: #selector(wheeled))
+        addScrolling(.continuous, action: #selector(trackpadScrolled))
         isAccessibilityElement = true
         accessibilityLabel = "Trackpad"
         accessibilityTraits = .allowsDirectInteraction
@@ -93,6 +92,13 @@ final class TouchPadView: UIView, UIPointerInteractionDelegate {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Not used with storyboards") }
+
+    private func addScrolling(_ type: UIScrollTypeMask, action: Selector) {
+        let scrolling = UIPanGestureRecognizer(target: self, action: action)
+        scrolling.allowedScrollTypesMask = type
+        scrolling.allowedTouchTypes = []
+        addGestureRecognizer(scrolling)
+    }
 
     private var isDirect: Bool { coversPicture && session?.preferences.touchStyle == .direct }
 
@@ -114,10 +120,12 @@ final class TouchPadView: UIView, UIPointerInteractionDelegate {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         stopGlide()
-        if let mouse = touches.first(where: { $0.type == .indirectPointer }) {
+        if let mouse = touches.first(where: { isMouse($0) }) {
             pressMouse(mouse, secondary: event?.buttonMask.contains(.secondary) == true)
-            return
         }
+        let touches = touches.filter { !isMouse($0) }
+        // A drag belongs to the finger that began it. Others landing now are ignored until it lifts.
+        guard !touches.isEmpty, mode != .dragging else { return }
         if fingers.isEmpty {
             mode = .undecided
             mostFingers = 0
@@ -126,7 +134,7 @@ final class TouchPadView: UIView, UIPointerInteractionDelegate {
             tick.prepare()
         }
         for touch in touches {
-            let point = touch.location(in: self)
+            let point = touch.preciseLocation(in: self)
             fingers[touch] = Finger(start: point, last: point, lastTime: touch.timestamp)
         }
         mostFingers = max(mostFingers, fingers.count)
@@ -145,10 +153,10 @@ final class TouchPadView: UIView, UIPointerInteractionDelegate {
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if let mouse = touches.first(where: { $0.type == .indirectPointer }) {
-            if let point = target?.displayPoint(for: mouse.location(in: self), in: self) { session?.placePointer(at: point) }
-            return
-        }
+        if let mouse = touches.first(where: { isMouse($0) }),
+           let point = target?.displayPoint(for: mouse.preciseLocation(in: self), in: self) { session?.placePointer(at: point) }
+        let touches = touches.filter { fingers[$0] != nil }
+        guard !touches.isEmpty else { return }
         var total = CGVector.zero
         var elapsed: TimeInterval = 0
         for touch in touches {
@@ -176,10 +184,9 @@ final class TouchPadView: UIView, UIPointerInteractionDelegate {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if touches.contains(where: { $0.type == .indirectPointer }) {
-            releaseMouse()
-            return
-        }
+        if let mouse = touches.first(where: { isMouse($0) }) { releaseMouse(count: mouse.tapCount) }
+        let touches = touches.filter { fingers[$0] != nil }
+        guard !touches.isEmpty else { return }
         let lastPoint = touches.first?.location(in: self) ?? .zero
         touches.forEach { fingers[$0] = nil }
         guard fingers.isEmpty else { return }
@@ -191,7 +198,8 @@ final class TouchPadView: UIView, UIPointerInteractionDelegate {
         case .dragging:
             session?.release()
         case .scrolling:
-            startGlide()
+            // Fingers that stopped before lifting meant to stop there.
+            if CACurrentMediaTime() - lastScrollAt < 0.1 { startGlide() } else { velocity = .zero }
         case .undecided where duration < Self.tapTime && travel < Self.tapTravel:
             tapped(at: lastPoint, time: touches.first?.timestamp ?? 0)
         default: break
@@ -200,7 +208,9 @@ final class TouchPadView: UIView, UIPointerInteractionDelegate {
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        releaseMouse()
+        if touches.isEmpty || touches.contains(where: { isMouse($0) }) { releaseMouse() }
+        // iOS cancels a resting palm when the Pencil lands. That mustn't end what the Pencil is doing.
+        guard touches.isEmpty || touches.contains(where: { fingers[$0] != nil }) else { return }
         holdTimer?.invalidate()
         if mode == .dragging { session?.release() }
         fingers = [:]
@@ -260,8 +270,15 @@ final class TouchPadView: UIView, UIPointerInteractionDelegate {
     }
 
     private func beginDrag(at point: CGPoint) {
+        if isDirect {
+            // Beside the picture there is nothing under the finger to drag.
+            guard let displayPoint = target?.displayPoint(for: point, in: self) else {
+                mode = .ignoring
+                return
+            }
+            session?.placePointer(at: displayPoint)
+        }
         mode = .dragging
-        if isDirect, let displayPoint = target?.displayPoint(for: point, in: self) { session?.placePointer(at: displayPoint) }
         session?.press()
         feel(thud, 0.9)
     }
@@ -317,11 +334,14 @@ final class TouchPadView: UIView, UIPointerInteractionDelegate {
         let scale: CGFloat = 1.7
         let step = CGVector(dx: delta.dx * scale, dy: delta.dy * scale)
         session?.scroll(by: step)
+        lastScrollAt = CACurrentMediaTime()
         let speed = CGVector(dx: step.dx / elapsed, dy: step.dy / elapsed)
         velocity = CGVector(dx: velocity.dx * 0.6 + speed.dx * 0.4, dy: velocity.dy * 0.6 + speed.dy * 0.4)
     }
 
     private func startGlide() {
+        glide?.invalidate()
+        glide = nil
         guard hypot(velocity.dx, velocity.dy) > 120 else {
             velocity = .zero
             return
@@ -363,7 +383,12 @@ final class TouchPadView: UIView, UIPointerInteractionDelegate {
         }
     }
 
-    // MARK: - Mouse and trackpad attached to an iPad
+    // MARK: - Mouse, trackpad and Pencil on an iPad
+
+    /// A Pencil on the picture points exactly, like a mouse. Elsewhere it is one more finger.
+    private func isMouse(_ touch: UITouch) -> Bool {
+        touch.type == .indirectPointer || (touch.type == .pencil && coversPicture)
+    }
 
     @objc private func hovered(_ recognizer: UIHoverGestureRecognizer) {
         guard coversPicture, recognizer.state == .changed || recognizer.state == .began,
@@ -377,15 +402,30 @@ final class TouchPadView: UIView, UIPointerInteractionDelegate {
         session?.scroll(by: CGVector(dx: move.x * 1.7, dy: move.y * 1.7))
     }
 
-    private func pressMouse(_ touch: UITouch, secondary: Bool) {
-        if let point = target?.displayPoint(for: touch.location(in: self), in: self) { session?.placePointer(at: point) }
-        let button: MacSession.MouseButton = secondary ? .right : .left
-        mouseButton = button
-        session?.press(button)
+    /// iOS sends a trackpad's scrolling without the coasting that follows it.
+    @objc private func trackpadScrolled(_ recognizer: UIPanGestureRecognizer) {
+        if recognizer.state == .began { stopGlide() }
+        wheeled(recognizer)
+        guard recognizer.state == .ended else { return }
+        let speed = recognizer.velocity(in: self)
+        velocity = CGVector(dx: speed.x * 1.7, dy: speed.y * 1.7)
+        startGlide()
     }
 
-    private func releaseMouse() {
-        if let mouseButton { session?.release(mouseButton) }
+    private func pressMouse(_ touch: UITouch, secondary: Bool) {
+        releaseMouse()
+        if let point = target?.displayPoint(for: touch.preciseLocation(in: self), in: self) {
+            session?.placePointer(at: point)
+        } else if coversPicture {
+            return
+        }
+        let button: MacSession.MouseButton = secondary ? .right : .left
+        mouseButton = button
+        session?.press(button, count: min(max(touch.tapCount, 1), 3))
+    }
+
+    private func releaseMouse(count: Int = 1) {
+        if let mouseButton { session?.release(mouseButton, count: min(max(count, 1), 3)) }
         mouseButton = nil
     }
 

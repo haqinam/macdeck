@@ -30,7 +30,43 @@ final class KeyCaptureView: UIView, UIKeyInput {
     }
 
     private let noKeyboard = UIView()
-    private var repeats: [String: Timer] = [:]
+    private var held: Set<String> = []
+    private var repeating: (code: String, timer: Timer)?
+    private var isEditingElsewhere = false
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(appWillResignActive), name: UIApplication.willResignActiveNotification, object: nil)
+        center.addObserver(self, selector: #selector(reclaimKeys), name: UIApplication.didBecomeActiveNotification, object: nil)
+        for name in [UITextField.textDidBeginEditingNotification, UITextView.textDidBeginEditingNotification] {
+            center.addObserver(self, selector: #selector(editingBegan), name: name, object: nil)
+        }
+        for name in [UITextField.textDidEndEditingNotification, UITextView.textDidEndEditingNotification] {
+            center.addObserver(self, selector: #selector(editingEnded), name: name, object: nil)
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Not used with storyboards") }
+
+    /// ⌘Tab leaves the app without ever reporting that ⌘ came up.
+    @objc private func appWillResignActive() { releaseHeldKeys() }
+    @objc private func editingBegan() { isEditingElsewhere = true }
+
+    @objc private func editingEnded() {
+        isEditingElsewhere = false
+        reclaimKeys()
+    }
+
+    /// Another field, such as a search, takes the keyboard and doesn't give it back.
+    @objc private func reclaimKeys() {
+        // Waits a turn, because focus may be moving on to another field.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.window != nil, !self.isEditingElsewhere, !self.isFirstResponder else { return }
+            self.becomeFirstResponder()
+        }
+    }
 
     // Staying first responder with an empty input view keeps hardware keys coming without an on-screen keyboard.
     override var canBecomeFirstResponder: Bool { true }
@@ -41,11 +77,11 @@ final class KeyCaptureView: UIView, UIKeyInput {
         super.didMoveToWindow()
         inputAssistantItem.leadingBarButtonGroups = []
         inputAssistantItem.trailingBarButtonGroups = []
-        if window != nil { becomeFirstResponder() } else { stopRepeating() }
+        if window != nil { becomeFirstResponder() } else { releaseHeldKeys() }
     }
 
     override func resignFirstResponder() -> Bool {
-        stopRepeating()
+        releaseHeldKeys()
         if showsKeyboard { DispatchQueue.main.async { self.onDismiss?() } }
         return super.resignFirstResponder()
     }
@@ -82,28 +118,44 @@ final class KeyCaptureView: UIView, UIKeyInput {
 
     private func handle(_ press: UIPress, isDown: Bool) -> Bool {
         guard let key = press.key, let code = KeyMap.code(for: key.keyCode) else { return false }
-        let modifiers = Modifier.set(from: key.modifierFlags)
-        session?.hardwareKey(code, isDown: isDown, modifiers: modifiers)
-        repeats.removeValue(forKey: code)?.invalidate()
-        if isDown, !code.hasPrefix("Meta"), !code.hasPrefix("Shift"), !code.hasPrefix("Alt"), !code.hasPrefix("Control"), code != "CapsLock" {
-            startRepeating(code, modifiers: modifiers)
+        guard code != "CapsLock" else { return true }
+        let modifiers = KeyMap.modifiers(for: code, flags: key.modifierFlags)
+        guard isDown else {
+            letGo(of: code, modifiers: modifiers)
+            // A letter's release can go missing while ⌘ is down, so ⌘ coming up ends its shortcut's keys too.
+            if code.hasPrefix("Meta") { held.filter { !KeyMap.isModifier($0) }.forEach { letGo(of: $0, modifiers: []) } }
+            return true
         }
+        held.insert(code)
+        session?.hardwareKey(code, isDown: true, modifiers: modifiers)
+        // As on any keyboard, only the newest key repeats.
+        if !KeyMap.isModifier(code) { startRepeating(code, modifiers: modifiers) }
         return true
     }
 
+    private func letGo(of code: String, modifiers: Set<Modifier>) {
+        held.remove(code)
+        if repeating?.code == code { stopRepeating() }
+        session?.hardwareKey(code, isDown: false, modifiers: modifiers)
+    }
+
+    private func releaseHeldKeys() {
+        stopRepeating()
+        for code in held { letGo(of: code, modifiers: []) }
+    }
+
     private func startRepeating(_ code: String, modifiers: Set<Modifier>) {
-        repeats[code] = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self, self.repeats[code] != nil else { return }
-                self.repeats[code] = Timer.scheduledTimer(withTimeInterval: 0.035, repeats: true) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.session?.hardwareKey(code, isDown: true, modifiers: modifiers) }
-                }
-            }
+        stopRepeating()
+        let timer = Timer(fire: Date(timeIntervalSinceNow: 0.4), interval: 0.035, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.session?.hardwareKey(code, isDown: true, modifiers: modifiers) }
         }
+        // The common modes keep it going while a finger scrolls something.
+        RunLoop.main.add(timer, forMode: .common)
+        repeating = (code, timer)
     }
 
     private func stopRepeating() {
-        repeats.values.forEach { $0.invalidate() }
-        repeats = [:]
+        repeating?.timer.invalidate()
+        repeating = nil
     }
 }
