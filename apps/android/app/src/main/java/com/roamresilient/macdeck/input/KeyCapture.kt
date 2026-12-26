@@ -167,9 +167,10 @@ private class KeyCaptureView(
 
     /** Before Android's keyboard, which would turn some keys into text and lose what was held with them. */
     override fun onKeyPreIme(keyCode: Int, event: KeyEvent): Boolean {
-        val isReal = event.deviceId != KeyCharacterMap.VIRTUAL_KEYBOARD && event.flags and KeyEvent.FLAG_SOFT_KEYBOARD == 0
-        return isReal && handle(event)
+        return event.isReal && handle(event)
     }
+
+    private val KeyEvent.isReal get() = deviceId != KeyCharacterMap.VIRTUAL_KEYBOARD && flags and KeyEvent.FLAG_SOFT_KEYBOARD == 0
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent) = handle(event) || super.onKeyDown(keyCode, event)
     override fun onKeyUp(keyCode: Int, event: KeyEvent) = handle(event) || super.onKeyUp(keyCode, event)
@@ -186,7 +187,13 @@ private class KeyCaptureView(
         val modifiers = KeyMap.modifiers(code, com.roamresilient.macdeck.input.Modifier.from(event), event.isCapsLockOn)
         if (event.action == KeyEvent.ACTION_DOWN) {
             if (typed.length > 0) forget()
-            held.down(code, modifiers, isRepeat = event.repeatCount > 0)
+            if (event.isReal || KeyMap.isModifier(code)) {
+                held.down(code, modifiers, isRepeat = event.repeatCount > 0)
+            } else {
+                // Android's keyboard can keep the release of a key that no real keyboard sent, and it would stay down on the Mac.
+                held.down(code, modifiers, isRepeat = false)
+                held.up(code, modifiers)
+            }
         } else {
             held.up(code, modifiers)
         }

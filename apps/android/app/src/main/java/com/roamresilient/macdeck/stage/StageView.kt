@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -214,7 +215,6 @@ private fun Layers(
     val settledScreen by animatedRect(plan.screen, size)
     val unfolding = LocalUnfolding.current
     val screen = { settledScreen.rising(unfolding.openness, size) }
-    val light by animatedRect(plan.light, size)
     val shade by animateFloatAsState(1 - lift(), tween(300), label = "hinge")
 
     val horizon = when (plan.style) {
@@ -234,7 +234,13 @@ private fun Layers(
     ConnectionCard(openTailscale, Modifier.placed(screen))
 
     val lightAlpha by animateFloatAsState(if (plan.style == Style.IMMERSIVE) 0f else 1f, stageMotion(reduceMotion), label = "light")
-    LightLine(Modifier.placed { light }.graphicsLayer { alpha = lightAlpha })
+    // A line that turns between lying and standing would swell into a blob on the way, so a new one lights up instead.
+    key(plan.light.height > plan.light.width) {
+        val light by animatedRect(plan.light, size)
+        val arrival = remember { Animatable(0f) }
+        LaunchedEffect(Unit) { arrival.animateTo(1f, stageMotion(reduceMotion)) }
+        LightLine(Modifier.placed { light }.graphicsLayer { alpha = lightAlpha * arrival.value })
+    }
 
     // The one that is leaving keeps the plan it had.
     AnimatedContent(
@@ -242,7 +248,8 @@ private fun Layers(
         modifier = Modifier.fillMaxSize(),
         transitionSpec = { fadeIn(stageMotion(reduceMotion)) togetherWith fadeOut(stageMotion(reduceMotion)) using SizeTransform(clip = false) },
         label = "surface",
-        contentKey = { it.plan.style == Style.IMMERSIVE },
+        // Going to or from the book posture, a new deck lights up in its place. Sliding there, it would cross the picture.
+        contentKey = { if (it.plan.style == Style.LAPTOP) Style.STACKED else it.plan.style },
     ) { surface ->
         Box(Modifier.fillMaxSize()) {
             if (surface.plan.style == Style.IMMERSIVE) {

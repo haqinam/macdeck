@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -56,7 +57,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -69,9 +72,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -105,6 +113,8 @@ import kotlin.math.roundToInt
 
 private val tileShape = RoundedCornerShape(17.dp)
 private val edge = 18.dp
+/** Whether tiles say what they are under their icon. */
+private val LocalShowsNames = compositionLocalOf { false }
 private const val DISPLAYS = " displays"
 /** The same red a slow connection has. */
 private val warning = Color(1f, 0.42f, 0.32f)
@@ -119,22 +129,32 @@ fun ControlPanel(modifier: Modifier = Modifier) {
     /** The app whose menu is open, or [DISPLAYS]. */
     var menu by remember { mutableStateOf<String?>(null) }
 
-    Box(modifier) {
-        Column(Modifier.fadesAtEdges(scroll).verticalScroll(scroll).padding(vertical = 14.dp), Arrangement.spacedBy(14.dp)) {
-            Dock(menu, { menu = it }) { showsAllApps = true }
-            Row(Modifier.padding(horizontal = edge), Arrangement.spacedBy(10.dp)) {
-                LevelBar(
-                    if (state?.muted == true) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp, "Volume",
-                    state?.volume ?: 50, session::setVolume, Modifier.weight(1f),
-                )
-                LevelBar(Icons.Rounded.LightMode, "Brightness", state?.brightness ?: 50, session::setBrightness, Modifier.weight(1f))
+    BoxWithConstraints(modifier) {
+        // Names are a help where there's room for them. A short panel does without, so that everything still fits.
+        val names = !usesLargeText() && maxHeight >= 500.dp
+        Column {
+            Column(
+                Modifier.weight(1f, fill = false).fadesAtEdges(scroll).verticalScroll(scroll).padding(top = 14.dp, bottom = 6.dp),
+                Arrangement.spacedBy(14.dp),
+            ) {
+                Dock(menu, { menu = it }) { showsAllApps = true }
+                Row(Modifier.padding(horizontal = edge), Arrangement.spacedBy(10.dp)) {
+                    LevelBar(
+                        if (state?.muted == true) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp, "Volume",
+                        state?.volume ?: 50, session::setVolume, Modifier.weight(1f),
+                    )
+                    LevelBar(Icons.Rounded.LightMode, "Brightness", state?.brightness ?: 50, session::setBrightness, Modifier.weight(1f))
+                }
+                // Four across, so playback and window tiles each stay on a row of their own.
+                CompositionLocalProvider(LocalShowsNames provides names) {
+                    TileGrid(if (usesLargeText()) 1 else 4, 10.dp, Modifier.padding(horizontal = edge)) {
+                        Media()
+                        Windows()
+                        Actions(menu == DISPLAYS) { menu = if (it) DISPLAYS else null }
+                    }
+                }
             }
-            // Four across, so playback and window tiles each stay on a row of their own.
-            TileGrid(if (usesLargeText()) 1 else 4, 10.dp, Modifier.padding(horizontal = edge)) {
-                Media()
-                Windows()
-                Actions(menu == DISPLAYS) { menu = if (it) DISPLAYS else null }
-            }
+            // Settings stays in reach however far the rest is scrolled.
             Status()
         }
         // The first tap closes a menu, and does nothing else.
@@ -146,9 +166,20 @@ fun ControlPanel(modifier: Modifier = Modifier) {
 @Composable
 private fun Dock(menu: String?, onMenu: (String?) -> Unit, onOpenAny: () -> Unit) {
     val session = LocalSession.current
-    // The padding is inside the scroll, so icons slide all the way to the edge of the glass.
-    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = edge), Arrangement.spacedBy(12.dp)) {
-        for (app in session.state?.runningApps.orEmpty()) key(app.id) { DockIcon(app, menu == app.id) { onMenu(if (it) app.id else null) } }
+    Row(Modifier.padding(end = edge)) {
+        // The padding is inside the scroll, so icons slide all the way to the edge of the glass.
+        val scroll = rememberScrollState()
+        val fade = Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+            drawContent()
+            // They melt away before the plus instead of being cut off at it.
+            if (scroll.canScrollForward) {
+                val end = 26.dp.toPx()
+                drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - end, size.width), blendMode = BlendMode.DstIn)
+            }
+        }
+        Row(Modifier.weight(1f, fill = false).then(fade).horizontalScroll(scroll).padding(start = edge, end = 12.dp), Arrangement.spacedBy(12.dp)) {
+            for (app in session.state?.runningApps.orEmpty()) key(app.id) { DockIcon(app, menu == app.id) { onMenu(if (it) app.id else null) } }
+        }
         Pressable(onOpenAny, "Open an app") {
             Box(Modifier.padding(2.dp).size(46.dp).background(faint, RoundedCornerShape(12.dp)), Alignment.Center) {
                 Icon(Icons.Rounded.Add, null, Modifier.size(24.dp), Color.White)
@@ -190,9 +221,9 @@ private fun DockIcon(app: MacState.App, showsMenu: Boolean, onMenu: (Boolean) ->
 private fun Media() {
     val session = LocalSession.current
     Tile("Previous", Icons.Rounded.SkipPrevious) { session.media("prev") }
-    Tile("Play or Pause", PanelIcons.playPause) { session.media("play_pause") }
+    Tile("Play or Pause", PanelIcons.playPause, name = "Play") { session.media("play_pause") }
     Tile("Next", Icons.Rounded.SkipNext) { session.media("next") }
-    Tile("Play Mac Sound Here", Icons.Rounded.SpeakerPhone, session.playsSound) { session.playsSound = !session.playsSound }
+    Tile("Play Mac Sound Here", Icons.Rounded.SpeakerPhone, session.playsSound, "Mac Sound") { session.playsSound = !session.playsSound }
 }
 
 @Composable
@@ -201,7 +232,7 @@ private fun Windows() {
     Tile("Left Half", PanelIcons.leftHalf) { session.tile("left") }
     Tile("Right Half", PanelIcons.rightHalf) { session.tile("right") }
     Tile("Fill Screen", PanelIcons.fill) { session.tile("maximize") }
-    Tile("Center Window", PanelIcons.center) { session.tile("center") }
+    Tile("Center Window", PanelIcons.center, name = "Center") { session.tile("center") }
 }
 
 @Composable
@@ -213,14 +244,14 @@ private fun Actions(showsDisplays: Boolean, onDisplays: (Boolean) -> Unit) {
     val displays = session.state?.displays.orEmpty()
 
     Tile("Spotlight", Icons.Rounded.Search) { session.shortcut("spotlight") }
-    Tile("Mission Control", Icons.Rounded.AutoAwesomeMosaic) { session.gesture("mission_control") }
+    Tile("Mission Control", Icons.Rounded.AutoAwesomeMosaic, name = "Windows") { session.gesture("mission_control") }
     Tile("Screenshot", Icons.Rounded.ScreenshotMonitor) { session.shortcut("screenshot_ui") }
-    Tile("Copy from Mac", Icons.Rounded.ContentCopy) { session.copyFromMac() }
+    Tile("Copy from Mac", Icons.Rounded.ContentCopy, name = "Copy") { session.copyFromMac() }
     // Android tells the person each time the clipboard is read, so it's only read when they ask.
-    Tile("Paste to Mac", Icons.Rounded.ContentPasteGo) {
+    Tile("Paste to Mac", Icons.Rounded.ContentPasteGo, name = "Paste") {
         clipboard.getText()?.text?.takeIf { it.isNotEmpty() }?.let(session::pasteToMac)
     }
-    Tile("Keep Mac Awake", Icons.Rounded.Coffee, keepsAwake) { session.setKeepAwake(!keepsAwake) }
+    Tile("Keep Mac Awake", Icons.Rounded.Coffee, keepsAwake, "Keep Awake") { session.setKeepAwake(!keepsAwake) }
     Tile("Lock Mac", Icons.Rounded.Lock) { session.lockMac() }
     if (displays.size > 1) {
         Box {
@@ -235,18 +266,23 @@ private fun Actions(showsDisplays: Boolean, onDisplays: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun Tile(title: String, icon: ImageVector, isOn: Boolean = false, onClick: () -> Unit) {
+private fun Tile(title: String, icon: ImageVector, isOn: Boolean = false, name: String = title, onClick: () -> Unit) {
     val ink by animateColorAsState(if (isOn) Color.Black else Color.White)
     val fill by animateColorAsState(if (isOn) Color.White else faint)
     val showsTitle = usesLargeText()
     Pressable(onClick, title, Modifier.fillMaxWidth().semantics { if (isOn) selected = true }, haptic = true) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(tileShape).drawBehind { drawRect(fill) }.padding(horizontal = if (showsTitle) 16.dp else 0.dp, vertical = 8.dp),
-            if (showsTitle) Arrangement.spacedBy(14.dp) else Arrangement.Center,
-            Alignment.CenterVertically,
-        ) {
-            Icon(icon, null, Modifier.size(if (showsTitle) 30.dp else 24.dp), ink)
-            if (showsTitle) Text(title, Modifier.weight(1f), ink, style = MaterialTheme.typography.bodyLarge)
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(tileShape).drawBehind { drawRect(fill) }.padding(horizontal = if (showsTitle) 16.dp else 0.dp, vertical = 8.dp),
+                if (showsTitle) Arrangement.spacedBy(14.dp) else Arrangement.Center,
+                Alignment.CenterVertically,
+            ) {
+                Icon(icon, null, Modifier.size(if (showsTitle) 30.dp else 24.dp), ink)
+                if (showsTitle) Text(title, Modifier.weight(1f), ink, style = MaterialTheme.typography.bodyLarge)
+            }
+            if (LocalShowsNames.current) {
+                Text(name, Modifier.padding(top = 5.dp), quiet, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
+            }
         }
     }
 }
@@ -255,7 +291,7 @@ private fun Tile(title: String, icon: ImageVector, isOn: Boolean = false, onClic
 private fun Status() {
     val session = LocalSession.current
     val controls = LocalControls.current
-    Row(Modifier.fillMaxWidth().padding(start = edge, end = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = edge, end = 10.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         val light = connectionColor(session)
         Canvas(Modifier.padding(end = 2.dp).size(7.dp)) { drawCircle(light) }
         Column(Modifier.weight(1f), Arrangement.spacedBy(1.dp)) {

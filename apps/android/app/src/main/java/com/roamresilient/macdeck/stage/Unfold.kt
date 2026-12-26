@@ -1,7 +1,6 @@
 package com.roamresilient.macdeck.stage
 
 import android.content.Context
-import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -104,8 +103,10 @@ fun rememberUnfolding(onOpen: () -> Unit): Unfolding {
     val context = LocalContext.current
     val opened by rememberUpdatedState(onOpen)
     val unfolding = remember { Unfolding() }
-    val hasHinge = remember(context) {
-        Build.VERSION.SDK_INT >= 30 && context.packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE)
+    // The sensor itself, because not every device that has one also lists it as a feature.
+    val hinge = remember(context) {
+        val sensors = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        if (Build.VERSION.SDK_INT >= 30) sensors.getDefaultSensor(Sensor.TYPE_HINGE_ANGLE) else null
     }
     // The outer screen is as narrow as any phone. The inner one never is.
     val isWide = LocalConfiguration.current.smallestScreenWidthDp >= 560
@@ -114,7 +115,7 @@ fun rememberUnfolding(onOpen: () -> Unit): Unfolding {
     // Here and not in an effect, so the first frame on the inner screen is already dark.
     if (last[0] != isWide) {
         last[0] = isWide
-        if (isWide && hasHinge && !reduceMotion) unfolding.begin() else unfolding.finish()
+        if (isWide && hinge != null && !reduceMotion) unfolding.begin() else unfolding.finish()
     }
 
     LaunchedEffect(unfolding.count) {
@@ -124,7 +125,6 @@ fun rememberUnfolding(onOpen: () -> Unit): Unfolding {
             override fun onSensorChanged(event: SensorEvent) = unfolding.follow(event.values[0])
             override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
         }
-        val hinge = if (Build.VERSION.SDK_INT >= 30) sensors.getDefaultSensor(Sensor.TYPE_HINGE_ANGLE) else null
         if (hinge != null) sensors.registerListener(listener, hinge, SensorManager.SENSOR_DELAY_GAME)
         try {
             var before = withFrameNanos { it }
