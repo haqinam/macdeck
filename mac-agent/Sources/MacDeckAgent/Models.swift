@@ -83,6 +83,12 @@ struct NetworkInfo: Codable {
     let tailscaleUrl: String?
     let tailscaleServeActive: Bool
     let preferredUrl: String
+
+    /// The address to type by hand. Clients fill in "http://" and the usual port themselves.
+    var typedAddress: String {
+        let host = tailscaleDNS ?? tailscaleIP ?? lanIP ?? hostname
+        return port == 9455 ? host : "\(host):\(port)"
+    }
 }
 
 struct PermissionsInfo: Codable, Equatable {

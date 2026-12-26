@@ -141,7 +141,8 @@ final class SystemController {
             if caffeinateProcess?.isRunning == true { return }
             let proc = Process()
             proc.executableURL = URL(fileURLWithPath: "/usr/bin/caffeinate")
-            proc.arguments = ["-di"]
+            // Ends with MacDeck, even if MacDeck crashes. Otherwise the Mac would never sleep again.
+            proc.arguments = ["-di", "-w", "\(ProcessInfo.processInfo.processIdentifier)"]
             try? proc.run()
             caffeinateProcess = proc
         } else {
@@ -303,11 +304,10 @@ final class SystemController {
               let window = winRef else { return }
 
         let axWin = window as! AXUIElement
-        guard let screen = NSScreen.main else { return }
-        let full = screen.frame
+        guard let screen = NSScreen.main, let primaryHeight = NSScreen.screens.first?.frame.height else { return }
         let visible = screen.visibleFrame
         // Convert Cocoa bottom-left Y to Quartz top-left Y
-        let topOffset = full.height - (visible.origin.y + visible.height)
+        let topOffset = primaryHeight - visible.maxY
         let area = CGRect(x: visible.origin.x, y: topOffset, width: visible.width, height: visible.height)
 
         var targetRect = area
@@ -357,6 +357,19 @@ final class SystemController {
 
     func getClipboard() -> String {
         NSPasteboard.general.string(forType: .string) ?? ""
+    }
+
+    private var previewCache: (change: Int, text: String)?
+
+    /// The start of the clipboard. Read again only when it changes, because macOS may
+    /// tell the person each time an app looks at it.
+    private func clipboardPreview() -> String {
+        let change = NSPasteboard.general.changeCount
+        if let previewCache, previewCache.change == change { return previewCache.text }
+        let start = getClipboard().prefix(241)
+        let text = start.count > 240 ? String(start.prefix(240)) + "…" : String(start)
+        previewCache = (change, text)
+        return text
     }
 
     func setClipboard(_ text: String, andPaste: Bool) {
@@ -454,25 +467,30 @@ final class SystemController {
         }
     }
 
-    func triggerSelfUpdate() {
+    /// Builds and installs the newest version, which replaces this app and opens the new one.
+    /// `onFailure` is called if this copy is still the one running at the end.
+    func triggerSelfUpdate(onFailure: @escaping () -> Void) {
         let script = """
-        nohup /bin/bash -c '
-          set -e
-          sleep 0.4
-          if [ -d "$HOME/macdeck/.git" ]; then
-            cd "$HOME/macdeck" && git pull --ff-only origin main
-          elif [ -e "$HOME/macdeck" ]; then
-            echo "$HOME/macdeck exists but is not a git checkout; leaving it alone." && exit 1
-          else
-            git clone https://github.com/haqinam/macdeck.git "$HOME/macdeck"
-          fi
-          bash "$HOME/macdeck/scripts/install-mac.sh"
-        ' >/tmp/macdeck-update.log 2>&1 </dev/null &
+        trap '' HUP
+        exec >/tmp/macdeck-update.log 2>&1 </dev/null
+        set -e
+        sleep 0.4
+        if [ -d "$HOME/macdeck/.git" ]; then
+          cd "$HOME/macdeck"
+          git pull --ff-only origin main
+        elif [ -e "$HOME/macdeck" ]; then
+          echo "$HOME/macdeck exists but is not a git checkout; leaving it alone."
+          exit 1
+        else
+          git clone https://github.com/haqinam/macdeck.git "$HOME/macdeck"
+        fi
+        bash "$HOME/macdeck/scripts/install-mac.sh"
         """
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: "/bin/bash")
         proc.arguments = ["-c", script]
-        try? proc.run()
+        proc.terminationHandler = { if $0.terminationStatus != 0 { onFailure() } }
+        do { try proc.run() } catch { onFailure() }
     }
 
     // MARK: - Telemetry & Snapshot
@@ -490,11 +508,13 @@ final class SystemController {
         return BatteryInfo(present: true, percent: capacity, charging: charging, source: source)
     }
 
+    /// Asked for once: each call to `mach_host_self` takes a reference that is never given back.
+    private let host = mach_host_self()
+
     func telemetryInfo() -> TelemetryInfo {
         let totalMem = Double(ProcessInfo.processInfo.physicalMemory) / 1_073_741_824.0
         var vmStats = vm_statistics64()
         var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64>.size / MemoryLayout<integer_t>.size)
-        let host = mach_host_self()
         var usedMem = totalMem * 0.45
         let res = withUnsafeMutablePointer(to: &vmStats) {
             $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
@@ -545,8 +565,6 @@ final class SystemController {
     func snapshot(paused: Bool, network: NetworkInfo, streamConfig: StreamConfig) -> SystemStateSnapshot {
         let vol = volumeState()
         let activeApp = NSWorkspace.shared.frontmostApplication?.localizedName ?? "Finder"
-        let clip = getClipboard()
-        let clipPreview = clip.count > 240 ? String(clip.prefix(240)) + "…" : clip
         return SystemStateSnapshot(
             app: "MacDeck",
             version: "1.0.0",
@@ -566,7 +584,7 @@ final class SystemController {
             activeApp: activeApp,
             runningApps: runningApps(),
             installedApps: installedApps(),
-            clipboardPreview: clipPreview,
+            clipboardPreview: paused ? "" : clipboardPreview(),
             network: network,
             permissions: permissions(),
             stream: streamConfig
@@ -577,20 +595,8 @@ final class SystemController {
 
     @discardableResult
     private func runAppleScript(_ script: String) -> String {
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        proc.arguments = ["-e", script]
-        let pipe = Pipe()
-        proc.standardOutput = pipe
-        proc.standardError = Pipe()
-        do {
-            try proc.run()
-            proc.waitUntilExit()
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            return String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        } catch {
-            return ""
-        }
+        // Long enough to answer the dialog macOS shows the first time.
+        CommandLineTool.run("/usr/bin/osascript", ["-e", script], timeout: 20)?.output ?? ""
     }
 
     private func runShell(_ executable: String, args: [String]) {
