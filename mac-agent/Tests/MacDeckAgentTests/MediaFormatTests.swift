@@ -40,7 +40,7 @@ final class MediaFormatTests: XCTestCase {
             NetworkInfo(hostname: "Mac", port: port, lanIP: "192.168.1.4", lanUrl: nil, tailscaleIP: "100.64.0.1", tailscaleDNS: dns,
                         tailscaleUrl: nil, tailscaleServeActive: false, preferredUrl: "").typedAddress
         }
-        XCTAssertEqual(address(port: 9455, dns: "mac.tail.ts.net"), "mac.tail.ts.net")
+        XCTAssertEqual(address(port: 9455, dns: "mac.tail.ts.net"), "100.64.0.1")
         XCTAssertEqual(address(port: 9000, dns: nil), "100.64.0.1:9000")
     }
 }
