@@ -277,16 +277,39 @@ export class MacDeckClient {
     }
   }
 
+  extractAnnexBSpsCodec(bytes) {
+    for (let i = 0; i + 7 < bytes.length; i++) {
+      if (bytes[i] === 0 && bytes[i + 1] === 0 && bytes[i + 2] === 0 && bytes[i + 3] === 1) {
+        const nalType = bytes[i + 4] & 0x1f;
+        if (nalType === 7) {
+          const hex = (n) => n.toString(16).padStart(2, '0');
+          return `avc1.${hex(bytes[i + 5])}${hex(bytes[i + 6])}${hex(bytes[i + 7])}`;
+        }
+      }
+    }
+    return 'avc1.4d0033';
+  }
+
   decodeH264(bytes, isKey, width, height, timestampMs, displayId, seq) {
     if (typeof VideoDecoder === 'undefined') {
-      this.send({ t: 'stream.config', codec: 'jpeg', fps: 30, quality: 80, scale: 1.15 });
+      this.send({ t: 'stream.config', codec: 'jpeg', fps: 30, quality: 82, scale: 1.25 });
       return;
+    }
+    if (!this.h264Watchdog && !this.h264FirstFrameDecoded) {
+      this.h264Watchdog = setTimeout(() => {
+        this.h264Watchdog = null;
+        if (!this.h264FirstFrameDecoded) {
+          this.send({ t: 'stream.config', codec: 'jpeg', fps: 30, quality: 82, scale: 1.25 });
+        }
+      }, 2500);
     }
     if (!this.videoDecoder) {
       this.h264ErrorCount = 0;
       this.videoDecoder = new VideoDecoder({
         output: (videoFrame) => {
           this.h264ErrorCount = 0;
+          this.h264FirstFrameDecoded = true;
+          if (this.h264Watchdog) { clearTimeout(this.h264Watchdog); this.h264Watchdog = null; }
           this.recordFrame();
           this.emit('frame', {
             kind: 'videoFrame',
@@ -302,15 +325,16 @@ export class MacDeckClient {
           this.videoDecoder = null;
           this.h264ErrorCount = (this.h264ErrorCount || 0) + 1;
           if (this.h264ErrorCount >= 2) {
-            this.send({ t: 'stream.config', codec: 'jpeg', fps: 30, quality: 80, scale: 1.15 });
+            this.send({ t: 'stream.config', codec: 'jpeg', fps: 30, quality: 82, scale: 1.25 });
           }
         }
       });
     }
     if (!this.h264Configured) {
       if (!isKey) return;
+      const exactCodec = this.extractAnnexBSpsCodec(bytes);
       this.videoDecoder.configure({
-        codec: 'avc1.4D0033',
+        codec: exactCodec,
         optimizeForLatency: true,
         hardwareAcceleration: 'prefer-hardware'
       });

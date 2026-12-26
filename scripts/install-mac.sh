@@ -80,8 +80,14 @@ cat > "$APP_DIR/Contents/Info.plist" << 'EOF'
 </plist>
 EOF
 
-# Ad-hoc sign so macOS TCC remembers Screen Recording & Accessibility grants cleanly
-codesign --force --deep --sign - "$APP_DIR" >/dev/null 2>&1 || true
+# Prefer a stable code-signing identity from Keychain so macOS preserves Screen Recording & Accessibility across rebuilds
+SIGN_ID="$(security find-identity -v -p codesigning 2>/dev/null | grep -E "Apple Development|Developer ID|MacDeck" | head -n 1 | awk -F'"' '{print $2}' || true)"
+if [[ -n "$SIGN_ID" ]]; then
+  echo "Signing MacDeck.app with stable identity: $SIGN_ID"
+  codesign --force --deep --sign "$SIGN_ID" "$APP_DIR" >/dev/null 2>&1 || true
+else
+  codesign --force --deep --sign - "$APP_DIR" >/dev/null 2>&1 || true
+fi
 
 echo "[3/4] Checking Tailscale HTTPS setup..."
 if bash "$ROOT_DIR/scripts/setup-tailscale.sh" "$PORT"; then
