@@ -39,6 +39,11 @@ final class AppController: ObservableObject {
         permissions = system.permissions()
     }
 
+    func refreshPermissions() {
+        let current = system.permissions()
+        if current != permissions { permissions = current }
+    }
+
     func togglePause() {
         paused.toggle()
         server.isPaused = paused
@@ -75,162 +80,11 @@ final class AppController: ObservableObject {
     }
 }
 
-struct MenuBarPopoverView: View {
-    @ObservedObject var controller: AppController
-    @ObservedObject var auth: AuthManager
-    @State private var opensAtLogin = HostSettings.opensAtLogin
-    @State private var staysReachable = HostSettings.staysReachable
-    @State private var allowsLocalNetwork = false
-
-    private var address: String {
-        allowsLocalNetwork && controller.network.tailscaleUrl == nil
-            ? controller.network.lanUrl ?? controller.network.preferredUrl
-            : controller.network.preferredUrl
-    }
-
-    private var pairingLink: String { "\(address)/?pin=\(auth.pairingPin)" }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            header
-            if !controller.permissions.screenRecording || !controller.permissions.accessibility { permissions }
-            pairing
-            if !auth.sessions.isEmpty { devices }
-            options
-            if let message = controller.statusMessage {
-                Text(message).font(.caption).foregroundColor(.secondary)
-            }
-            footer
-        }
-        .padding(18)
-        .frame(width: 340)
-        .onAppear {
-            opensAtLogin = HostSettings.opensAtLogin
-            allowsLocalNetwork = HostSettings.allowsLocalNetwork(hasTailscale: controller.network.tailscaleIP != nil)
-        }
-    }
-
-    private var header: some View {
-        HStack(spacing: 12) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable()
-                .frame(width: 44, height: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("MacDeck").font(.headline)
-                Text(status).font(.subheadline).foregroundColor(.secondary)
-            }
-            Spacer()
-            Button(controller.paused ? "Resume" : "Pause") { controller.togglePause() }
-        }
-    }
-
-    private var status: String {
-        if controller.paused { return "Paused" }
-        if let device = auth.sessions.first(where: \.isConnected) { return "\(device.deviceName) is connected" }
-        return "Ready for your devices"
-    }
-
-    private var permissions: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("MacDeck needs your permission to show and control this Mac.").font(.subheadline)
-            HStack {
-                if !controller.permissions.screenRecording {
-                    Button("Allow Screen Recording") { controller.system.requestScreenRecordingPermission() }
-                }
-                if !controller.permissions.accessibility {
-                    Button("Allow Accessibility") { controller.system.requestAccessibilityPermission() }
-                }
-            }
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
-    }
-
-    private var pairing: some View {
-        HStack(spacing: 16) {
-            if let code = controller.makeQRCode(for: pairingLink) {
-                Image(nsImage: code)
-                    .interpolation(.none)
-                    .resizable()
-                    .padding(8)
-                    .frame(width: 132, height: 132)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 14))
-                    .accessibilityLabel("Pairing code")
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Pair a device").font(.headline)
-                Text("Scan this in MacDeck on your phone or tablet.")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(auth.pairingPin)
-                    .font(.system(size: 22, weight: .semibold))
-                    .monospacedDigit()
-                    .textSelection(.enabled)
-                Button("Copy Link") { controller.copyURL(pairingLink) }.controlSize(.small)
-            }
-        }
-    }
-
-    private var devices: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Your devices").font(.headline)
-            ForEach(auth.sessions) { session in
-                HStack(spacing: 8) {
-                    Circle()
-                        .fill(session.isConnected ? Color.green : Color.secondary.opacity(0.4))
-                        .frame(width: 7, height: 7)
-                    Text(session.deviceName)
-                    Spacer()
-                    Button("Remove") { controller.revokeSession(session) }.controlSize(.small)
-                }
-            }
-        }
-    }
-
-    private var options: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Toggle("Open at login", isOn: $opensAtLogin)
-                .onChange(of: opensAtLogin) { HostSettings.opensAtLogin = $0 }
-            Toggle("Stay awake when plugged in", isOn: $staysReachable)
-                .onChange(of: staysReachable) {
-                    HostSettings.staysReachable = $0
-                    controller.server.wakefulness.settingsChanged()
-                }
-            Toggle("Allow Wi-Fi without Tailscale (not encrypted)", isOn: $allowsLocalNetwork)
-                .onChange(of: allowsLocalNetwork) { HostSettings.setAllowsLocalNetwork($0) }
-            if controller.network.tailscaleUrl == nil {
-                Text("Tailscale isn't running, so devices can only connect on this Wi-Fi network.")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            } else if !controller.network.tailscaleServeActive {
-                Button("Turn On HTTPS for the Web App") { controller.enableTailscaleHTTPS() }.controlSize(.small)
-            }
-        }
-        .toggleStyle(.checkbox)
-    }
-
-    private var footer: some View {
-        HStack {
-            Button("Update") {
-                controller.statusMessage = "Updating MacDeck. It reopens by itself."
-                controller.system.triggerSelfUpdate()
-            }
-            Spacer()
-            Button("Quit") {
-                controller.server.stop()
-                NSApp.terminate(nil)
-            }
-        }
-        .controlSize(.small)
-    }
-}
-
-final class MenuBarDelegate: NSObject, NSApplicationDelegate {
+final class MenuBarDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowDelegate {
     let controller: AppController
     private var statusItem: NSStatusItem?
-    private let popover = NSPopover()
+    private var popover: NSPopover?
+    private var window: NSWindow?
 
     init(controller: AppController) {
         self.controller = controller
@@ -247,20 +101,71 @@ final class MenuBarDelegate: NSObject, NSApplicationDelegate {
         }
         self.statusItem = item
 
-        popover.behavior = .transient
-        popover.contentViewController = NSHostingController(
-            rootView: MenuBarPopoverView(controller: controller, auth: controller.auth)
-        )
+        let permissions = controller.permissions
+        if controller.auth.sessions.isEmpty || !permissions.screenRecording || !permissions.accessibility {
+            showWindow()
+        }
     }
+
+    /// Opening MacDeck again from Finder or Spotlight shows it, for menu bars too full to find it in.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        showWindow()
+        return false
+    }
+
+    private func panel() -> NSHostingController<HostPanel> {
+        let host = NSHostingController(rootView: HostPanel(controller: controller, auth: controller.auth))
+        host.sizingOptions = .preferredContentSize
+        return host
+    }
+
+    private func showWindow() {
+        controller.refresh()
+        if window == nil {
+            let host = panel()
+            let made = NSWindow(contentViewController: host)
+            made.styleMask = [.titled, .closable, .fullSizeContentView]
+            made.title = "MacDeck"
+            made.titleVisibility = .hidden
+            made.titlebarAppearsTransparent = true
+            made.isMovableByWindowBackground = true
+            made.isReleasedWhenClosed = false
+            made.appearance = NSAppearance(named: .darkAqua)
+            made.isOpaque = false
+            made.backgroundColor = .clear
+            made.delegate = self
+            let backdrop = NSVisualEffectView(frame: host.view.bounds)
+            backdrop.material = .hudWindow
+            backdrop.blendingMode = .behindWindow
+            backdrop.state = .active
+            backdrop.autoresizingMask = [.width, .height]
+            made.contentView?.superview?.addSubview(backdrop, positioned: .below, relativeTo: made.contentView)
+            made.center()
+            window = made
+        }
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func windowWillClose(_ notification: Notification) { window = nil }
 
     @objc func togglePopover(_ sender: AnyObject?) {
         guard let btn = statusItem?.button else { return }
-        if popover.isShown {
+        if let popover, popover.isShown {
             popover.performClose(sender)
-        } else {
-            controller.refresh()
-            popover.show(relativeTo: btn.bounds, of: btn, preferredEdge: .minY)
-            NSApp.activate(ignoringOtherApps: true)
+            return
         }
+        controller.refresh()
+        let shown = NSPopover()
+        shown.behavior = .transient
+        shown.appearance = NSAppearance(named: .darkAqua)
+        shown.contentViewController = panel()
+        shown.delegate = self
+        shown.show(relativeTo: btn.bounds, of: btn, preferredEdge: .minY)
+        popover = shown
+        NSApp.activate(ignoringOtherApps: true)
     }
+
+    // A closed panel is let go, so it isn't kept up to date while nobody is looking.
+    func popoverDidClose(_ notification: Notification) { popover = nil }
 }

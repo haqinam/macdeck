@@ -85,7 +85,7 @@ struct NetworkInfo: Codable {
     let preferredUrl: String
 }
 
-struct PermissionsInfo: Codable {
+struct PermissionsInfo: Codable, Equatable {
     let screenRecording: Bool
     let accessibility: Bool
 }

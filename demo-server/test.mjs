@@ -141,7 +141,29 @@ async function runTests() {
   assert.equal(term.exitCode, 0);
   assert.match(term.stdout, /galaxy-z-fold-7/);
 
-  console.log('ALL 8 MACDECK PROTOCOL & CONTROL TESTS PASSED');
+  // 9. Native client: header token, its own pointer, and the pointer's position echoed back
+  await new Promise((resolve, reject) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${TEST_PORT}/ws?device=iPhone+Duo&cursor=client`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    ws.binaryType = 'arraybuffer';
+    const seen = new Set();
+    const timeout = setTimeout(() => reject(new Error(`Native client saw only ${[...seen]}`)), 6000);
+    ws.onopen = () => ws.send(JSON.stringify({ t: 'mouse.move', dx: 10, dy: 0, n: 7 }));
+    ws.onmessage = ({ data }) => {
+      if (typeof data !== 'string') return;
+      const message = JSON.parse(data);
+      if (message.t !== 'cursor' || message.n === 7) seen.add(message.t);
+      if (['cursor', 'cursor.image', 'glow', 'route'].every((t) => seen.has(t))) {
+        clearTimeout(timeout);
+        ws.close();
+        resolve();
+      }
+    };
+    ws.onerror = () => reject(new Error('Native client was refused'));
+  });
+
+  console.log('ALL 9 MACDECK PROTOCOL & CONTROL TESTS PASSED');
 }
 
 try {

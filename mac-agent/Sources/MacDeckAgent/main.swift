@@ -45,7 +45,7 @@ let opts = parseArgs()
 let controller = AppController(port: opts.port, webRoot: opts.webRoot, customPin: opts.pin)
 
 print("==================================================")
-print("  MacDeck Host Agent v1.0.0")
+print("  MacDeck Host Agent v2.0.0")
 print("  Web Client : \(opts.webRoot.path)")
 print("  Pairing PIN: \(controller.auth.pairingPin)")
 if let ts = controller.network.tailscaleUrl {

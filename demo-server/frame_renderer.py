@@ -188,7 +188,8 @@ def render_frame(st: dict) -> bytes:
     cx = int(max(0, min(W - 1, st.get("cursorX", W // 2))))
     cy = int(max(0, min(H - 1, st.get("cursorY", H // 2))))
     arrow = [(cx, cy), (cx, cy + 24), (cx + 6, cy + 18), (cx + 12, cy + 28), (cx + 16, cy + 26), (cx + 10, cy + 16), (cx + 18, cy + 16)]
-    draw.polygon(arrow, fill=(255, 255, 255), outline=(10, 12, 16))
+    if st.get("showsCursor", True):
+        draw.polygon(arrow, fill=(255, 255, 255), outline=(10, 12, 16))
 
     # Brightness dimming simulation
     brightness = max(15, min(100, int(st.get("brightness", 80))))
