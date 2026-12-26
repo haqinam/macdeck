@@ -438,21 +438,21 @@
         <div class="setting-row">
           <label for="cfg-codec">Video Stream Codec</label>
           <select id="cfg-codec" class="compact-select">
-            <option value="auto">Adaptive JPEG (Universal)</option>
-            <option value="h264">Hardware H.264 (WebCodecs)</option>
+            <option value="h264" selected>Hardware H.264 (60fps Retina)</option>
+            <option value="jpeg">Adaptive JPEG (Fallback)</option>
           </select>
         </div>
         <div class="setting-row">
-          <label for="cfg-fps">Target Frame Rate: <strong id="cfg-fps-val">30 fps</strong></label>
-          <input type="range" id="cfg-fps" class="hw-slider" min="10" max="60" step="5" value="30">
+          <label for="cfg-fps">Target Frame Rate: <strong id="cfg-fps-val">60 fps</strong></label>
+          <input type="range" id="cfg-fps" class="hw-slider" min="15" max="60" step="5" value="60">
         </div>
         <div class="setting-row">
-          <label for="cfg-quality">Image Quality: <strong id="cfg-quality-val">72%</strong></label>
-          <input type="range" id="cfg-quality" class="hw-slider" min="35" max="95" step="5" value="72">
+          <label for="cfg-quality">Image Quality / Bitrate: <strong id="cfg-quality-val">82%</strong></label>
+          <input type="range" id="cfg-quality" class="hw-slider" min="40" max="95" step="5" value="82">
         </div>
         <div class="setting-row">
-          <label for="cfg-scale">Resolution Scale: <strong id="cfg-scale-val">85%</strong></label>
-          <input type="range" id="cfg-scale" class="hw-slider" min="40" max="125" step="5" value="85">
+          <label for="cfg-scale">Retina Resolution Scale: <strong id="cfg-scale-val">135%</strong></label>
+          <input type="range" id="cfg-scale" class="hw-slider" min="60" max="200" step="5" value="135">
         </div>
         <div class="setting-row">
           <label for="cfg-sensitivity">Trackpad Speed: <strong id="cfg-sens-val">1.6×</strong></label>

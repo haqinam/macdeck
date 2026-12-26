@@ -9,19 +9,95 @@ import AppKit
 
 final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
     private let captureQueue = DispatchQueue(label: "com.macdeck.capture", qos: .userInteractive)
-    private let encodeQueue = DispatchQueue(label: "com.macdeck.encode", qos: .userInteractive)
     private let ciContext = CIContext(options: [.useSoftwareRenderer: false])
+    private let stateLock = NSLock()
 
     private var stream: SCStream?
     private var compressionSession: VTCompressionSession?
     private var isRunning = false
+    private var shouldRun = false
+    private var isRestarting = false
     private var config = StreamConfig()
     private var seq: UInt32 = 0
-    private var encodedWidth: Int = 1280
-    private var encodedHeight: Int = 720
+    private var encodedWidth: Int = 1920
+    private var encodedHeight: Int = 1200
+    private var lastJpegPacketValue: Data?
+    private var forceNextKeyFrame = false
 
     var onPacket: ((Data, FramePacketType, UInt32) -> Void)?
     var onError: ((String) -> Void)?
+    var onDisplaysChanged: ((Int) -> Void)?
+
+    var lastJpegPacket: Data? {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return lastJpegPacketValue
+    }
+
+    func requestKeyFrame() {
+        stateLock.lock()
+        forceNextKeyFrame = true
+        stateLock.unlock()
+    }
+
+    override init() {
+        super.init()
+        setupDisplayObservers()
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
+    }
+
+    private func setupDisplayObservers() {
+        // React immediately when Mac lid closes (clamshell), external monitor connects/disconnects, or resolution changes
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleScreenTopologyChange),
+            name: NSApplication.didChangeScreenParametersNotification,
+            object: nil
+        )
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self,
+            selector: #selector(handleScreenTopologyChange),
+            name: NSWorkspace.screensDidWakeNotification,
+            object: nil
+        )
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self,
+            selector: #selector(handleScreenTopologyChange),
+            name: NSWorkspace.didWakeNotification,
+            object: nil
+        )
+    }
+
+    @objc private func handleScreenTopologyChange() {
+        guard shouldRun else { return }
+        scheduleRestart(delaySeconds: 0.45)
+    }
+
+    private func scheduleRestart(delaySeconds: Double) {
+        stateLock.lock()
+        if isRestarting {
+            stateLock.unlock()
+            return
+        }
+        isRestarting = true
+        stateLock.unlock()
+
+        Task {
+            try? await Task.sleep(nanoseconds: UInt64(delaySeconds * 1_000_000_000))
+            await stopInternal(keepDesired: true)
+            stateLock.lock()
+            let want = shouldRun
+            isRestarting = false
+            stateLock.unlock()
+            if want {
+                await start()
+            }
+        }
+    }
 
     func updateConfig(_ newConfig: StreamConfig) {
         let needsRestart = !isRunning
@@ -31,44 +107,59 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             || newConfig.audio != config.audio
             || newConfig.codec != config.codec
         self.config = newConfig
-        if needsRestart && isRunning {
-            Task {
-                await stop()
-                await start()
-            }
-        } else if !isRunning {
-            Task { await start() }
+        if needsRestart && shouldRun {
+            scheduleRestart(delaySeconds: 0.05)
         }
     }
 
     func start() async {
-        guard !isRunning else { return }
+        stateLock.lock()
+        shouldRun = true
+        let alreadyRunning = isRunning
+        stateLock.unlock()
+        guard !alreadyRunning else { return }
+
         guard CGPreflightScreenCaptureAccess() else {
             onError?("Screen Recording permission needed on Mac: enable MacDeck in System Settings → Privacy & Security → Screen Recording, then Quit & Reopen MacDeck.")
             return
         }
 
         do {
-            let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+            let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
             guard !content.displays.isEmpty else {
-                onError?("No active Mac displays found to stream.")
+                onError?("No active Mac displays found (waiting for display)...")
+                scheduleRestart(delaySeconds: 1.5)
                 return
             }
-            let idx = max(0, min(config.displayIndex, content.displays.count - 1))
-            let display = content.displays[idx]
 
+            let clampedIdx = max(0, min(config.displayIndex, content.displays.count - 1))
+            if clampedIdx != config.displayIndex {
+                config.displayIndex = clampedIdx
+            }
+            onDisplaysChanged?(clampedIdx)
+
+            let display = content.displays[clampedIdx]
             let filter = SCContentFilter(display: display, excludingWindows: [])
             let scConfig = SCStreamConfiguration()
 
-            let scale = max(0.35, min(1.5, config.scale))
-            // Keep dimensions even for H.264 encoder compatibility
-            let targetW = max(320, Int((Double(display.width) * scale).rounded()) & ~1)
-            let targetH = max(240, Int((Double(display.height) * scale).rounded()) & ~1)
+            let scale = max(0.5, min(2.0, config.scale))
+            var rawW = Double(display.width) * scale
+            var rawH = Double(display.height) * scale
+            // Cap max dimension at 2560px to keep H.264 encoding & decode sub-10ms while staying razor-sharp Retina
+            let maxEdge = 2560.0
+            if max(rawW, rawH) > maxEdge {
+                let ratio = maxEdge / max(rawW, rawH)
+                rawW *= ratio
+                rawH *= ratio
+            }
+            let targetW = max(640, Int(rawW.rounded()) & ~1)
+            let targetH = max(360, Int(rawH.rounded()) & ~1)
             self.encodedWidth = targetW
             self.encodedHeight = targetH
 
             scConfig.width = targetW
             scConfig.height = targetH
+            scConfig.scalesToFit = true
             scConfig.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(max(5, min(60, config.fps))))
             scConfig.showsCursor = true
             scConfig.pixelFormat = kCVPixelFormatType_32BGRA
@@ -90,22 +181,41 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             }
             try await scStream.startCapture()
             self.stream = scStream
+            stateLock.lock()
             self.isRunning = true
+            self.forceNextKeyFrame = true
+            stateLock.unlock()
         } catch {
-            let msg = "ScreenCaptureKit failed: \(error.localizedDescription)"
+            let msg = "ScreenCaptureKit restarting: \(error.localizedDescription)"
             print("[MacDeck] \(msg)")
-            onError?(msg)
+            stateLock.lock()
             self.isRunning = false
+            let want = self.shouldRun
+            stateLock.unlock()
+            if want {
+                scheduleRestart(delaySeconds: 1.5)
+            }
         }
     }
 
     func stop() async {
-        guard isRunning else { return }
+        await stopInternal(keepDesired: false)
+    }
+
+    private func stopInternal(keepDesired: Bool) async {
+        stateLock.lock()
+        if !keepDesired {
+            shouldRun = false
+        }
+        let wasRunning = isRunning
         isRunning = false
-        if let s = stream {
+        let currentStream = stream
+        stream = nil
+        stateLock.unlock()
+
+        if wasRunning, let s = currentStream {
             try? await s.stopCapture()
         }
-        stream = nil
         teardownH264Encoder()
     }
 
@@ -118,7 +228,14 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
             let pts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
             if config.codec == "h264", let session = compressionSession {
-                VTCompressionSessionEncodeFrame(session, imageBuffer: pixelBuffer, presentationTimeStamp: pts, duration: .invalid, frameProperties: nil, sourceFrameRefcon: nil, infoFlagsOut: nil)
+                stateLock.lock()
+                let forceKey = forceNextKeyFrame
+                forceNextKeyFrame = false
+                stateLock.unlock()
+                let frameProps: CFDictionary? = forceKey
+                    ? ([kVTEncodeFrameOptionKey_ForceKeyFrame as String: true] as CFDictionary)
+                    : nil
+                VTCompressionSessionEncodeFrame(session, imageBuffer: pixelBuffer, presentationTimeStamp: pts, duration: .invalid, frameProperties: frameProps, sourceFrameRefcon: nil, infoFlagsOut: nil)
             } else {
                 encodeJPEG(pixelBuffer: pixelBuffer)
             }
@@ -130,10 +247,14 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     func stream(_ stream: SCStream, didStopWithError error: Error) {
-        let msg = "Stream stopped: \(error.localizedDescription)"
-        print("[MacDeck] \(msg)")
-        onError?(msg)
+        print("[MacDeck] SCStream stopped: \(error.localizedDescription)")
+        stateLock.lock()
         isRunning = false
+        let want = shouldRun
+        stateLock.unlock()
+        if want {
+            scheduleRestart(delaySeconds: 1.0)
+        }
     }
 
     // MARK: - Adaptive GPU JPEG Path
@@ -165,6 +286,9 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
                 timestampMs: ts
             )
             let packet = header.encode(with: jpeg)
+            self.stateLock.lock()
+            self.lastJpegPacketValue = packet
+            self.stateLock.unlock()
             self.onPacket?(packet, .jpeg, self.seq)
         }
     }
@@ -189,11 +313,12 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
         )
         guard status == noErr, let s = session else { return }
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_RealTime, value: kCFBooleanTrue)
-        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_ProfileLevel, value: kVTProfileLevel_H264_Baseline_AutoLevel)
+        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_ProfileLevel, value: kVTProfileLevel_H264_Main_AutoLevel)
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_AllowFrameReordering, value: kCFBooleanFalse)
+        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_MaxFrameDelayCount, value: NSNumber(value: 1))
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_ExpectedFrameRate, value: NSNumber(value: fps))
-        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_MaxKeyFrameInterval, value: NSNumber(value: fps * 2))
-        let bitrate = max(1_500_000, min(12_000_000, config.quality * 90_000))
+        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_MaxKeyFrameInterval, value: NSNumber(value: max(30, fps * 2)))
+        let bitrate = max(3_500_000, min(18_000_000, config.quality * 140_000))
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_AverageBitRate, value: NSNumber(value: bitrate))
         VTCompressionSessionPrepareToEncodeFrames(s)
         compressionSession = s

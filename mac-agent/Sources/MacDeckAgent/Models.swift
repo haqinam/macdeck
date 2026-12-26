@@ -92,9 +92,9 @@ struct PermissionsInfo: Codable {
 
 struct StreamConfig: Codable {
     var displayIndex: Int = 0
-    var fps: Int = 30
-    var quality: Int = 72
-    var scale: Double = 0.85
+    var fps: Int = 60
+    var quality: Int = 82
+    var scale: Double = 1.35
     var codec: String = "auto"
     var audio: Bool = false
 }

@@ -804,10 +804,12 @@ function applyHostState(state) {
   $('top-host-name').textContent = state.hostname || 'Mac';
   $('paused-banner').hidden = !state.paused;
 
-  // Displays dropdown
+  // Displays dropdown (updates immediately whenever displays are added, closed, or renamed)
   const sel = $('display-select');
   const displays = state.displays || [];
-  if (displays.length > 0 && sel.options.length !== displays.length) {
+  const dispSig = displays.map((d) => `${d.index}:${d.id}:${d.name}:${d.width}x${d.height}`).join('|');
+  if (displays.length > 0 && sel.dataset.sig !== dispSig) {
+    sel.dataset.sig = dispSig;
     sel.innerHTML = '';
     for (const d of displays) {
       const opt = document.createElement('option');

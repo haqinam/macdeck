@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 import Network
 import CryptoKit
 
@@ -37,6 +38,23 @@ final class WebServer {
         self.streamer.onError = { [weak self] message in
             self?.broadcastToast(level: "warn", message: message)
         }
+        self.streamer.onDisplaysChanged = { [weak self] newIndex in
+            guard let self = self else { return }
+            self.streamConfig.displayIndex = newIndex
+            self.broadcastState()
+        }
+
+        let wsNC = NSWorkspace.shared.notificationCenter
+        for name in [
+            NSWorkspace.didActivateApplicationNotification,
+            NSWorkspace.didLaunchApplicationNotification,
+            NSWorkspace.didTerminateApplicationNotification,
+            NSWorkspace.activeSpaceDidChangeNotification
+        ] {
+            wsNC.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
+                self?.queue.async { self?.broadcastState() }
+            }
+        }
     }
 
     private func broadcastToast(level: String, message: String) {
@@ -54,7 +72,9 @@ final class WebServer {
     }
 
     func start() throws {
-        let params = NWParameters.tcp
+        let tcpOptions = NWProtocolTCP.Options()
+        tcpOptions.noDelay = true
+        let params = NWParameters(tls: nil, tcp: tcpOptions)
         params.allowLocalEndpointReuse = true
         let nwPort = NWEndpoint.Port(rawValue: port)!
         let listener = try NWListener(using: params, on: nwPort)
@@ -380,6 +400,10 @@ final class WebServer {
             self.auth.setConnected(token: session.token, connected: true, deviceName: deviceHint)
             client.startReading()
             self.sendState(to: client)
+            if let cached = self.streamer.lastJpegPacket {
+                client.sendBinary(cached)
+            }
+            self.streamer.requestKeyFrame()
 
             Task { await self.streamer.start() }
         })
@@ -424,11 +448,12 @@ final class WebServer {
             if let d = json["displayIndex"] as? Int { cfg.displayIndex = d }
             if let f = json["fps"] as? Int { cfg.fps = max(5, min(60, f)) }
             if let q = json["quality"] as? Int { cfg.quality = max(30, min(95, q)) }
-            if let s = json["scale"] as? Double { cfg.scale = max(0.35, min(1.5, s)) }
+            if let s = json["scale"] as? Double { cfg.scale = max(0.5, min(2.0, s)) }
             if let c = json["codec"] as? String { cfg.codec = c }
             if let a = json["audio"] as? Bool { cfg.audio = a }
             streamConfig = cfg
             streamer.updateConfig(cfg)
+            streamer.requestKeyFrame()
             broadcastState()
             return
         }

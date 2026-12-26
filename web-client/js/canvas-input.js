@@ -32,9 +32,54 @@ export class ScreenCanvasController {
     this.touchStartPt = null;
     this.lastTapTs = 0;
     this.tapDragging = false;
+    this.pendingMoveX = 0;
+    this.pendingMoveY = 0;
+    this.pendingScrollX = 0;
+    this.pendingScrollY = 0;
+    this.rafScheduled = false;
 
     resetZoomBtn?.addEventListener('click', () => this.resetZoom());
     this.bindInteractions();
+  }
+
+  flushPendingInput() {
+    this.rafScheduled = false;
+    if (Math.abs(this.pendingMoveX) > 0.05 || Math.abs(this.pendingMoveY) > 0.05) {
+      this.client.send({
+        t: 'mouse.move',
+        dx: Number(this.pendingMoveX.toFixed(2)),
+        dy: Number(this.pendingMoveY.toFixed(2))
+      });
+      this.pendingMoveX = 0;
+      this.pendingMoveY = 0;
+    }
+    if (Math.abs(this.pendingScrollX) > 0.4 || Math.abs(this.pendingScrollY) > 0.4) {
+      this.client.send({
+        t: 'mouse.scroll',
+        dx: Math.round(this.pendingScrollX),
+        dy: Math.round(this.pendingScrollY)
+      });
+      this.pendingScrollX = 0;
+      this.pendingScrollY = 0;
+    }
+  }
+
+  queueMove(dx, dy) {
+    this.pendingMoveX += dx;
+    this.pendingMoveY += dy;
+    if (!this.rafScheduled) {
+      this.rafScheduled = true;
+      requestAnimationFrame(() => this.flushPendingInput());
+    }
+  }
+
+  queueScroll(dx, dy) {
+    this.pendingScrollX += dx;
+    this.pendingScrollY += dy;
+    if (!this.rafScheduled) {
+      this.rafScheduled = true;
+      requestAnimationFrame(() => this.flushPendingInput());
+    }
   }
 
   drawFrame(frame) {
@@ -221,11 +266,7 @@ export class ScreenCanvasController {
 
           if (this.pointerMode === 'trackpad') {
             if (Math.abs(rawDx) > 0.1 || Math.abs(rawDy) > 0.1) {
-              this.client.send({
-                t: 'mouse.move',
-                dx: Number(this.accelerate(rawDx).toFixed(2)),
-                dy: Number(this.accelerate(rawDy).toFixed(2))
-              });
+              this.queueMove(this.accelerate(rawDx), this.accelerate(rawDy));
             }
           } else if (this.zoom > 1.02) {
             this.panX += rawDx;
@@ -260,7 +301,7 @@ export class ScreenCanvasController {
             this.applyTransform();
           }
         } else if (Math.abs(dx) > 0.4 || Math.abs(dy) > 0.4) {
-          this.client.send({ t: 'mouse.scroll', dx: Math.round(dx * 2.4), dy: Math.round(dy * 2.4) });
+          this.queueScroll(dx * 2.8, dy * 2.8);
         }
         this.touchStartPt = { x: midX, y: midY };
       } else if (count >= 3) {

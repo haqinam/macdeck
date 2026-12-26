@@ -129,6 +129,7 @@ export class MacDeckClient {
         this.send({ t: 'ping', ts: Math.round(performance.now()) });
       }, 2000);
       this.send({ t: 'ping', ts: Math.round(performance.now()) });
+      this.negotiateOptimalStream();
     };
 
     ws.onmessage = (ev) => {
@@ -154,6 +155,27 @@ export class MacDeckClient {
         this.reconnectTimer = setTimeout(() => this.connect(), 1800);
       }
     };
+  }
+
+  async negotiateOptimalStream() {
+    let codec = 'jpeg';
+    if (typeof VideoDecoder !== 'undefined' && typeof VideoDecoder.isConfigSupported === 'function') {
+      try {
+        const support = await VideoDecoder.isConfigSupported({
+          codec: 'avc1.4D0033',
+          optimizeForLatency: true,
+          hardwareAcceleration: 'prefer-hardware'
+        });
+        if (support && support.supported) codec = 'h264';
+      } catch {}
+    }
+    this.send({
+      t: 'stream.config',
+      codec,
+      fps: codec === 'h264' ? 60 : 30,
+      quality: 82,
+      scale: codec === 'h264' ? 1.35 : 1.15
+    });
   }
 
   send(msg) {
@@ -232,7 +254,6 @@ export class MacDeckClient {
         this.recordFrame();
         this.emit('frame', { kind: 'bitmap', image: bitmap, width, height, displayId, seq });
       } catch {
-        // Fallback for older browsers without createImageBitmap(blob)
         const url = URL.createObjectURL(blob);
         const img = new Image();
         img.onload = () => {
@@ -258,12 +279,14 @@ export class MacDeckClient {
 
   decodeH264(bytes, isKey, width, height, timestampMs, displayId, seq) {
     if (typeof VideoDecoder === 'undefined') {
-      this.send({ t: 'stream.config', codec: 'auto' });
+      this.send({ t: 'stream.config', codec: 'jpeg', fps: 30, quality: 80, scale: 1.15 });
       return;
     }
     if (!this.videoDecoder) {
+      this.h264ErrorCount = 0;
       this.videoDecoder = new VideoDecoder({
         output: (videoFrame) => {
+          this.h264ErrorCount = 0;
           this.recordFrame();
           this.emit('frame', {
             kind: 'videoFrame',
@@ -277,13 +300,17 @@ export class MacDeckClient {
         error: () => {
           this.h264Configured = false;
           this.videoDecoder = null;
+          this.h264ErrorCount = (this.h264ErrorCount || 0) + 1;
+          if (this.h264ErrorCount >= 2) {
+            this.send({ t: 'stream.config', codec: 'jpeg', fps: 30, quality: 80, scale: 1.15 });
+          }
         }
       });
     }
     if (!this.h264Configured) {
       if (!isKey) return;
       this.videoDecoder.configure({
-        codec: 'avc1.42E01F',
+        codec: 'avc1.4D0033',
         optimizeForLatency: true,
         hardwareAcceleration: 'prefer-hardware'
       });
