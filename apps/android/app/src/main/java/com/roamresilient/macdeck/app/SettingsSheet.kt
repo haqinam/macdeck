@@ -1,6 +1,198 @@
 package com.roamresilient.macdeck.app
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.DirectionsRun
+import androidx.compose.material.icons.rounded.DirectionsWalk
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.roamresilient.macdeck.BuildConfig
+import com.roamresilient.macdeck.design.ConnectionQuality
+import com.roamresilient.macdeck.design.GlassButton
+import com.roamresilient.macdeck.design.GlassPicker
+import com.roamresilient.macdeck.design.GlassSheet
+import com.roamresilient.macdeck.design.GlassSlider
+import com.roamresilient.macdeck.design.GlassSwitch
+import com.roamresilient.macdeck.design.Pressable
+import com.roamresilient.macdeck.store.UnlockSheet
+
+private enum class Page { GESTURES, UNLOCK, UNPAIR }
 
 @Composable
-fun SettingsSheet(onDismiss: () -> Unit) { TODO() }
+fun SettingsSheet(onDismiss: () -> Unit) {
+    val session = LocalSession.current
+    var page by rememberSaveable { mutableStateOf<Page?>(null) }
+    val close = { page = null }
+
+    GlassSheet("Settings", onDismiss) { SettingsList { page = it } }
+    when (page) {
+        Page.GESTURES -> GlassSheet("Gestures", close) { GesturesList() }
+        Page.UNLOCK -> UnlockSheet(close)
+        Page.UNPAIR -> GlassSheet("Unpair this Mac?", close) {
+            SheetBody(20.dp) {
+                Text("To control it again, you'll scan the code on your Mac.", color = quiet, textAlign = TextAlign.Center)
+                GlassButton("Unpair", {
+                    onDismiss()
+                    session.forgetMac()
+                }, Modifier.fillMaxWidth())
+            }
+        }
+        null -> Unit
+    }
+}
+
+@Composable
+private fun SettingsList(open: (Page) -> Unit) = SheetBody(24.dp) {
+    val session = LocalSession.current
+    val preferences = session.preferences
+    val store = LocalStore.current
+    val quality = ConnectionQuality(session)
+
+    Section {
+        when {
+            store.isTestBuild -> Fact("MacDeck", "Test build, everything included")
+            store.isUnlocked -> Fact("MacDeck", "Unlocked")
+            else -> Link("Unlock MacDeck", store.daysLeft?.let { if (it == 1) "Last day of trial" else "$it days left" }) { open(Page.UNLOCK) }
+        }
+    }
+    Section("Pointer") {
+        Tall("Touching the Mac's screen") {
+            GlassPicker(
+                listOf(false to "Trackpad", true to "Touch"), preferences.touchesDirectly, { preferences.touchesDirectly = it }, Modifier.fillMaxWidth(),
+            )
+        }
+        Tall("Pointer speed") {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.DirectionsWalk, null, Modifier.size(20.dp), tint = quiet)
+                GlassSlider(preferences.pointerSpeed, { preferences.pointerSpeed = it }, 0.5f..2f, "Pointer speed", Modifier.weight(1f))
+                Icon(Icons.Rounded.DirectionsRun, null, Modifier.size(20.dp), tint = quiet)
+            }
+        }
+        Switch("Natural scrolling", preferences.naturalScrolling) { preferences.naturalScrolling = it }
+        Switch("Haptics", preferences.haptics) { preferences.haptics = it }
+        Link("Gestures") { open(Page.GESTURES) }
+    }
+    Section("Keyboard") {
+        Switch("Raise when I click into text", preferences.raisesKeyboard) { preferences.raisesKeyboard = it }
+    }
+    Section(
+        "Connection",
+        quality.advice ?: "Extra smooth motion shows up to 120 frames a second and uses more battery. It applies the next time you connect.",
+    ) {
+        Switch("Extra smooth motion", preferences.smoothMotion) { preferences.smoothMotion = it }
+        Fact("Speed", quality.summary)
+        Fact("Picture", "${session.pictureSize.width} × ${session.pictureSize.height}")
+    }
+    Section(footer = "Asks for your fingerprint, face or screen lock each time you open MacDeck.") {
+        Switch("Ask to unlock", preferences.requiresUnlock) { preferences.requiresUnlock = it }
+    }
+    Section {
+        val title = "Unpair ${session.mac?.name ?: "Mac"}"
+        Pressable({ open(Page.UNPAIR) }, title, Modifier.fillMaxWidth().heightIn(min = ROW)) { Text(title, color = Color(0xFFFF7A66)) }
+    }
+    Text(
+        "MacDeck ${BuildConfig.VERSION_NAME}", Modifier.fillMaxWidth(),
+        color = quiet, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
+    )
+}
+
+/** Everything the trackpad understands, in one short list. */
+@Composable
+private fun GesturesList() = SheetBody(24.dp) {
+    Section("One finger") {
+        Fact("Click", "Tap")
+        Fact("Drag", "Hold, then move")
+    }
+    Section("Two fingers") {
+        Fact("Right-click", "Tap")
+        Fact("Scroll", "Slide")
+        Fact("Zoom the picture", "Pinch")
+    }
+    Section("Three fingers") {
+        Fact("Mission Control", "Swipe up")
+        Fact("App windows", "Swipe down")
+        Fact("Switch spaces", "Swipe left or right")
+    }
+    Section("Keys") {
+        Fact("Keep ⌘ or another key on", "Tap twice")
+        Fact("Move the pointer", "Slide on the space bar")
+    }
+}
+
+private val ROW = 52.dp
+private val quiet = Color.White.copy(alpha = 0.62f)
+
+@Composable
+private fun Section(title: String? = null, footer: String? = null, rows: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (title != null) {
+            Text(title, Modifier.padding(horizontal = 18.dp).semantics { heading() }, color = quiet, style = MaterialTheme.typography.titleSmall)
+        }
+        // Not glass, because the sheet already is.
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = 0.07f)).padding(horizontal = 18.dp, vertical = 4.dp)
+        ) { rows() }
+        if (footer != null) Text(footer, Modifier.padding(horizontal = 18.dp), color = quiet, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun Fact(title: String, value: String) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = ROW).padding(vertical = 8.dp).semantics(mergeDescendants = true) {},
+        Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
+    ) {
+        Text(title)
+        Text(value, Modifier.weight(1f), color = quiet, textAlign = TextAlign.End)
+    }
+}
+
+@Composable
+private fun Link(title: String, value: String? = null, onClick: () -> Unit) {
+    Pressable(onClick, listOfNotNull(title, value).joinToString(", "), Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().heightIn(min = ROW), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f))
+            if (value != null) Text(value, color = quiet)
+            Icon(Icons.Rounded.ChevronRight, null, Modifier.size(20.dp), tint = quiet)
+        }
+    }
+}
+
+@Composable
+private fun Switch(title: String, isOn: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = ROW), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f))
+        GlassSwitch(isOn, onChange, title)
+    }
+}
+
+@Composable
+private fun Tall(title: String, control: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), Arrangement.spacedBy(12.dp)) {
+        Text(title)
+        control()
+    }
+}

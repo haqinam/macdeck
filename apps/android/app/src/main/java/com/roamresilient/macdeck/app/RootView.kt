@@ -1,0 +1,79 @@
+package com.roamresilient.macdeck.app
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.roamresilient.macdeck.design.reducesMotion
+import com.roamresilient.macdeck.link.MacSession
+import com.roamresilient.macdeck.pairing.WelcomeView
+import com.roamresilient.macdeck.stage.StageView
+import com.roamresilient.macdeck.store.UnlockView
+
+@OptIn(ExperimentalAnimationApi::class)
+@Composable
+fun RootView(isLocked: Boolean, onUnlock: () -> Unit) {
+    val session = LocalSession.current
+    val store = LocalStore.current
+    val isShut = !store.isOpen
+    val still = reducesMotion()
+
+    LaunchedEffect(session.phase == MacSession.Phase.Live) {
+        if (session.phase != MacSession.Phase.Live) return@LaunchedEffect
+        // In time to decide, and not in the middle of something.
+        val left = store.daysLeft?.takeIf { it <= 2 } ?: return@LaunchedEffect
+        session.show(if (left == 1) "Last day of your trial. Unlock in Settings." else "2 days left in your trial", seconds = 6.0)
+    }
+
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        if (isLocked) {
+            LockedView(onUnlock)
+            return@Box
+        }
+        AnimatedContent(
+            targetState = session.isPaired,
+            transitionSpec = {
+                val away = if (still) 1f else 1.04f
+                (fadeIn(tween(600)) + scaleIn(tween(600), initialScale = if (targetState) 1f else away)) togetherWith
+                    (fadeOut(tween(600)) + scaleOut(tween(600), targetScale = if (targetState) away else 1f))
+            },
+            label = "stage",
+        ) { isPaired ->
+            if (isPaired) Stage(isShut) else WelcomeView()
+        }
+    }
+}
+
+@Composable
+private fun Stage(isShut: Boolean) = Box(Modifier.fillMaxSize()) {
+    val focus = LocalFocusManager.current
+    LaunchedEffect(isShut) { if (isShut) focus.clearFocus(force = true) }
+    Box(
+        // TalkBack can press a button without touching it, and so can a keyboard.
+        if (isShut) Modifier.onPreviewKeyEvent { it.key !in systemKeys }.clearAndSetSemantics {} else Modifier
+    ) { StageView(isShut) }
+    AnimatedVisibility(isShut, enter = fadeIn(tween(300)), exit = fadeOut(tween(300))) {
+        // The Mac stays visible behind it, so it's clear that it is connected. Listening for touches keeps them from it.
+        UnlockView(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)).pointerInput(Unit) {})
+    }
+}
+
+private val systemKeys = setOf(Key.Back, Key.VolumeUp, Key.VolumeDown, Key.VolumeMute)
