@@ -3,11 +3,20 @@ import SwiftUI
 /// What's open on the stage. Shared, so the iPad's menu bar and the glass controls do the same things.
 @MainActor @Observable
 final class StageControls {
-    /// The keyboard and the controls take turns in the same place.
-    var typing = false { didSet { if typing { showsDeck = false } } }
-    var showsDeck = false { didSet { if showsDeck { typing = false } } }
+    /// The keyboard, the controls and the assistant take turns in the same place.
+    var typing = false { didSet { if typing { showsDeck = false; showsAssistant = false } } }
+    var showsDeck = false { didSet { if showsDeck { typing = false; showsAssistant = false } } }
+    var showsAssistant = false { didSet { if showsAssistant { typing = false; showsDeck = false } } }
+    var showsPanel: Bool { showsDeck || showsAssistant }
+    /// What is being written to the assistant.
+    var composing: AskSheet.Purpose?
     var showsSettings = false
     let screen = ScreenController()
+
+    /// Shows the task there is, or asks for one.
+    func toggleAssistant(hasTask: Bool) {
+        if hasTask { showsAssistant.toggle() } else { composing = .request }
+    }
 }
 
 extension Animation {

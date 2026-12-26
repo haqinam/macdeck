@@ -100,6 +100,11 @@ Unknown messages are ignored. While paused, everything except `ping`, `stream.*`
 | `window.tile` | `layout`: `left`, `right`, `top`, `bottom`, `maximize`, `center`, `minimize`, `close`, `fullscreen` |
 | `clipboard.get` | |
 | `clipboard.set` | `text`, `paste?` |
+| `assistant.start` | `text`, `place?` (an `id` from `places`). Ignored while a task is running. |
+| `assistant.guide` | `text`, advice for the running task |
+| `assistant.pause`, `assistant.resume`, `assistant.stop`, `assistant.clear` | `stop` works while MacDeck is paused. `clear` forgets a task that is over or lost. |
+| `assistant.answer` | `id` of the `ask`, `text` |
+| `assistant.decide` | `id` of the `ask`, `allow`. `always: true` also allows the same `kind` of action for the rest of the task. |
 | `files.list`, `files.reveal`, `terminal.exec` | The same fields as over HTTP, plus `reqId`. The answer is `rpc.res`. |
 
 Any `mouse.move` or `mouse.abs` can carry `n`, a number that goes up. The Mac answers with the pointer's new place and the same `n`, so the client can correct its own guess. `mouse.click` does this too when it has `x`.
@@ -119,6 +124,7 @@ When a client disconnects, the Mac releases any keys and buttons still held.
 | `cursor.image` | `png` in base64, size `w`, `h` and hot spot `hx`, `hy`, all in points |
 | `glow` | `c`, eight `0xRRGGBB` numbers: the screen's average colors, four across the top half then four across the bottom. At most five times a second. |
 | `route` | `direct`, and `relay`, the Tailscale relay's name. Sent about every 12 seconds. |
+| `assistant` | `data`, the [Ask Your Mac](#ask-your-mac) status. Sent to native clients on connect and on changes. |
 | `focus` | `text`: whether the last left click landed in a text field |
 
 ### State
@@ -127,6 +133,22 @@ When a client disconnects, the Mac releases any keys and buttons still held.
 
 A display's `width` and `height` are in pixels. Divide by its `scale` for the points `mouse.move` uses.
 
+### Ask Your Mac
+
+`places` lists the desktops NOCA is set up for: `id`, `name`, `isThisMac`. It is empty until [NOCA is set up](ASK_YOUR_MAC.md). `task` is missing when there is none:
+
+| Field | Meaning |
+| --- | --- |
+| `id`, `request`, `place` | What was asked, and where it runs |
+| `state` | `starting`, `working`, `asking`, `pausing`, `paused`, `done`, `failed` or `stopped` |
+| `steps` | `id`, `title`, and `state`: `waiting`, `working`, `done` or `failed` |
+| `doing` | What is happening right now, in a few words |
+| `ask` | `id`, `question`, `actions`. With actions it asks for permission, and each has a `title`, the full `detail`, and a `kind` (`pointer`, `browser`) if it can be allowed for the whole task. |
+| `answer`, `unmet` | The outcome, and what wasn't done or confirmed |
+| `problem`, `isLost` | What went wrong, and whether NOCA has stopped answering |
+
+`mouse.*`, `key.*`, `gesture` and `shortcut` messages pause a task that is working on this Mac.
+
 ## The demo server
 
-`demo-server/server.mjs` speaks the same protocol, with these differences: video is always JPEG and isn't paced, there is no sound, the pairing code never changes, tokens last until it stops, icons are always 404, and `/api/health` has no `tailscaleIP`, `tailscaleDNS` or `lanIP`.
+`demo-server/server.mjs` speaks the same protocol, with these differences: video is always JPEG and isn't paced, there is no sound, the pairing code never changes, tokens last until it stops, icons are always 404, and `/api/health` has no `tailscaleIP`, `tailscaleDNS` or `lanIP`. `assistant.start` acts out a pretend task that changes nothing.

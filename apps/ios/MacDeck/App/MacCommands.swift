@@ -10,7 +10,7 @@ struct MacCommands: Commands {
         CommandGroup(replacing: .newItem) {}
         CommandGroup(replacing: .appSettings) { SettingsItem(session: session, controls: controls) }
         CommandGroup(before: .toolbar) { ViewItems(session: session, controls: controls) }
-        CommandMenu("Mac") { MacItems(session: session) }
+        CommandMenu("Mac") { MacItems(session: session, controls: controls) }
     }
 }
 
@@ -55,9 +55,13 @@ private struct ViewItems: View {
 
 private struct MacItems: View {
     let session: MacSession
+    let controls: StageControls
 
     var body: some View {
         Group {
+            Button("Ask Your Mac…", systemImage: "sparkles") { controls.toggleAssistant(hasTask: session.assistant?.task != nil) }
+                .deckShortcut("a")
+            Divider()
             Button("Spotlight", systemImage: "magnifyingglass") { session.shortcut("spotlight") }
             Button("Mission Control", systemImage: "rectangle.3.group") { session.gesture("mission_control") }
             Button("Screenshot", systemImage: "camera.viewfinder") { session.shortcut("screenshot_ui") }

@@ -151,4 +151,18 @@ struct TypingTests {
         #expect(KeyMap.modifiers(for: "Digit1", flags: .alphaShift).isEmpty)
         #expect(KeyMap.modifiers(for: "KeyC", flags: [.alphaShift, .command]) == [.cmd])
     }
+
+    func testReadsATaskThatAsksForPermission() throws {
+        let json = #"{"places":[{"id":"s","name":"This Mac","isThisMac":true}],"task":{"id":"t","request":"Tidy up","place":{"id":"s","name":"This Mac","isThisMac":true},"state":"asking","steps":[{"id":"1","title":"Look","state":"done"}],"doing":"","ask":{"id":"r","question":"Approve?","actions":[{"title":"Click","detail":"","kind":"pointer"}]},"answer":"","unmet":[],"problem":"","isLost":false}}"#
+        let status = try JSONDecoder().decode(AssistantStatus.self, from: Data(json.utf8))
+        XCTAssertEqual(status.task?.state, .asking)
+        XCTAssertEqual(status.task?.ask?.lastingPermission, "clicks and typing")
+    }
+
+    func testNeverOffersLastingPermissionForCommands() {
+        let click = AssistantStatus.Action(title: "Click", detail: "", kind: "pointer")
+        let command = AssistantStatus.Action(title: "Run a command", detail: "ls", kind: nil)
+        XCTAssertNil(AssistantStatus.Ask(id: "r", question: "", actions: [click, command]).lastingPermission)
+        XCTAssertNil(AssistantStatus.Ask(id: "r", question: "", actions: [command]).lastingPermission)
+    }
 }

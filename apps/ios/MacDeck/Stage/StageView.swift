@@ -25,6 +25,14 @@ struct StageView: View {
         .defersSystemGestures(on: .all)
         .followsHinge(hinge)
         .sheet(isPresented: $controls.showsSettings) { SettingsView() }
+        .sheet(item: $controls.composing) { AskSheet(purpose: $0) }
+        .onChange(of: session.assistant?.task?.ask?.id, initial: true) { _, asked in
+            // It can't go on without an answer, so it doesn't wait to be found.
+            if asked != nil { self.controls.showsAssistant = true }
+        }
+        .onChange(of: session.assistant?.task == nil) { _, isGone in
+            if isGone { self.controls.showsAssistant = false }
+        }
         .onChange(of: session.textFocusCount) {
             // With a real keyboard attached, one on screen would only be in the way.
             if preferences.raisesKeyboard, GCKeyboard.coalesced == nil { self.controls.typing = true }

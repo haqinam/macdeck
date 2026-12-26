@@ -23,6 +23,7 @@ final class WebServer {
     private let cursor = CursorTracker()
     private let pathMonitor = NWPathMonitor()
     let wakefulness = Wakefulness()
+    let assistant = Assistant()
     /// State snapshots and system controls run AppleScript and command line tools.
     /// Off the server queue, they can't hold up a pointer move.
     private let systemQueue = DispatchQueue(label: "com.macdeck.system", qos: .userInitiated)
@@ -81,6 +82,8 @@ final class WebServer {
             }
         }
 
+        self.assistant.isWatched = { [weak self] in self?.activeClients().isEmpty == false }
+
         let wsNC = NSWorkspace.shared.notificationCenter
         for name in [
             NSWorkspace.didActivateApplicationNotification,
@@ -122,6 +125,7 @@ final class WebServer {
         queue.async {
             self.isPaused = paused
             if paused {
+                self.assistant.pause()
                 self.activeClients().forEach(self.releaseHeldInput(of:))
                 self.streamer.stop()
             } else if !self.activeClients().isEmpty {
@@ -135,6 +139,7 @@ final class WebServer {
         queue.async { self.startListener() }
         startStateTimer()
         refreshNetworkInfo()
+        assistant.start()
         // Tailscale can come up, move or go away long after launch.
         pathMonitor.pathUpdateHandler = { [weak self] _ in self?.refreshNetworkInfo(after: 1) }
         pathMonitor.start(queue: networkQueue)
@@ -650,6 +655,10 @@ final class WebServer {
         wakefulness.clientsChanged(anyConnected: true)
         client.startReading()
         sendState(to: client)
+        if client.drawsCursor {
+            sendAssistant(assistant.status, to: [client])
+            assistant.findPlaces()
+        }
 
         // What the last device asked for, such as sound, isn't meant for this one.
         var config = isAlone ? StreamConfig(displayIndex: streamConfig.displayIndex) : streamConfig
@@ -752,6 +761,12 @@ final class WebServer {
             return
         }
 
+        // Stopping the assistant is always allowed.
+        if type == "assistant.stop" {
+            assistant.stop()
+            return
+        }
+
         // Paused from the menu bar: nothing on this Mac may be read or touched.
         guard !isPaused else {
             let now = ProcessInfo.processInfo.systemUptime
@@ -772,8 +787,24 @@ final class WebServer {
         }
 
         let activeDisplay = streamConfig.displayIndex
+        if type.hasPrefix("mouse.") || type.hasPrefix("key.") || type == "gesture" || type == "shortcut" { assistant.personTookOver() }
 
         switch type {
+        case "assistant.start":
+            assistant.begin(json["text"] as? String ?? "", placeID: json["place"] as? String)
+        case "assistant.guide":
+            assistant.guide(json["text"] as? String ?? "")
+        case "assistant.pause":
+            assistant.pause()
+        case "assistant.resume":
+            assistant.resume()
+        case "assistant.answer":
+            assistant.answer(json["id"] as? String ?? "", with: json["text"] as? String ?? "")
+        case "assistant.decide":
+            // Anything but a clear yes is a no.
+            assistant.decide(json["id"] as? String ?? "", allows: json["allow"] as? Bool ?? false, forWholeTask: json["always"] as? Bool ?? false)
+        case "assistant.clear":
+            assistant.clear()
         case "mouse.move":
             let dx = json["dx"] as? Double ?? 0
             let dy = json["dy"] as? Double ?? 0
@@ -977,6 +1008,16 @@ final class WebServer {
             self.stateIsQueued = false
             self.sendState(to: self.activeClients())
         }
+    }
+
+    func broadcast(_ status: AssistantStatus) {
+        sendAssistant(status, to: activeClients().filter(\.drawsCursor))
+    }
+
+    private func sendAssistant(_ status: AssistantStatus, to targets: [WSClient]) {
+        guard !targets.isEmpty, let data = try? JSONEncoder().encode(status),
+              let object = try? JSONSerialization.jsonObject(with: data) else { return }
+        targets.forEach { $0.sendJSON(["t": "assistant", "data": object]) }
     }
 
     private func sendState(to client: WSClient) {

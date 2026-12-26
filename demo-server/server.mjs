@@ -320,6 +320,53 @@ class SimpleWSClient {
   }
 }
 
+// A pretend task, so "Ask Your Mac" can be tried without NOCA. It does nothing to this computer.
+const TASK_STEPS = ['Look at the desktop', 'Make a folder called Screenshots', 'Move the screenshots into it', 'Check that nothing was missed'];
+const demoPlace = { id: 'demo', name: 'This Mac', isThisMac: true };
+
+function isTaskOver() { return ['done', 'failed', 'stopped'].includes(sim.task?.state); }
+
+function assistantStatus() {
+  if (!sim.task) return { places: [demoPlace] };
+  const { at, wasAllowed, ask, ...task } = sim.task;
+  const steps = TASK_STEPS.map((title, i) => ({
+    id: String(i + 1), title, state: i < at ? 'done' : i === at && !isTaskOver() ? 'working' : 'waiting'
+  }));
+  return { places: [demoPlace], task: { ...task, steps: task.state === 'starting' ? [] : steps, ...(ask ? { ask } : {}) } };
+}
+
+function sendAssistant() {
+  for (const c of wsClients) if (c.drawsCursor) c.sendJSON({ t: 'assistant', data: assistantStatus() });
+}
+
+function changeTask(fields) {
+  Object.assign(sim.task, fields);
+  sendAssistant();
+}
+
+function beginTask(request) {
+  sim.task = {
+    id: `demo-${Date.now()}`, request, place: demoPlace, state: 'starting', doing: 'Making a plan',
+    ask: null, answer: '', unmet: [], problem: '', isLost: false, at: 0, wasAllowed: false
+  };
+  sendAssistant();
+}
+
+setInterval(() => {
+  const task = sim.task;
+  if (task?.state === 'starting') changeTask({ state: 'working', doing: 'Looking at the screen' });
+  else if (task?.state !== 'working') return;
+  else if (task.at === 2 && !task.wasAllowed) {
+    changeTask({ state: 'asking', ask: { id: `ask-${task.id}`, question: 'Approve this action?', actions: [
+      { title: 'Run a command', detail: 'mv ~/Desktop/Screenshot*.png ~/Desktop/Screenshots/' }
+    ] } });
+  } else if (task.at === TASK_STEPS.length - 1) {
+    changeTask({ state: 'done', at: TASK_STEPS.length, answer: 'Your screenshots are in a new folder on the desktop.' });
+  } else {
+    changeTask({ at: task.at + 1, doing: task.at === 0 ? 'Click' : 'Thinking' });
+  }
+}, 1500);
+
 function broadcastState() {
   const snap = buildStateSnapshot();
   for (const c of wsClients) {
@@ -340,6 +387,8 @@ function reportPointer(client, number) {
 function handleWSMessage(client, text) {
   let msg;
   try { msg = JSON.parse(text); } catch { return; }
+  // As on a real Mac, touching the desktop takes it back from the assistant.
+  if (/^(mouse|key)\.|^(gesture|shortcut)$/.test(msg.t) && sim.task?.state === 'working') changeTask({ state: 'paused' });
   dispatch(client, msg);
   if (msg.t?.startsWith('mouse.') && msg.n) reportPointer(client, msg.n);
 }
@@ -351,6 +400,29 @@ function dispatch(client, msg) {
       client.sendJSON({ t: 'pong', ts: msg.ts, hostTs: Date.now() });
       return;
     case 'stream.ack':
+      return;
+    case 'assistant.start':
+      if (typeof msg.text === 'string' && msg.text.trim() && (!sim.task || isTaskOver())) beginTask(msg.text.trim());
+      return;
+    case 'assistant.pause':
+      if (sim.task?.state === 'working') changeTask({ state: 'paused' });
+      return;
+    case 'assistant.resume':
+      if (sim.task?.state === 'paused') changeTask({ state: 'working' });
+      return;
+    case 'assistant.guide':
+      logEvent('Note added to the task');
+      return;
+    case 'assistant.stop':
+      if (sim.task && !isTaskOver()) changeTask({ state: 'stopped', ask: null });
+      return;
+    case 'assistant.clear':
+      if (isTaskOver()) { sim.task = null; sendAssistant(); }
+      return;
+    case 'assistant.decide':
+      if (!msg.id || sim.task?.ask?.id !== msg.id) return;
+      if (msg.allow === true) changeTask({ state: 'working', ask: null, wasAllowed: true });
+      else changeTask({ state: 'failed', ask: null, answer: 'Nothing was moved.', unmet: ['You didn\u2019t allow the files to be moved.'] });
       return;
     case 'stream.config':
       if (typeof msg.displayIndex === 'number') {
@@ -777,6 +849,7 @@ server.on('upgrade', (req, socket) => {
     client.sendJSON(CURSOR_IMAGE);
     client.sendJSON({ t: 'glow', c: [0x3a2f8f, 0x5b46b8, 0x8a4fb0, 0xb0568f, 0x2f6fd0, 0x7a5cd6, 0xd0609a, 0xe08a5c] });
     client.sendJSON({ t: 'route', direct: true, relay: '' });
+    client.sendJSON({ t: 'assistant', data: assistantStatus() });
     reportPointer(client, 0);
   }
   client.sendJSON({ t: 'state', data: buildStateSnapshot() });

@@ -29,6 +29,8 @@ final class MacSession {
     private(set) var pictureSize = CGSize(width: 16, height: 10)
     private(set) var pointerImage: PointerImage?
     private(set) var notice: String?
+    /// Nil until the Mac has said, and on Macs with an older MacDeck.
+    private(set) var assistant: AssistantStatus?
     /// Goes up each time a click lands in a text field on the Mac.
     private(set) var textFocusCount = 0
     var playsSound = false {
@@ -83,6 +85,7 @@ final class MacSession {
         self.mac = mac
         // It may be a different Mac, and after a rejection the old phase would keep the pairing screen up.
         state = nil
+        assistant = nil
         icons = [:]
         phase = .connecting
         failures = 0
@@ -94,6 +97,7 @@ final class MacSession {
         MacStore.save(nil)
         mac = nil
         state = nil
+        assistant = nil
         icons = [:]
         phase = .unpaired
     }
@@ -349,6 +353,8 @@ final class MacSession {
             show("Copied from your Mac")
         case .notice(let text):
             show(text)
+        case .assistant(let new):
+            assistant = new
         }
     }
 
@@ -496,6 +502,23 @@ final class MacSession {
         }
     }
 
+    // MARK: - Ask Your Mac
+
+    func startTask(_ text: String, on place: AssistantStatus.Place?) {
+        send("assistant.start", place.map { ["text": text, "place": $0.id] } ?? ["text": text])
+    }
+
+    func guideTask(_ text: String) { send("assistant.guide", ["text": text]) }
+    func pauseTask() { send("assistant.pause") }
+    func resumeTask() { send("assistant.resume") }
+    func stopTask() { send("assistant.stop") }
+    func clearTask() { send("assistant.clear") }
+    func answer(_ ask: AssistantStatus.Ask, with text: String) { send("assistant.answer", ["id": ask.id, "text": text]) }
+
+    func decide(_ ask: AssistantStatus.Ask, allows: Bool, forWholeTask: Bool = false) {
+        send("assistant.decide", ["id": ask.id, "allow": allows, "always": forWholeTask])
+    }
+
     // MARK: - The Mac itself
 
     func activate(_ app: MacState.App) { send("app.activate", ["bundleId": app.bundleId]) }
@@ -540,16 +563,20 @@ private enum IncomingMessage {
     case textFocus(Bool)
     case clipboard(String)
     case notice(String)
+    case assistant(AssistantStatus)
 
-    private struct StateEnvelope: Decodable { let data: MacState }
+    private struct Envelope<Content: Decodable>: Decodable { let data: Content }
 
     init?(_ data: Data) {
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let type = json["t"] as? String else { return nil }
         func number(_ key: String) -> Double { (json[key] as? NSNumber)?.doubleValue ?? 0 }
         switch type {
         case "state":
-            guard let envelope = try? JSONDecoder().decode(StateEnvelope.self, from: data) else { return nil }
+            guard let envelope = try? JSONDecoder().decode(Envelope<MacState>.self, from: data) else { return nil }
             self = .state(envelope.data)
+        case "assistant":
+            guard let envelope = try? JSONDecoder().decode(Envelope<AssistantStatus>.self, from: data) else { return nil }
+            self = .assistant(envelope.data)
         case "pong":
             self = .pong(sentAt: number("ts"))
         case "cursor":

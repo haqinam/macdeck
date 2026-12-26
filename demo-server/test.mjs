@@ -163,7 +163,41 @@ async function runTests() {
     ws.onerror = () => reject(new Error('Native client was refused'));
   });
 
-  console.log('ALL 9 MACDECK PROTOCOL & CONTROL TESTS PASSED');
+  // 10. Ask Your Mac: touching the desktop pauses a task, and nothing runs without a yes
+  await new Promise((resolve, reject) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${TEST_PORT}/ws?device=iPhone+Duo&cursor=client`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const send = (message) => ws.send(JSON.stringify(message));
+    const seen = [];
+    let answered = false;
+    const timeout = setTimeout(() => reject(new Error(`The task went ${seen}`)), 20000);
+    ws.onopen = () => send({ t: 'assistant.start', text: 'Tidy my screenshots' });
+    ws.onmessage = ({ data }) => {
+      if (typeof data !== 'string') return;
+      const message = JSON.parse(data);
+      const task = message.t === 'assistant' && message.data.task;
+      if (!task) return;
+      if (task.state !== seen.at(-1)) seen.push(task.state);
+      if (task.state === 'working' && !seen.includes('paused')) send({ t: 'mouse.move', dx: 1, dy: 0, n: 1 });
+      if (task.state === 'paused') send({ t: 'assistant.resume' });
+      if (task.state === 'asking' && !answered) {
+        answered = true;
+        send({ t: 'assistant.decide', id: 'not this one', allow: true });
+        send({ t: 'assistant.decide', id: task.ask.id });
+      }
+      if (task.state === 'failed') {
+        clearTimeout(timeout);
+        ws.close();
+        try {
+          assert.deepEqual(seen, ['starting', 'working', 'paused', 'working', 'asking', 'failed']);
+          resolve();
+        } catch (error) { reject(error); }
+      }
+    };
+  });
+
+  console.log('ALL 10 MACDECK PROTOCOL & CONTROL TESTS PASSED');
 }
 
 try {

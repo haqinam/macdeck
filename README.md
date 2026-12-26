@@ -50,7 +50,7 @@ Run the iOS tests with the `MacDeck` scheme in Xcode. The demo server needs Node
 
 The demo server runs terminal commands for real and listens on every network interface. Use it only on a network you trust.
 
-[docs/PROTOCOL.md](docs/PROTOCOL.md) describes how clients and the Mac talk. `apps/icon/make.py` draws the icons.
+[docs/ASK_YOUR_MAC.md](docs/ASK_YOUR_MAC.md) sets up tasks you describe in words. [docs/PROTOCOL.md](docs/PROTOCOL.md) describes how clients and the Mac talk. `apps/icon/make.py` draws the icons.
 
 ## Security
 

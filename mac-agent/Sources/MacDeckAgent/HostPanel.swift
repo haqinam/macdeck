@@ -50,6 +50,7 @@ struct HostPanel: View {
     private var sections: some View {
         VStack(spacing: 14) {
             hero
+            if let task = controller.assistant.task, !task.isOver { assistantTask(task) }
             if showsSettings {
                 settings
             } else if needsPermission {
@@ -132,6 +133,28 @@ struct HostPanel: View {
         if let connected { return connected.deviceName }
         if !auth.sessions.isEmpty { return "Open MacDeck on any of your devices." }
         return canBeReached ? "Open MacDeck on your phone or tablet and scan this code." : "One step left before you can pair a device."
+    }
+
+    // MARK: - Ask Your Mac
+
+    /// Whoever is at the Mac can see what NOCA is doing on it, and stop it.
+    private func assistantTask(_ task: AssistantStatus.Task) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "sparkles").font(.title3).frame(width: 22).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(task.request).fontWeight(.medium).lineLimit(2)
+                Text(task.ask == nil ? (task.state == .paused ? "Paused" : task.doing) : "Waiting for an answer on your device")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 0)
+            Button("Stop") { controller.server.assistant.stop() }
+                .buttonStyle(PanelButtonStyle())
+                .accessibilityLabel("Stop the task")
+        }
+        .padding(12)
+        .glassPanel()
     }
 
     // MARK: - First run

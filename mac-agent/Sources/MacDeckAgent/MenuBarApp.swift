@@ -19,6 +19,7 @@ final class AppController: ObservableObject {
     @Published private(set) var problem: String?
     /// The outcome of something the person just did.
     @Published private(set) var statusMessage: String?
+    @Published private(set) var assistant = AssistantStatus()
     private var pairingCode: (link: String, image: NSImage)?
 
     init(port: UInt16, webRoot: URL, customPin: String?) {
@@ -36,6 +37,10 @@ final class AppController: ObservableObject {
         }
         server.onProblem = { [weak self] problem in
             DispatchQueue.main.async { if self?.problem != problem { self?.problem = problem } }
+        }
+        server.assistant.onChange = { [weak self] status in
+            self?.server.broadcast(status)
+            DispatchQueue.main.async { if self?.assistant != status { self?.assistant = status } }
         }
         server.start()
     }

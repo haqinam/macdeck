@@ -40,14 +40,14 @@ struct DeckView: View {
         .padding(.leading, plan.style == .book ? 4 : max(insets.leading, 10))
         .padding(.trailing, max(insets.trailing, 10))
         .frame(maxHeight: .infinity, alignment: .top)
-        .animation(.stage(reduceMotion: reduceMotion), value: controls.showsDeck)
+        .animation(.stage(reduceMotion: reduceMotion), value: controls.showsPanel)
         .animation(.stage(reduceMotion: reduceMotion), value: keyboard)
     }
 
     private var surface: some View {
         HStack(spacing: StagePlan.gap) {
-            if isWide || !controls.showsDeck { pad }
-            if controls.showsDeck { panel }
+            if isWide || !controls.showsPanel { pad }
+            if controls.showsPanel { panel }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -63,7 +63,7 @@ struct DeckView: View {
     }
 
     private var panel: some View {
-        ControlPanel()
+        PanelContent()
             .frame(maxWidth: panelWidth)
             .smokedGlass(in: .rect(cornerRadius: 28))
             .clipShape(.rect(cornerRadius: 28))
@@ -73,6 +73,15 @@ struct DeckView: View {
     /// Things open out of the strip, by the buttons that ask for them.
     private var unfold: AnyTransition {
         reduceMotion ? .opacity : .scale(scale: 0.92, anchor: .topTrailing).combined(with: .opacity)
+    }
+}
+
+/// The Mac's controls, or the task it's working on.
+private struct PanelContent: View {
+    @Environment(StageControls.self) private var controls
+
+    var body: some View {
+        if controls.showsAssistant { AssistantPanel() } else { ControlPanel() }
     }
 }
 
@@ -90,20 +99,20 @@ struct FloatingControls: View {
 
     /// They also wait while there's no picture to get out of the way of.
     private var staysOpen: Bool {
-        controls.showsDeck || !session.activeModifiers.isEmpty || session.phase != .live || usesVoiceOver || usesSwitchControl
+        controls.showsPanel || !session.activeModifiers.isEmpty || session.phase != .live || usesVoiceOver || usesSwitchControl
     }
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            if controls.showsDeck { panel }
+            if controls.showsPanel { panel }
             GlassEffectContainer {
                 if isOpen { strip } else { sliver }
             }
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.2), value: isOpen)
-        .animation(.stage(reduceMotion: reduceMotion), value: controls.showsDeck)
+        .animation(.stage(reduceMotion: reduceMotion), value: controls.showsPanel)
         .onChange(of: session.activeModifiers) { lastUse = .now }
-        .onChange(of: controls.showsDeck) { wake() }
+        .onChange(of: controls.showsPanel) { wake() }
         .task(id: Trigger(use: lastUse, staysOpen: staysOpen, isOpen: isOpen)) {
             if staysOpen { isOpen = true }
             guard isOpen, !staysOpen else { return }
@@ -136,7 +145,7 @@ struct FloatingControls: View {
     }
 
     private var panel: some View {
-        ControlPanel()
+        PanelContent()
             .frame(maxWidth: 400, maxHeight: 520)
             .smokedGlass(in: .rect(cornerRadius: 34))
             .clipShape(.rect(cornerRadius: 34))

@@ -6,6 +6,7 @@ struct Crease: View {
 
     @Environment(MacSession.self) private var session
     @Environment(StageControls.self) private var controls
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var isCompact = false
 
     var body: some View {
@@ -17,12 +18,25 @@ struct Crease: View {
 
             Spacer(minLength: 0)
 
+            assistantButton
             keyboardButton
             controlsButton
         }
         .buttonStyle(CreaseKeyStyle())
         .padding(.horizontal, 6)
         .frame(height: Self.height)
+    }
+
+    private var assistantButton: some View {
+        let task = session.assistant?.task
+        return Button("Ask Your Mac", systemImage: "sparkles") { controls.toggleAssistant(hasTask: task != nil) }
+            .labelStyle(.iconOnly)
+            .symbolEffect(.pulse, isActive: task?.isWorking == true && !reduceMotion)
+            .overlay(alignment: .topTrailing) {
+                if task?.ask != nil { Circle().fill(.white).frame(width: 7, height: 7).offset(x: -6, y: 11) }
+            }
+            .accessibilityValue(task == nil ? "" : task?.ask != nil ? "Waiting for you" : task?.isOver == true ? "Finished" : "Working")
+            .accessibilityShowsLargeContentViewer { Label("Ask Your Mac", systemImage: "sparkles") }
     }
 
     private var keyboardButton: some View {
