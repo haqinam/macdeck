@@ -67,6 +67,41 @@ enum KeyMap {
         return nil
     }
 
+    enum Stroke: Equatable {
+        case key(String)
+        case text(String)
+    }
+
+    /// Dictation can deliver several lines at once. Return and Tab have to be real key presses to work everywhere.
+    static func strokes(for text: String) -> [Stroke] {
+        var strokes: [Stroke] = []
+        var run = ""
+        for character in text {
+            guard character.isNewline || character == "\t" else {
+                run.append(character)
+                continue
+            }
+            if !run.isEmpty { strokes.append(.text(run)) }
+            run = ""
+            strokes.append(.key(character == "\t" ? "Tab" : "Enter"))
+        }
+        if !run.isEmpty { strokes.append(.text(run)) }
+        return strokes
+    }
+
+    /// The modifiers to send with a key. Caps Lock is applied here, because pressing it remotely doesn't turn it on.
+    static func modifiers(for code: String, flags: UIKeyModifierFlags) -> Set<Modifier> {
+        var result = Modifier.set(from: flags)
+        if flags.contains(.alphaShift), code.hasPrefix("Key"), !result.contains(.cmd), !result.contains(.ctrl) {
+            result.insert(.shift)
+        }
+        return result
+    }
+
+    static func isModifier(_ code: String) -> Bool {
+        ["Meta", "Shift", "Alt", "Control"].contains { code.hasPrefix($0) }
+    }
+
     static func code(for usage: UIKeyboardHIDUsage) -> String? {
         let raw = usage.rawValue
         switch raw {

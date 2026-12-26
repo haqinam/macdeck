@@ -1,18 +1,25 @@
 import Foundation
 import Network
+import os
 
 /// One WebSocket to the Mac. It is used once: reconnecting makes a new one.
 final class MacSocket: @unchecked Sendable {
-    let queue = DispatchQueue(label: "macdeck.socket", qos: .userInteractive)
+    /// Every socket shares this queue, so an old one's last frame can't overlap a new one's first.
+    static let queue = DispatchQueue(label: "macdeck.socket", qos: .userInteractive)
 
-    /// Both are called on `queue`.
+    /// All of these are called on `queue`, and never after `close()` has run there.
     var onOpen: (() -> Void)?
     var onClose: (() -> Void)?
     var onText: ((Data) -> Void)?
     var onBinary: ((Data) -> Void)?
 
     private let connection: NWConnection
+    private var isReady = false
     private var isClosed = false
+    private let heard = OSAllocatedUnfairLock(initialState: ProcessInfo.processInfo.systemUptime)
+
+    /// When anything last arrived, in system uptime. Video counts: a slow link can be busy with one for seconds.
+    var lastHeardAt: TimeInterval { heard.withLock { $0 } }
 
     init(url: URL, token: String) {
         let webSocket = NWProtocolWebSocket.Options()
@@ -31,10 +38,13 @@ final class MacSocket: @unchecked Sendable {
         connection = NWConnection(to: .url(url), using: parameters)
     }
 
-    func open() {
+    /// The TCP timeout doesn't cover the TLS and WebSocket handshakes, so `deadline` covers all of it.
+    func open(deadline: TimeInterval) {
         connection.stateUpdateHandler = { [weak self] state in
             switch state {
             case .ready:
+                self?.isReady = true
+                self?.markHeard()
                 self?.onOpen?()
                 self?.receive()
             case .waiting, .failed, .cancelled:
@@ -43,20 +53,31 @@ final class MacSocket: @unchecked Sendable {
             default: break
             }
         }
-        connection.start(queue: queue)
+        connection.start(queue: Self.queue)
+        Self.queue.asyncAfter(deadline: .now() + deadline) { [weak self] in
+            guard let self, !self.isReady else { return }
+            self.finish()
+        }
     }
 
     func close() {
-        queue.async {
+        Self.queue.async {
             self.onClose = nil
             self.finish()
         }
     }
 
     func send(_ message: [String: Any]) {
-        guard let data = try? JSONSerialization.data(withJSONObject: message) else { return }
+        // Serializing an infinite or undefined number crashes instead of throwing.
+        guard JSONSerialization.isValidJSONObject(message),
+              let data = try? JSONSerialization.data(withJSONObject: message) else { return }
         let context = NWConnection.ContentContext(identifier: "text", metadata: [NWProtocolWebSocket.Metadata(opcode: .text)])
         connection.send(content: data, contentContext: context, completion: .idempotent)
+    }
+
+    private func markHeard() {
+        let now = ProcessInfo.processInfo.systemUptime
+        heard.withLock { $0 = now }
     }
 
     private func finish() {
@@ -76,6 +97,7 @@ final class MacSocket: @unchecked Sendable {
                 self.finish()
                 return
             }
+            self.markHeard()
             if let data {
                 if metadata?.opcode == .text { self.onText?(data) } else if metadata?.opcode == .binary { self.onBinary?(data) }
             }

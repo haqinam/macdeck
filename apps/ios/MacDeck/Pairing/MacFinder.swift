@@ -37,9 +37,14 @@ enum MacFinder {
         var text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
         let hasScheme = text.contains("://")
-        if !hasScheme { text = "http://" + text }
+        if !hasScheme {
+            // An IPv6 address is full of colons, so in a link it goes in brackets.
+            if !text.hasPrefix("["), text.filter({ $0 == ":" }).count > 1 { text = "[\(text)]" }
+            text = "http://" + text
+        }
         guard var parts = URLComponents(string: text), let host = parts.host, !host.isEmpty,
-              parts.scheme == "http" || parts.scheme == "https" else { return nil }
+              let scheme = parts.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return nil }
+        parts.scheme = scheme
         let pin = parts.queryItems?.first { $0.name == "pin" }?.value
         parts.path = ""
         parts.query = nil
@@ -70,7 +75,14 @@ enum MacFinder {
     }
 
     static func pair(address: URL, pin: String, deviceName: String) async throws -> SavedMac {
-        guard let (_, health) = await firstToAnswer([address]) else { throw PairingError.unreachable }
+        // The first try can raise the local network question, and fails while that waits for an answer.
+        let giveUp = Date(timeIntervalSinceNow: 8)
+        var answer = await firstToAnswer([address])
+        while answer == nil, Date.now < giveUp {
+            try await Task.sleep(for: .seconds(1))
+            answer = await firstToAnswer([address])
+        }
+        guard let (_, health) = answer else { throw PairingError.unreachable }
 
         struct Answer: Decodable { let token: String }
         var request = URLRequest(url: address.appending(path: "api/pair"))
@@ -81,9 +93,10 @@ enum MacFinder {
         switch (response as? HTTPURLResponse)?.statusCode {
         case 200: break
         case 429: throw PairingError.tooManyAttempts
-        default: throw PairingError.wrongCode
+        case 401: throw PairingError.wrongCode
+        default: throw PairingError.unreachable
         }
-        let token = try JSONDecoder().decode(Answer.self, from: data).token
+        guard let token = try? JSONDecoder().decode(Answer.self, from: data).token else { throw PairingError.notMacDeck }
         return SavedMac(name: health.hostname, token: token, addresses: addresses(from: health, pairedAt: address), lastWorking: nil)
     }
 
@@ -93,12 +106,19 @@ enum MacFinder {
     static func addresses(from health: Health, pairedAt address: URL) -> [URL] {
         let port = health.port ?? 9455
         var found: [String] = []
-        if let ip = health.tailscaleIP, !ip.isEmpty { found.append("http://\(ip):\(port)") }
+        if let ip = health.tailscaleIP, !ip.isEmpty { found.append("http://\(ip.contains(":") ? "[\(ip)]" : ip):\(port)") }
         if let name = health.tailscaleDNS, !name.isEmpty { found.append("http://\(name):\(port)") }
         if let url = health.tailscaleUrl, !url.isEmpty { found.append(url) }
         found.append(address.absoluteString)
         var seen = Set<String>()
         return found.filter { seen.insert($0).inserted }.compactMap(URL.init(string:))
+    }
+
+    /// Refreshes the addresses of a paired Mac. After a restart it can answer before its Tailscale is up,
+    /// and forgetting the Tailscale addresses then would strand this device once it leaves the building.
+    static func addresses(from health: Health, known: [URL], winner: URL) -> [URL] {
+        let hasTailscale = health.tailscaleIP?.isEmpty == false
+        return hasTailscale || known.isEmpty ? addresses(from: health, pairedAt: known.last ?? winner) : known
     }
 
     static func isTokenRejected(_ mac: SavedMac, at address: URL) async -> Bool {

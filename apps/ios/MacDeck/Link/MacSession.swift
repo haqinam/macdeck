@@ -52,10 +52,13 @@ final class MacSession {
     @ObservationIgnored private var heartbeat: Task<Void, Never>?
     @ObservationIgnored private var noticeTimer: Task<Void, Never>?
     @ObservationIgnored private var lastClick = Date.distantPast
-    @ObservationIgnored private var lastHeard = Date.distantPast
     @ObservationIgnored private var failures = 0
     @ObservationIgnored private var isActive = false
     @ObservationIgnored private let pathMonitor = NWPathMonitor()
+    @ObservationIgnored private var lastPath: NWPath?
+    @ObservationIgnored private var sentFrameRate = 0
+    @ObservationIgnored private var pressed: Set<MouseButton> = []
+    @ObservationIgnored private var heldForPress: Set<Modifier> = []
     @ObservationIgnored private var icons: [String: UIImage] = [:]
 
     init(preferences: Preferences) {
@@ -67,8 +70,7 @@ final class MacSession {
             MainActor.assumeIsolated { self?.pictureSize = size }
         }
         pathMonitor.pathUpdateHandler = { [weak self] path in
-            guard path.status == .satisfied else { return }
-            Task { @MainActor in self?.networkChanged() }
+            MainActor.assumeIsolated { self?.pathChanged(to: path) }
         }
         pathMonitor.start(queue: .main)
     }
@@ -79,6 +81,10 @@ final class MacSession {
         let mac = try await MacFinder.pair(address: address, pin: pin, deviceName: UIDevice.current.model)
         MacStore.save(mac)
         self.mac = mac
+        // It may be a different Mac, and after a rejection the old phase would keep the pairing screen up.
+        state = nil
+        icons = [:]
+        phase = .connecting
         failures = 0
         connect(after: 0)
     }
@@ -97,12 +103,19 @@ final class MacSession {
     func becomeActive() {
         guard !isActive else { return }
         isActive = true
+        // The Keychain can't be read before the first unlock after a restart, and iOS may start the app before that.
+        if mac == nil, let saved = MacStore.load() {
+            mac = saved
+            phase = .connecting
+        }
+        if playsSound { audio.setEnabled(true) }
         failures = 0
         connect(after: 0)
     }
 
     func resignActive() {
         isActive = false
+        audio.setEnabled(false)
         disconnect()
     }
 
@@ -111,15 +124,22 @@ final class MacSession {
         connect(after: 0)
     }
 
+    private func pathChanged(to path: NWPath) {
+        // The first report only describes the network the app started on.
+        let isNews = lastPath != nil && lastPath != path
+        lastPath = path
+        if isNews, path.status == .satisfied { networkChanged() }
+    }
+
     private func networkChanged() {
         // Moving from Wi-Fi to cellular leaves the old socket open but silent. Check it now, not after a timeout.
         guard isActive, mac != nil else { return }
-        if phase == .live {
+        if phase == .live, let socket {
             ping()
+            let asked = ProcessInfo.processInfo.systemUptime
             Task {
-                let asked = Date()
-                try? await Task.sleep(for: .seconds(1.2))
-                if phase == .live, lastHeard < asked { connectionLost() }
+                try? await Task.sleep(for: .seconds(2))
+                if self.socket === socket, phase == .live, socket.lastHeardAt < asked { connectionLost() }
             }
         } else if phase != .rejected {
             retryNow()
@@ -131,12 +151,16 @@ final class MacSession {
         heartbeat?.cancel()
         socket?.close()
         socket = nil
+        // The Mac lets go of everything itself when a connection ends.
+        pressed = []
+        heldForPress = []
     }
 
     private func connect(after delay: Double) {
         disconnect()
         guard isActive, mac != nil else { return }
-        if state == nil { phase = .connecting }
+        if phase == .live { phase = .lost(since: .now) }
+        if state == nil, phase != .rejected { phase = .connecting }
         supervisor = Task {
             if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
             guard !Task.isCancelled else { return }
@@ -148,11 +172,13 @@ final class MacSession {
         guard var mac else { return }
         // The address that worked last time is almost always right. Ask all of them only after it fails.
         var target = mac.lastWorking
+        var answered = false
         if target == nil || failures > 0 {
             if let (winner, health) = await MacFinder.firstToAnswer(mac.candidates) {
                 target = winner
+                answered = true
                 mac.name = health.hostname
-                mac.addresses = MacFinder.addresses(from: health, pairedAt: mac.addresses.last ?? winner)
+                mac.addresses = MacFinder.addresses(from: health, known: mac.addresses, winner: winner)
             }
             guard !Task.isCancelled else { return }
         }
@@ -161,18 +187,25 @@ final class MacSession {
             return
         }
 
-        let socket = MacSocket(url: url, token: mac.token)
+        let found = mac
+        let mayBeRejected = answered
+        // Give up early on a remembered address when there are others to ask.
+        let deadline = failures == 0 && found.candidates.count > 1 ? 2.5 : 8
+        let socket = MacSocket(url: url, token: found.token)
         let video = video, audio = audio
         socket.onOpen = { [weak self, weak socket] in
-            Task { @MainActor in
-                guard let self, let socket, self.socket === socket else { return }
-                self.opened(mac: mac, address: target)
+            video.begin { [weak socket] in socket?.send(["t": "stream.keyframe"]) }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self, let socket, self.socket === socket else { return }
+                    self.opened(mac: found, address: target)
+                }
             }
         }
         socket.onClose = { [weak self, weak socket] in
             Task { @MainActor in
                 guard let self, let socket, self.socket === socket else { return }
-                await self.closed(address: target)
+                await self.closed(socket, address: target, mayBeRejected: mayBeRejected)
             }
         }
         // Runs on the socket's queue: a frame is acknowledged and shown without waiting for the UI.
@@ -185,15 +218,18 @@ final class MacSession {
                 video.receive(packet)
             }
         }
-        video.onNeedsKeyframe = { [weak socket] in socket?.send(["t": "stream.keyframe"]) }
-        socket.onText = { [weak self] data in
+        socket.onText = { [weak self, weak socket] data in
             guard let message = IncomingMessage(data) else { return }
             DispatchQueue.main.async {
-                MainActor.assumeIsolated { self?.handle(message) }
+                MainActor.assumeIsolated {
+                    // A message from the last connection must not confirm this one's pointer moves.
+                    guard let self, let socket, self.socket === socket else { return }
+                    self.handle(message)
+                }
             }
         }
         self.socket = socket
-        socket.open()
+        socket.open(deadline: deadline)
     }
 
     private func socketURL(for address: URL) -> URL? {
@@ -204,11 +240,18 @@ final class MacSession {
             URLQueryItem(name: "device", value: UIDevice.current.model),
             URLQueryItem(name: "cursor", value: "client"),
             URLQueryItem(name: "codec", value: "h264"),
-            URLQueryItem(name: "fps", value: preferences.smoothMotion ? "120" : "60"),
+            URLQueryItem(name: "fps", value: String(frameRate)),
             URLQueryItem(name: "quality", value: "90"),
             URLQueryItem(name: "scale", value: "2")
         ]
         return parts?.url
+    }
+
+    /// More frames than the screen can show would only slow the link down.
+    private var frameRate: Int {
+        guard preferences.smoothMotion else { return 60 }
+        let screens = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.screen.maximumFramesPerSecond }
+        return min(max(screens.max() ?? 60, 60), 120)
     }
 
     private func opened(mac: SavedMac, address: URL) {
@@ -219,8 +262,8 @@ final class MacSession {
             MacStore.save(mac)
         }
         self.address = address
-        failures = 0
-        lastHeard = .now
+        latency = nil
+        sentFrameRate = frameRate
         pointer.reset()
         route = nil
         phase = .live
@@ -228,9 +271,15 @@ final class MacSession {
         heartbeat = Task {
             while !Task.isCancelled {
                 ping()
+                if frameRate != sentFrameRate {
+                    sentFrameRate = frameRate
+                    send("stream.config", ["fps": sentFrameRate])
+                }
                 try? await Task.sleep(for: .seconds(1))
                 if Task.isCancelled { return }
-                if Date.now.timeIntervalSince(lastHeard) > 4 {
+                // The first picture is big. Until it is through, silence is more likely a slow link than a dead one.
+                let limit: TimeInterval = latency == nil ? 10 : 5
+                if let socket, ProcessInfo.processInfo.systemUptime - socket.lastHeardAt > limit {
                     connectionLost()
                     return
                 }
@@ -238,30 +287,45 @@ final class MacSession {
         }
     }
 
-    private func closed(address: URL) async {
-        if phase != .live, let mac, await MacFinder.isTokenRejected(mac, at: address) {
-            disconnect()
-            phase = .rejected
-            return
+    private func closed(_ socket: MacSocket, address: URL, mayBeRejected: Bool) async {
+        // Only worth asking an address that just answered. A silent one would hold up the next try.
+        if mayBeRejected, phase != .live, let mac {
+            let isRejected = await MacFinder.isTokenRejected(mac, at: address)
+            // Something else may have started a new connection meanwhile.
+            guard self.socket === socket else { return }
+            if isRejected {
+                disconnect()
+                phase = .rejected
+                return
+            }
         }
         connectionLost()
     }
 
     private func connectionLost() {
-        if case .lost = phase {} else { phase = .lost(since: .now) }
+        switch phase {
+        case .lost, .rejected: break
+        default: phase = .lost(since: .now)
+        }
         latency = nil
         failures += 1
-        connect(after: min(4, 0.25 * pow(2, Double(failures - 1))))
+        connect(after: Self.retryDelay(failures: failures))
+    }
+
+    /// Stays short: this only runs while someone is looking at the screen, waiting for the Mac to wake.
+    static func retryDelay(failures: Int) -> Double {
+        min(2, 0.25 * pow(2, Double(max(failures, 1) - 1)))
     }
 
     // MARK: - Messages in
 
     private func handle(_ message: IncomingMessage) {
-        lastHeard = .now
         switch message {
         case .state(let new):
             if new != state { state = new }
         case .pong(let sentAt):
+            // Only now has the connection proved itself. One that opens and drops at once keeps backing off.
+            failures = 0
             let sample = (ProcessInfo.processInfo.systemUptime - sentAt) * 1000
             latency = latency.map { $0 * 0.7 + sample * 0.3 } ?? sample
         case .pointer(let point, let number):
@@ -277,6 +341,10 @@ final class MacSession {
             // Only answer the person's own click. A window that opens by itself shouldn't raise a keyboard.
             if isText, Date.now.timeIntervalSince(lastClick) < 1.2 { textFocusCount += 1 }
         case .clipboard(let text):
+            guard !text.isEmpty else {
+                show("There is no text to copy on your Mac")
+                return
+            }
             UIPasteboard.general.string = text
             show("Copied from your Mac")
         case .notice(let text):
@@ -306,16 +374,21 @@ final class MacSession {
         send("ping", ["ts": ProcessInfo.processInfo.systemUptime])
     }
 
+    /// The Mac ignores input while it is paused, so predicting a move then would only drift.
+    private var canPoint: Bool { phase == .live && state?.paused != true }
+
     /// `delta` is in the Mac's points.
     func movePointer(by delta: CGVector) {
+        guard canPoint else { return }
         let size = state?.activeDisplay?.pointSize ?? CGSize(width: 1512, height: 982)
-        let number = pointer.move(by: CGVector(dx: delta.dx / size.width, dy: delta.dy / size.height))
+        let number = pointer.move(by: CGVector(dx: delta.dx / max(size.width, 1), dy: delta.dy / max(size.height, 1)))
         onPointer?(pointer.position)
         send("mouse.move", ["dx": delta.dx, "dy": delta.dy, "n": number, "confine": true])
     }
 
     /// `point` is normalized to the display.
     func placePointer(at point: CGPoint) {
+        guard canPoint else { return }
         let number = pointer.place(at: point)
         onPointer?(pointer.position)
         send("mouse.abs", ["x": point.x, "y": point.y, "n": number])
@@ -329,15 +402,30 @@ final class MacSession {
         withModifiers { send("mouse.click", ["button": button.rawValue, "count": count, "onlyLast": true]) }
     }
 
-    func press(_ button: MouseButton = .left) {
-        send("mouse.down", ["button": button.rawValue])
+    /// Modifiers held on screen stay down until the release, for an ⌥-drag or a ⇧-drag.
+    func press(_ button: MouseButton = .left, count: Int = 1) {
+        guard phase == .live, !pressed.contains(button) else { return }
+        if pressed.isEmpty {
+            heldForPress = activeModifiers
+            heldForPress.forEach { send("key.down", ["code": $0.code, "modifiers": [$0.rawValue]]) }
+            if !latched.isEmpty { latched = [] }
+        }
+        pressed.insert(button)
+        send("mouse.down", ["button": button.rawValue, "count": count])
     }
 
-    func release(_ button: MouseButton = .left) {
-        send("mouse.up", ["button": button.rawValue])
+    /// Does nothing if the press was on a connection that has since dropped.
+    func release(_ button: MouseButton = .left, count: Int = 1) {
+        guard pressed.remove(button) != nil else { return }
+        send("mouse.up", ["button": button.rawValue, "count": count])
+        if pressed.isEmpty {
+            heldForPress.forEach { send("key.up", ["code": $0.code]) }
+            heldForPress = []
+        }
     }
 
     func scroll(by delta: CGVector) {
+        guard canPoint else { return }
         let sign = preferences.naturalScrolling ? 1.0 : -1.0
         send("mouse.scroll", ["dx": delta.dx * sign, "dy": delta.dy * sign])
     }
@@ -390,12 +478,17 @@ final class MacSession {
     func type(_ text: String) {
         if !activeModifiers.isEmpty, text.count == 1, let key = KeyMap.key(for: text) {
             tapKey(key.code, extra: key.needsShift ? [.shift] : [])
-        } else if text == "\n" {
-            tapKey("Enter")
-        } else if text == "\t" {
-            tapKey("Tab")
-        } else {
-            send("key.text", ["text": text])
+            return
+        }
+        for stroke in KeyMap.strokes(for: text) {
+            switch stroke {
+            case .key(let code):
+                tapKey(code)
+            case .text(let text):
+                // No key types this, so there is nothing for a modifier to apply to.
+                if !latched.isEmpty { latched = [] }
+                send("key.text", ["text": text])
+            }
         }
     }
 
