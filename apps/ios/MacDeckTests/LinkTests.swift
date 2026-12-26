@@ -70,6 +70,23 @@ struct PairingTests {
         #expect(try #require(MacFinder.parse(" 100.101.102.103 ")).address.absoluteString == "http://100.101.102.103:9455")
     }
 
+    @Test func readsIPv6Addresses() throws {
+        #expect(try #require(MacFinder.parse("fd7a:115c:a1e0::1")).address.absoluteString == "http://[fd7a:115c:a1e0::1]:9455")
+        #expect(try #require(MacFinder.parse("[fd7a:115c:a1e0::1]:80")).address.absoluteString == "http://[fd7a:115c:a1e0::1]:80")
+    }
+
+    private func health(tailscaleIP: String?) -> MacFinder.Health {
+        .init(app: "MacDeck", hostname: "Studio", port: 9455, tailscaleIP: tailscaleIP, tailscaleDNS: nil, tailscaleUrl: nil, lanIP: nil)
+    }
+
+    @Test func keepsTailscaleAddressesWhileTheMacIsStillStarting() throws {
+        let tailscale = try #require(URL(string: "http://100.1.2.3:9455")), local = try #require(URL(string: "http://192.168.1.5:9455"))
+        let kept = MacFinder.addresses(from: health(tailscaleIP: ""), known: [tailscale, local], winner: local)
+        #expect(kept == [tailscale, local])
+        let moved = MacFinder.addresses(from: health(tailscaleIP: "100.9.9.9"), known: [tailscale, local], winner: local)
+        #expect(moved.map(\.absoluteString) == ["http://100.9.9.9:9455", "http://192.168.1.5:9455"])
+    }
+
     @Test func refusesOtherCodes() {
         #expect(MacFinder.parse("") == nil)
         #expect(MacFinder.parse("mailto://someone") == nil)
@@ -79,5 +96,51 @@ struct PairingTests {
         #expect(try #require(KeyMap.key(for: "?")) == ("Slash", true))
         #expect(try #require(KeyMap.key(for: "c")) == ("KeyC", false))
         #expect(KeyMap.key(for: "é") == nil)
+    }
+}
+
+struct ConnectionTests {
+    @Test @MainActor func retriesQuicklyAndKeepsTrying() {
+        #expect(MacSession.retryDelay(failures: 1) == 0.25)
+        #expect(MacSession.retryDelay(failures: 2) == 0.5)
+        #expect(MacSession.retryDelay(failures: 500) == 2)
+    }
+
+    @Test @MainActor func waitsQuietlyForTheFirstKeyframe() throws {
+        let feed = VideoFeed()
+        var requests = 0
+        func packet(isKeyframe: Bool) throws -> MediaPacket {
+            let flags: UInt8 = isKeyframe ? 3 : 2
+            let bytes: [UInt8] = [2, flags, 0, 0, 0, 16, 0, 16, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0x41, 9]
+            return try #require(MediaPacket(Data(bytes)))
+        }
+        // The Mac already owes one, and asking again per frame would fill a slow link with keyframes.
+        MacSocket.queue.sync { feed.begin { requests += 1 } }
+        let late = try packet(isKeyframe: false), broken = try packet(isKeyframe: true)
+        MacSocket.queue.sync {
+            feed.receive(late)
+            feed.receive(late)
+            feed.receive(broken)
+        }
+        #expect(requests == 0)
+    }
+
+    @Test func survivesNumbersJSONCannotCarry() throws {
+        let url = try #require(URL(string: "ws://127.0.0.1:1/ws"))
+        MacSocket(url: url, token: "x").send(["t": "mouse.move", "dx": Double.nan])
+    }
+}
+
+struct TypingTests {
+    @Test func pressesReturnAndTab() {
+        #expect(KeyMap.strokes(for: "a👩‍👧é") == [.text("a👩‍👧é")])
+        #expect(KeyMap.strokes(for: "\n") == [.key("Enter")])
+        #expect(KeyMap.strokes(for: "one\r\n\ttwo") == [.text("one"), .key("Enter"), .key("Tab"), .text("two")])
+    }
+
+    @Test func capsLockShiftsLettersOnly() {
+        #expect(KeyMap.modifiers(for: "KeyA", flags: .alphaShift) == [.shift])
+        #expect(KeyMap.modifiers(for: "Digit1", flags: .alphaShift).isEmpty)
+        #expect(KeyMap.modifiers(for: "KeyC", flags: [.alphaShift, .command]) == [.cmd])
     }
 }
