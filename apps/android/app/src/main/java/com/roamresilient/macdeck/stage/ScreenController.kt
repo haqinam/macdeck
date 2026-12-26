@@ -8,10 +8,20 @@ import com.roamresilient.macdeck.link.Vec
 
 /** Lets touch surfaces elsewhere on screen zoom and hit-test the picture. */
 class ScreenController : TouchPadTarget {
+    internal var view: MacScreenView? = null
     var isZoomed by mutableStateOf(false)
         private set
 
-    override fun displayPoint(x: Float, y: Float, source: View): Vec? = TODO()
-    override fun zoomBy(factor: Float): Unit = TODO()
-    fun resetZoom(): Unit = TODO()
+    override fun displayPoint(x: Float, y: Float, source: View): Vec? = view?.displayPoint(x, y, source)
+
+    override fun zoomBy(factor: Float) {
+        val view = view ?: return
+        view.zoom = (view.zoom * factor).coerceIn(1f, 6f)
+        isZoomed = view.zoom > 1.02f
+    }
+
+    fun resetZoom() {
+        view?.resetZoom()
+        isZoomed = false
+    }
 }
