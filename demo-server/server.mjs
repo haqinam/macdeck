@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * MacDeck Interactive macOS Simulator Server (Zero External Dependencies)
- * Implements the exact MacDeck Wire Protocol v1 used by mac-agent (Swift).
+ * Speaks the MacDeck protocol. docs/PROTOCOL.md lists where it differs from mac-agent.
+ * Terminal commands run for real, so use it only on a network you trust.
  */
 import http from 'node:http';
 import crypto from 'node:crypto';
@@ -96,7 +97,7 @@ function buildStateSnapshot() {
   const memUsed = Number(((os.totalmem() - os.freemem()) / 1073741824).toFixed(1));
   return {
     app: "MacDeck",
-    version: "1.0.0",
+    version: "2.0.0",
     mode: "simulator",
     hostname: sim.hostname,
     osVersion: "macOS 15.4 (Simulator)",
@@ -177,6 +178,8 @@ function renderFrameAsync() {
       recentEvents: sim.recentEvents,
       cursorX: sim.cursorX,
       cursorY: sim.cursorY,
+      // Native apps draw the pointer themselves.
+      showsCursor: !wsClients.size || [...wsClients].some((c) => !c.drawsCursor),
       hud: Date.now() < sim.hudUntil ? sim.hud : null
     };
     renderer.stdin.write(JSON.stringify(payload) + '\n');
@@ -317,6 +320,53 @@ class SimpleWSClient {
   }
 }
 
+// A pretend task, so "Ask Your Mac" can be tried without NOCA. It does nothing to this computer.
+const TASK_STEPS = ['Look at the desktop', 'Make a folder called Screenshots', 'Move the screenshots into it', 'Check that nothing was missed'];
+const demoPlace = { id: 'demo', name: 'This Mac', isThisMac: true };
+
+function isTaskOver() { return ['done', 'failed', 'stopped'].includes(sim.task?.state); }
+
+function assistantStatus() {
+  if (!sim.task) return { places: [demoPlace] };
+  const { at, wasAllowed, ask, ...task } = sim.task;
+  const steps = TASK_STEPS.map((title, i) => ({
+    id: String(i + 1), title, state: i < at ? 'done' : i === at && !isTaskOver() ? 'working' : 'waiting'
+  }));
+  return { places: [demoPlace], task: { ...task, steps: task.state === 'starting' ? [] : steps, ...(ask ? { ask } : {}) } };
+}
+
+function sendAssistant() {
+  for (const c of wsClients) if (c.drawsCursor) c.sendJSON({ t: 'assistant', data: assistantStatus() });
+}
+
+function changeTask(fields) {
+  Object.assign(sim.task, fields);
+  sendAssistant();
+}
+
+function beginTask(request) {
+  sim.task = {
+    id: `demo-${Date.now()}`, request, place: demoPlace, state: 'starting', doing: 'Making a plan',
+    ask: null, answer: '', unmet: [], problem: '', isLost: false, at: 0, wasAllowed: false
+  };
+  sendAssistant();
+}
+
+setInterval(() => {
+  const task = sim.task;
+  if (task?.state === 'starting') changeTask({ state: 'working', doing: 'Looking at the screen' });
+  else if (task?.state !== 'working') return;
+  else if (task.at === 2 && !task.wasAllowed) {
+    changeTask({ state: 'asking', ask: { id: `ask-${task.id}`, question: 'Approve this action?', actions: [
+      { title: 'Run a command', detail: 'mv ~/Desktop/Screenshot*.png ~/Desktop/Screenshots/' }
+    ] } });
+  } else if (task.at === TASK_STEPS.length - 1) {
+    changeTask({ state: 'done', at: TASK_STEPS.length, answer: 'Your screenshots are in a new folder on the desktop.' });
+  } else {
+    changeTask({ at: task.at + 1, doing: task.at === 0 ? 'Click' : 'Thinking' });
+  }
+}, 1500);
+
 function broadcastState() {
   const snap = buildStateSnapshot();
   for (const c of wsClients) {
@@ -324,15 +374,55 @@ function broadcastState() {
   }
 }
 
+// A 1x arrow pointer, as the Mac app sends it.
+const CURSOR_IMAGE = {
+  t: 'cursor.image', w: 17, h: 23, hx: 4, hy: 4,
+  png: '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'
+};
+
+function reportPointer(client, number) {
+  if (client.drawsCursor) client.sendJSON({ t: 'cursor', x: sim.cursorX / 1280, y: sim.cursorY / 800, n: number });
+}
+
 function handleWSMessage(client, text) {
   let msg;
   try { msg = JSON.parse(text); } catch { return; }
+  // As on a real Mac, touching the desktop takes it back from the assistant.
+  if (/^(mouse|key)\.|^(gesture|shortcut)$/.test(msg.t) && sim.task?.state === 'working') changeTask({ state: 'paused' });
+  dispatch(client, msg);
+  if (msg.t?.startsWith('mouse.') && msg.n) reportPointer(client, msg.n);
+}
+
+function dispatch(client, msg) {
 
   switch (msg.t) {
     case 'ping':
       client.sendJSON({ t: 'pong', ts: msg.ts, hostTs: Date.now() });
       return;
     case 'stream.ack':
+      return;
+    case 'assistant.start':
+      if (typeof msg.text === 'string' && msg.text.trim() && (!sim.task || isTaskOver())) beginTask(msg.text.trim());
+      return;
+    case 'assistant.pause':
+      if (sim.task?.state === 'working') changeTask({ state: 'paused' });
+      return;
+    case 'assistant.resume':
+      if (sim.task?.state === 'paused') changeTask({ state: 'working' });
+      return;
+    case 'assistant.guide':
+      logEvent('Note added to the task');
+      return;
+    case 'assistant.stop':
+      if (sim.task && !isTaskOver()) changeTask({ state: 'stopped', ask: null });
+      return;
+    case 'assistant.clear':
+      if (isTaskOver()) { sim.task = null; sendAssistant(); }
+      return;
+    case 'assistant.decide':
+      if (!msg.id || sim.task?.ask?.id !== msg.id) return;
+      if (msg.allow === true) changeTask({ state: 'working', ask: null, wasAllowed: true });
+      else changeTask({ state: 'failed', ask: null, answer: 'Nothing was moved.', unmet: ['You didn\u2019t allow the files to be moved.'] });
       return;
     case 'stream.config':
       if (typeof msg.displayIndex === 'number') {
@@ -605,12 +695,14 @@ const server = http.createServer(async (req, res) => {
     return sendJSON(res, 200, {
       ok: true,
       app: 'MacDeck',
-      version: '1.0.0',
+      version: '2.0.0',
       mode: 'simulator',
       hostname: sim.hostname,
       tailscaleUrl: 'https://macbook-pro.tailnet.ts.net',
       lanUrl: `http://127.0.0.1:${PORT}`,
-      requiresPairing: true
+      requiresPairing: true,
+      protocol: 2,
+      port: PORT
     });
   }
 
@@ -642,6 +734,10 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'GET' && pathname === '/api/state') {
       return sendJSON(res, 200, buildStateSnapshot());
+    }
+
+    if (req.method === 'GET' && pathname === '/api/icon') {
+      return sendJSON(res, 404, { error: 'No icon' });
     }
 
     if (req.method === 'GET' && pathname === '/api/files') {
@@ -726,7 +822,7 @@ server.on('upgrade', (req, socket) => {
     socket.destroy();
     return;
   }
-  const token = urlObj.searchParams.get('token') || '';
+  const token = extractToken(req, urlObj);
   const session = sessions.get(token);
   if (!session) {
     socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
@@ -746,12 +842,22 @@ server.on('upgrade', (req, socket) => {
   ].join('\r\n'));
 
   const client = new SimpleWSClient(socket, token, urlObj.searchParams.get('device') || session.deviceName);
+  // Native clients draw the pointer themselves and take the Mac's colors for their controls.
+  client.drawsCursor = urlObj.searchParams.get('cursor') === 'client';
   wsClients.add(client);
+  if (client.drawsCursor) {
+    client.sendJSON(CURSOR_IMAGE);
+    client.sendJSON({ t: 'glow', c: [0x3a2f8f, 0x5b46b8, 0x8a4fb0, 0xb0568f, 0x2f6fd0, 0x7a5cd6, 0xd0609a, 0xe08a5c] });
+    client.sendJSON({ t: 'route', direct: true, relay: '' });
+    client.sendJSON({ t: 'assistant', data: assistantStatus() });
+    reportPointer(client, 0);
+  }
   client.sendJSON({ t: 'state', data: buildStateSnapshot() });
   startStreamingLoop();
 });
 
-server.listen(PORT, '0.0.0.0', () => {
+// The terminal here runs real commands and the PIN is public, so only this computer can connect unless HOST says otherwise.
+server.listen(PORT, process.env.HOST ?? '127.0.0.1', () => {
   console.log(`==================================================`);
   console.log(`  MacDeck Interactive Simulator running on :${PORT}`);
   console.log(`  Pairing PIN : ${PAIRING_PIN}`);

@@ -1,0 +1,45 @@
+{
+  "identifier": "7E1C52A0",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "6A1F0001",
+      "localizations": [
+        {
+          "description": "Everything in MacDeck, for good.",
+          "displayName": "Unlock MacDeck",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.roamresilient.macdeck.unlock",
+      "referenceName": "Unlock MacDeck",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "0.00",
+      "familyShareable": false,
+      "internalID": "6A1F0002",
+      "localizations": [
+        {
+          "description": "Everything in MacDeck for 7 days.",
+          "displayName": "7-day Trial",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.roamresilient.macdeck.trial",
+      "referenceName": "7-day Trial",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_locale": "en_US",
+    "_storefront": "USA"
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

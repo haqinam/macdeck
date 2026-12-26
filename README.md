@@ -1,49 +1,62 @@
-# MacDeck — Complete Remote Control for macOS
+# MacDeck
 
-Control your Mac from anywhere as if you were sitting right in front of it—purpose-built for **iPhone / iPhone Duo** and **Samsung Galaxy Z Fold 7** over **Tailscale** and local Wi-Fi.
+Control your Mac from an iPhone, iPhone Duo or iPad. You see the Mac's screen, move its pointer, type, switch apps and change its volume, brightness and windows. Connections go over [Tailscale](https://tailscale.com), so it works away from home without opening ports on your router.
 
-## What's Included
+| Folder | What it is |
+| --- | --- |
+| `mac-agent/` | The Mac app. It sits in the menu bar, streams the screen and carries out input. macOS 13 or later. |
+| `apps/ios/` | The iPhone and iPad app. iOS or iPadOS 26 or later. |
+| `web-client/` | A web app the Mac serves, for any other device. It also has files and a terminal, which the iOS app doesn't. |
+| `demo-server/` | A pretend Mac, for working on the clients without a real one. |
 
-- **`mac-agent/` — Native Swift macOS Menu Bar Host (macOS 13+, zero external dependencies)**
-  - **ScreenCaptureKit** display + system audio streaming (multi-monitor aware)
-  - **Hardware VideoToolbox H.264** (WebCodecs) + **GPU Adaptive JPEG** with frame-ACK backpressure so latency never builds up
-  - **CoreGraphics (`CGEvent`)** full cursor, multi-touch trackpad, virtual keycodes, Unicode/dictation typing, macOS shortcuts, and media keys
-  - **System Controls**: Volume, Mute, Display Brightness, Media Play/Pause/Next/Prev, Dark Mode, Keep Awake (`caffeinate`), Lock/Sleep/Restart/Shut Down
-  - **Window Manager (`AXUIElement`)**: Left/Right/Top/Bottom Half, Fill, Center, Fullscreen, Minimize, Close
-  - **App Switcher & Launcher**, **Two-Way Clipboard Sync**, **File Browser / Upload / Download / Reveal in Finder**, and **Remote zsh Terminal**
-  - **Tailscale Auto-Discovery**: Detects your Tailscale IP & MagicDNS URL, includes 1-click `tailscale serve` HTTPS setup, 6-digit PIN + 256-bit bearer token auth, scannable QR code, and an instant Pause kill-switch in the menu bar
-- **`web-client/` — Foldable-First Installable PWA**
-  - **Flex / Laptop Mode**: Top half = unobstructed live Mac display, crease = persistent `⌘ ⌥ ⌃ ⇧ fn Esc` + shortcuts Touch Bar, bottom half = Giant Magic Trackpad, full Apple Mac Keyboard, System Deck, Apps, Files, and Terminal (supports CSS `vertical-viewport-segments: 2` and `navigator.devicePosture`!)
-  - **Fold Studio Mode**: Side-by-side unfolded Galaxy Z Fold 7 workspace
-  - **Full Screen Mode**: Edge-to-edge live Mac display with pinch-to-zoom, direct tap-to-click, long-press right-click, and slide-up control drawer
-  - **Magic Trackpad Mode**: Full-screen precision trackpad + Touch Bar for controlling your Mac across the room
-- **`demo-server/` — Zero-Dependency Interactive Simulator & Protocol Test Suite**
-  - Implements the exact same Wire Protocol v1 so you can preview, test, and customize the PWA without macOS attached
+## Install the Mac app
 
-## Quick Start on Your Mac (with Tailscale)
-
-1. Copy the `macdeck/` folder to your Mac.
-2. Run the one-command native build & installer:
-   ```bash
-   chmod +x scripts/install-mac.sh scripts/setup-tailscale.sh
-   ./scripts/install-mac.sh
-   ```
-   This compiles `MacDeckAgent` natively with Swift, builds `~/Applications/MacDeck.app`, enables private Tailscale HTTPS (`tailscale serve --bg --https=443 http://127.0.0.1:9455`), and launches MacDeck in your menu bar.
-3. Click the **MacDeck** icon in your Mac's menu bar:
-   - Grant **Screen Recording** and **Accessibility** permissions (one-click buttons open the exact System Settings panes).
-   - Scan the **QR code** from your **iPhone** or **Galaxy Z Fold 7** (make sure Tailscale is turned on on your phone!).
-4. Install as a full-screen app (PWA):
-   - **iPhone (Safari)**: Tap **Share → Add to Home Screen**.
-   - **Galaxy Z Fold 7 (Chrome / Samsung Internet)**: Tap **Menu → Install app / Add to Home screen**.
-
-> **Tailscale MagicDNS Tip**: Enable **MagicDNS** and **HTTPS Certificates** in your [Tailscale Admin Console → DNS](https://login.tailscale.com/admin/dns) so `tailscale serve` gives your Mac a private valid `https://<mac-name>.<tailnet>.ts.net` certificate (private to your Tailnet only—never exposed to the public internet).
-
-## Run the Interactive Simulator & Tests (Any OS)
+You need Apple's command line tools (`xcode-select --install`) and Tailscale, signed in on both the Mac and your device.
 
 ```bash
-# Run end-to-end wire protocol & control tests
-node demo-server/test.mjs
-
-# Start the live interactive Mac simulator on http://127.0.0.1:9455
-node demo-server/server.mjs
+git clone https://github.com/haqinam/macdeck.git ~/macdeck
+~/macdeck/scripts/install-mac.sh
 ```
+
+The script builds the app, puts it in `~/Applications/MacDeck.app`, asks Tailscale to serve it over HTTPS inside your tailnet, and opens it. HTTPS also needs MagicDNS and HTTPS certificates turned on in Tailscale's [DNS settings](https://login.tailscale.com/admin/dns). The iOS app can work without HTTPS.
+
+When MacDeck opens, allow **Screen Recording** and **Accessibility**. macOS may ask you to quit and reopen it.
+
+The app opens at login and keeps a plugged-in Mac from sleeping. Both can be turned off under **Settings** in its menu. **Update MacDeck** there pulls `main` into `~/macdeck`, rebuilds and reopens.
+
+## Pair a device
+
+1. Turn on Tailscale on the device.
+2. On the Mac, click MacDeck in the menu bar. It shows a QR code and a six-digit code.
+3. In the iPhone or iPad app, tap **Scan Code**. If the Mac doesn't answer, tap **Enter Address Instead** and type its `100.x.x.x` address, which Tailscale's menu shows, and the six digits.
+
+For the web app, open the link from **Copy Link** in a browser, then add it to your Home Screen.
+
+Each code works once. To remove a device, click **Remove** next to it on the Mac.
+
+## The iPhone and iPad app
+
+Open `apps/ios/MacDeck.xcodeproj` in Xcode 27.1 or later, choose your device and run. To send it to TestFlight, see [docs/TESTFLIGHT.md](docs/TESTFLIGHT.md).
+
+## Development
+
+```bash
+swift test --package-path mac-agent     # Mac app tests, on a Mac
+node demo-server/test.mjs               # protocol tests, on any system
+node demo-server/server.mjs             # pretend Mac at http://127.0.0.1:9455
+```
+
+Run the iOS tests with the `MacDeck` scheme in Xcode. The demo server needs Node 22 or later and Python 3 with Pillow. Its code is `246810` unless you set `MACDECK_PIN`.
+
+The demo server runs terminal commands for real and listens on every network interface. Use it only on a network you trust.
+
+[docs/ASK_YOUR_MAC.md](docs/ASK_YOUR_MAC.md) sets up tasks you describe in words. [docs/PROTOCOL.md](docs/PROTOCOL.md) describes how clients and the Mac talk. `apps/icon/make.py` draws the icons.
+
+## Security
+
+- **A paired device has full control of your Mac account.** Its token allows input, clipboard, file access and shell commands. Tokens don't expire. If you lose a device, click **Remove** on the Mac.
+- **Tailscale does the encrypting.** By default the Mac app accepts connections only from Tailscale and from the Mac itself, if Tailscale is running. If it isn't, connections from your local network are accepted, unencrypted. **Allow Wi-Fi without Tailscale** in Settings sets this either way.
+- **Your Tailscale access rules apply.** Any device they let reach the Mac can try to pair. Eight wrong codes from one address block that address for five minutes, and twenty wrong codes in total replace the code. Devices using the HTTPS address count as one address.
+- **Anyone who can connect can read** `/api/health`, which gives the Mac's name and addresses without pairing.
+- **Pause stops control, not viewing.** While paused, the Mac refuses input, system actions and commands. Paired devices still get the screen, clipboard and files. To cut a device off, remove it or quit MacDeck.
+- **Where tokens are kept:** the iOS app uses the Keychain, limited to that device. The Mac uses `~/Library/Application Support/MacDeck/sessions.json`, readable only by your account. The web app uses the browser's local storage.

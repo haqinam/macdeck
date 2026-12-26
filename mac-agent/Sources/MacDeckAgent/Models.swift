@@ -4,6 +4,7 @@ enum FramePacketType: UInt8 {
     case jpeg = 0x01
     case h264 = 0x02
     case pcmAudio = 0x03
+    case hevc = 0x04
 }
 
 struct FrameHeader {
@@ -83,9 +84,15 @@ struct NetworkInfo: Codable {
     let tailscaleUrl: String?
     let tailscaleServeActive: Bool
     let preferredUrl: String
+
+    /// The address to type by hand. Clients fill in "http://" and the usual port themselves.
+    var typedAddress: String {
+        let host = tailscaleIP ?? tailscaleDNS ?? lanIP ?? hostname
+        return port == 9455 ? host : "\(host):\(port)"
+    }
 }
 
-struct PermissionsInfo: Codable {
+struct PermissionsInfo: Codable, Equatable {
     let screenRecording: Bool
     let accessibility: Bool
 }
@@ -97,6 +104,8 @@ struct StreamConfig: Codable {
     var scale: Double = 1.35
     var codec: String = "auto"
     var audio: Bool = false
+    /// False when every client draws the pointer itself.
+    var showsCursor: Bool = true
 }
 
 struct SystemStateSnapshot: Codable {

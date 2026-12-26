@@ -1,0 +1,281 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+		2C678A30D377331F39224901 /* MacDeck.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacDeck.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F24ECB83695F24FFC4C80E33 /* MacDeckTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MacDeckTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		CAF9B6B99962BF5C22648242 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		9E5412BB89CF959DF3945888 /* MacDeck */ = {isa = PBXFileSystemSynchronizedRootGroup; path = MacDeck; sourceTree = "<group>"; };
+		911286D7337A9D9D20E6409A /* MacDeckTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = MacDeckTests; sourceTree = "<group>"; };
+		FAD58DE7366495DB4650CFEF = {
+			isa = PBXGroup;
+			children = (
+				9E5412BB89CF959DF3945888 /* MacDeck */,
+				911286D7337A9D9D20E6409A /* MacDeckTests */,
+				CAF9B6B99962BF5C22648242 /* Info.plist */,
+				86024CAD1E83101D97359D73 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		86024CAD1E83101D97359D73 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				2C678A30D377331F39224901 /* MacDeck.app */,
+				F24ECB83695F24FFC4C80E33 /* MacDeckTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		E2A8966A018C7583B62CFE8C /* MacDeck */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EAA0921BA82C0AE135D6CA3B;
+			buildPhases = (
+				536B898BBF8843C771EE99DD /* Sources */,
+				40BED8B5F31B10D4F0604B3B /* Frameworks */,
+				6A1AD4C163A30AAAD30312DA /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				9E5412BB89CF959DF3945888 /* MacDeck */,
+			);
+			name = MacDeck;
+			productName = MacDeck;
+			productReference = 2C678A30D377331F39224901;
+			productType = "com.apple.product-type.application";
+		};
+		BA5C67F1F4C1015A3334AA93 /* MacDeckTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 95B42D60932C9FAF500F803B;
+			buildPhases = (
+				42E17A46DC2FB162740A6E76 /* Sources */,
+				AD123C9147D5E6AF0332D118 /* Frameworks */,
+				957E8447290E8C70CCB7B693 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2254342BECCEAFBD04538E0A,
+			);
+			fileSystemSynchronizedGroups = (
+				911286D7337A9D9D20E6409A /* MacDeckTests */,
+			);
+			name = MacDeckTests;
+			productName = MacDeckTests;
+			productReference = F24ECB83695F24FFC4C80E33;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		536B898BBF8843C771EE99DD /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		40BED8B5F31B10D4F0604B3B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6A1AD4C163A30AAAD30312DA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		42E17A46DC2FB162740A6E76 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AD123C9147D5E6AF0332D118 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		957E8447290E8C70CCB7B693 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					BA5C67F1F4C1015A3334AA93 = {
+						TestTargetID = E2A8966A018C7583B62CFE8C;
+					};
+				};
+			};
+			buildConfigurationList = 6E62AB34086239FFEB2D0044;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = FAD58DE7366495DB4650CFEF;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 86024CAD1E83101D97359D73;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E2A8966A018C7583B62CFE8C /* MacDeck */,
+				BA5C67F1F4C1015A3334AA93 /* MacDeckTests */,
+			);
+		};
+		2254342BECCEAFBD04538E0A = {
+			isa = PBXTargetDependency;
+			target = E2A8966A018C7583B62CFE8C /* MacDeck */;
+			targetProxy = 431387EB7262E1CFC79B125E;
+		};
+		431387EB7262E1CFC79B125E = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E2A8966A018C7583B62CFE8C;
+			remoteInfo = MacDeck;
+		};
+		59233E4D684FB5A1A72525B8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		8D5ED1041709BB7FC1DE2B10 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		B0028E1941E4D73DF9CB8C21 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 446XQ84FJC;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.roamresilient.macdeck;
+				PRODUCT_NAME = MacDeck;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		33121AEC35CDB02455F77E65 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 446XQ84FJC;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.roamresilient.macdeck;
+				PRODUCT_NAME = MacDeck;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+		F91539DA9A9F209988977224 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 446XQ84FJC;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.roamresilient.macdeck.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MacDeck.app/MacDeck";
+			};
+			name = Debug;
+		};
+		77F75992138AFD7D6C83748E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 446XQ84FJC;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.roamresilient.macdeck.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MacDeck.app/MacDeck";
+			};
+			name = Release;
+		};
+		6E62AB34086239FFEB2D0044 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				59233E4D684FB5A1A72525B8 /* Debug */,
+				8D5ED1041709BB7FC1DE2B10 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		EAA0921BA82C0AE135D6CA3B = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0028E1941E4D73DF9CB8C21 /* Debug */,
+				33121AEC35CDB02455F77E65 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		95B42D60932C9FAF500F803B = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F91539DA9A9F209988977224 /* Debug */,
+				77F75992138AFD7D6C83748E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+}
