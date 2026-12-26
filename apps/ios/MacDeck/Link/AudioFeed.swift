@@ -7,34 +7,55 @@ final class AudioFeed: @unchecked Sendable {
     private let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2)!
     private let queue = DispatchQueue(label: "macdeck.audio")
     private var queuedBuffers = 0
-    private var isRunning = false
+    private var isWanted = false
+    private var isCatchingUp = false
+    private var lastStart: TimeInterval = 0
 
     func setEnabled(_ enabled: Bool) {
         queue.async {
-            guard enabled != self.isRunning else { return }
+            guard enabled != self.isWanted else { return }
+            self.isWanted = enabled
             if enabled {
-                try? AVAudioSession.sharedInstance().setCategory(.playback, options: .mixWithOthers)
-                try? AVAudioSession.sharedInstance().setActive(true)
-                if self.player.engine == nil {
-                    self.engine.attach(self.player)
-                    self.engine.connect(self.player, to: self.engine.mainMixerNode, format: self.format)
-                }
-                guard (try? self.engine.start()) != nil else { return }
-                self.player.play()
+                self.start()
             } else {
                 self.player.stop()
                 self.engine.stop()
                 self.queuedBuffers = 0
                 try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
             }
-            self.isRunning = enabled
         }
+    }
+
+    private func start() {
+        lastStart = ProcessInfo.processInfo.systemUptime
+        try? AVAudioSession.sharedInstance().setCategory(.playback, options: .mixWithOthers)
+        try? AVAudioSession.sharedInstance().setActive(true)
+        if player.engine == nil {
+            engine.attach(player)
+            engine.connect(player, to: engine.mainMixerNode, format: format)
+        }
+        player.stop()
+        queuedBuffers = 0
+        isCatchingUp = false
+        guard (try? engine.start()) != nil else { return }
+        player.play()
     }
 
     func receive(_ payload: Data) {
         queue.async {
-            // About a quarter second waiting means the link hiccuped. Skip ahead instead of lagging the picture.
-            guard self.isRunning, self.engine.isRunning, self.queuedBuffers < 12 else { return }
+            guard self.isWanted else { return }
+            // A phone call or unplugged headphones stop the engine. Sound still arriving is the cue to try again.
+            if !self.engine.isRunning || !self.player.isPlaying {
+                guard ProcessInfo.processInfo.systemUptime - self.lastStart > 1 else { return }
+                self.start()
+                guard self.engine.isRunning, self.player.isPlaying else { return }
+            }
+            // About a quarter second waiting means the link hiccuped. Let it drain, or the sound stays behind the picture.
+            if self.queuedBuffers >= 12 { self.isCatchingUp = true }
+            if self.isCatchingUp {
+                guard self.queuedBuffers <= 3 else { return }
+                self.isCatchingUp = false
+            }
             let frames = payload.count / 4
             guard frames > 0,
                   let buffer = AVAudioPCMBuffer(pcmFormat: self.format, frameCapacity: AVAudioFrameCount(frames)),
