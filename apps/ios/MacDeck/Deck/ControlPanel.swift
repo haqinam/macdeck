@@ -4,9 +4,14 @@ import UniformTypeIdentifiers
 /// The Mac's Dock, windows, sound and light, in one place.
 struct ControlPanel: View {
     @Environment(MacSession.self) private var session
-    @Binding var showsSettings: Bool
-    let screen: ScreenController
+    @Environment(StageControls.self) private var controls
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showsAllApps = false
+
+    /// Four across, so playback and window tiles each stay on a row of their own. Large text gets a named list instead.
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 10), count: typeSize.isAccessibilitySize ? 1 : 4)
+    }
 
     var body: some View {
         ScrollView {
@@ -17,7 +22,7 @@ struct ControlPanel: View {
                                 value: session.state?.volume ?? 50) { session.setVolume($0) }
                     LevelSlider(symbol: "sun.max.fill", label: "Brightness", value: session.state?.brightness ?? 50) { session.setBrightness($0) }
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 58, maximum: 96), spacing: 10)], spacing: 10) {
+                LazyVGrid(columns: columns, spacing: 10) {
                     media
                     windows
                     actions
@@ -104,8 +109,8 @@ struct ControlPanel: View {
                 TileLabel(title: "Displays", symbol: "display.2", isOn: false)
             }
         }
-        if screen.isZoomed {
-            Tile("Zoom Out", "minus.magnifyingglass") { screen.resetZoom() }
+        if controls.screen.isZoomed {
+            Tile("Zoom Out", "minus.magnifyingglass") { controls.screen.resetZoom() }
         }
     }
 
@@ -124,12 +129,13 @@ struct ControlPanel: View {
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
-            Button("Settings", systemImage: "gearshape") { showsSettings = true }
+            Button("Settings", systemImage: "gearshape") { controls.showsSettings = true }
                 .labelStyle(.iconOnly)
                 .font(.system(size: 17))
                 .frame(width: 44, height: 44)
                 .contentShape(.rect)
                 .buttonStyle(PressStyle())
+                .accessibilityShowsLargeContentViewer { Label("Settings", systemImage: "gearshape") }
         }
     }
 }
@@ -143,19 +149,28 @@ struct PressStyle: ButtonStyle {
 }
 
 private struct TileLabel: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let title: String
     let symbol: String
     let isOn: Bool
 
     var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: 19, weight: .medium))
-            .foregroundStyle(isOn ? .black : .white)
-            .contentTransition(.symbolEffect(.replace))
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.white.opacity(0.1)), in: .rect(cornerRadius: 17))
-            .contentShape(.rect)
-            .accessibilityLabel(title)
+        HStack(spacing: 14) {
+            Image(systemName: symbol)
+                .font(.system(size: 19, weight: .medium))
+                .contentTransition(.symbolEffect(.replace))
+            if typeSize.isAccessibilitySize {
+                Text(title)
+                Spacer(minLength: 0)
+            }
+        }
+        .foregroundStyle(isOn ? .black : .white)
+        .padding(.horizontal, typeSize.isAccessibilitySize ? 16 : 0)
+        .frame(maxWidth: .infinity, minHeight: 52)
+        .background(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.white.opacity(0.1)), in: .rect(cornerRadius: 17))
+        .contentShape(.rect)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
     }
 }
 
@@ -164,6 +179,7 @@ private struct Tile: View {
     let symbol: String
     let isOn: Bool
     let action: () -> Void
+    @Environment(Preferences.self) private var preferences
     @State private var presses = 0
 
     init(_ title: String, _ symbol: String, isOn: Bool = false, action: @escaping () -> Void) {
@@ -181,7 +197,7 @@ private struct Tile: View {
             TileLabel(title: title, symbol: symbol, isOn: isOn)
         }
         .buttonStyle(PressStyle())
-        .sensoryFeedback(.impact(weight: .light), trigger: presses)
+        .sensoryFeedback(.impact(weight: .light), trigger: presses) { _, _ in preferences.haptics }
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .hoverEffect(.highlight)
     }

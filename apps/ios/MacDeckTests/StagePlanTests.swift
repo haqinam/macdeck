@@ -7,19 +7,48 @@ struct StagePlanTests {
         StagePlan(size: CGSize(width: width, height: height), insets: (top, 0, bottom, 0), fold: fold, pictureAspect: 1.54, keyboard: keyboard)
     }
 
+    // The hinge crosses the long side, so a laptop is the inner display in portrait and a book is landscape.
+    private let tableFold = CGRect(x: 0, y: 455.5, width: 669, height: 40)
+    private let bookFold = CGRect(x: 455.5, y: 0, width: 40, height: 669)
+
     @Test func halfFoldedOnATableIsALaptop() {
-        let plan = plan(951, 669, fold: CGRect(x: 0, y: 315, width: 951, height: 40))
+        let plan = plan(669, 951, fold: tableFold)
         #expect(plan.style == .laptop)
-        #expect(plan.screen.maxY == 315)
-        #expect(plan.deck.minY == 355)
-        #expect(plan.deck.maxY == 669)
+        #expect(plan.screen.maxY == tableFold.minY)
+        #expect(plan.deck.minY == tableFold.maxY)
+        #expect(plan.deck.maxY == 951)
+        #expect(plan.light.midY == tableFold.midY)
+    }
+
+    @Test func aLaptopHasRoomForAKeyboardAndATrackpad() {
+        #expect(StagePlan.fitsMacKeyboard(size: CGSize(width: 669, height: 951), fold: tableFold))
+        let space = plan(669, 951, fold: tableFold, bottom: 34, keyboard: .mac).deck.height - StagePlan.crease - 34
+        #expect(space - StagePlan.keyboardHeight(in: space) - StagePlan.gap >= StagePlan.shortestPad)
+    }
+
+    @Test func aBookKeepsItsPagesAboveTheKeyboard() {
+        let plan = plan(951, 669, fold: bookFold, bottom: 300, keyboard: .system)
+        #expect(plan.style == .book)
+        #expect(plan.screen.maxX == bookFold.minX)
+        #expect(plan.deck.maxY == 369)
+    }
+
+    @Test func shortWindowsUseTheSystemKeyboard() {
+        for (width, height) in [(678.0, 466.0), (874, 402), (900, 500), (402, 874)] as [(CGFloat, CGFloat)] {
+            #expect(!StagePlan.fitsMacKeyboard(size: CGSize(width: width, height: height), fold: nil))
+        }
+        for (width, height) in [(951.0, 669.0), (669, 951), (1133, 744), (1366, 1024)] as [(CGFloat, CGFloat)] {
+            #expect(StagePlan.fitsMacKeyboard(size: CGSize(width: width, height: height), fold: nil))
+        }
+        #expect(!StagePlan.fitsMacKeyboard(size: CGSize(width: 951, height: 669), fold: bookFold))
     }
 
     @Test func halfFoldedInTheHandIsABook() {
-        let plan = plan(951, 669, fold: CGRect(x: 455, y: 0, width: 40, height: 669))
+        let plan = plan(951, 669, fold: bookFold)
         #expect(plan.style == .book)
-        #expect(plan.screen.maxX == 455)
-        #expect(plan.deck.minX == 495)
+        #expect(plan.screen.maxX == bookFold.minX)
+        #expect(plan.deck.minX == bookFold.maxX)
+        #expect(plan.light.midX == bookFold.midX)
     }
 
     @Test func openAndFlatIsAllScreen() {
@@ -45,7 +74,18 @@ struct StagePlanTests {
 
     @Test func keyboardNeverCoversTheCrease() {
         let plan = plan(402, 874, top: 59, bottom: 336, keyboard: .system)
-        #expect(plan.deck.maxY == 874 - 336)
+        #expect(plan.deck.maxY == CGFloat(874 - 336))
         #expect(plan.screen.maxY <= plan.deck.minY)
+    }
+
+    @Test func aTallPhoneKeepsATrackpadAboveTheKeyboard() {
+        let plan = plan(402, 874, top: 59, bottom: 336, keyboard: .system)
+        #expect(plan.deck.height >= StagePlan.crease + StagePlan.gap + StagePlan.shortestPad)
+    }
+
+    @Test func aShortPhoneGivesThePictureWhatTheKeyboardLeaves() {
+        let plan = plan(874, 402, bottom: 209, keyboard: .system)
+        #expect(plan.deck.height == StagePlan.crease)
+        #expect(plan.screen.height == plan.deck.minY)
     }
 }

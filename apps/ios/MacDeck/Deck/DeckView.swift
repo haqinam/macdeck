@@ -3,110 +3,150 @@ import SwiftUI
 /// The surface below the fold: a glass trackpad, with a keyboard or controls when they're wanted.
 struct DeckView: View {
     @Environment(MacSession.self) private var session
+    @Environment(StageControls.self) private var controls
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let plan: StagePlan
     let keyboard: StagePlan.Keyboard
     /// How brightly the key legends glow, from the hinge.
     let legendLight: Double
     let insets: EdgeInsets
-    let screen: ScreenController
-    @Binding var typing: Bool
-    @Binding var showsDeck: Bool
-    @Binding var showsSettings: Bool
 
-    private var isCompact: Bool { plan.deck.width < 500 }
+    private var top: CGFloat { plan.style == .book ? insets.top + 12 : 6 }
+    private var bottom: CGFloat { keyboard == .system ? 4 : max(insets.bottom, 10) }
+
+    /// The height left under the strip.
+    private var space: CGFloat { plan.deck.height - top - bottom - Crease.height - StagePlan.gap }
+    private var keysHeight: CGFloat { keyboard == .mac ? StagePlan.keyboardHeight(in: space) : 0 }
+    private var padHeight: CGFloat { keyboard == .mac ? space - keysHeight - StagePlan.gap : space }
+
+    /// Wide enough to keep the trackpad beside the controls.
+    private var isWide: Bool { plan.deck.width >= 640 }
+
+    private var panelWidth: CGFloat { isWide ? min(plan.deck.width * 0.48, 400) : CGFloat.infinity }
 
     var body: some View {
-        VStack(spacing: 8) {
-            Crease(typing: $typing, showsDeck: $showsDeck, isCompact: isCompact)
-                .glassEffect(.regular, in: .capsule)
-                .overlay(alignment: .top) { LightLine().padding(.horizontal, 40).offset(y: -5) }
-
-            if keyboard != .system {
-                surface
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+        VStack(spacing: StagePlan.gap) {
+            Crease(isCompact: plan.deck.width < 500)
+                .smokedGlass(in: .capsule)
+            if keyboard == .mac {
+                MacKeyboard(legendLight: legendLight)
+                    .frame(height: keysHeight)
+                    .transition(unfold)
             }
+            if padHeight >= StagePlan.shortestPad { surface }
         }
-        .padding(.top, plan.style == .book ? insets.top + 12 : keyboard == .system ? 2 : 9)
-        .padding(.bottom, keyboard == .system ? 2 : max(insets.bottom, 10))
+        .padding(.top, top)
+        .padding(.bottom, bottom)
         .padding(.leading, plan.style == .book ? 4 : max(insets.leading, 10))
         .padding(.trailing, max(insets.trailing, 10))
+        .frame(maxHeight: .infinity, alignment: .top)
+        .animation(.stage(reduceMotion: reduceMotion), value: controls.showsDeck)
+        .animation(.stage(reduceMotion: reduceMotion), value: keyboard)
     }
 
-    @ViewBuilder private var surface: some View {
-        if keyboard == .mac {
-            MacKeyboard(legendLight: legendLight)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-        } else if showsDeck {
-            ControlPanel(showsSettings: $showsSettings, screen: screen)
-                .glassEffect(.regular, in: .rect(cornerRadius: 28))
-                .clipShape(.rect(cornerRadius: 28))
-                .transition(.scale(scale: 0.96, anchor: .top).combined(with: .opacity))
-        } else {
-            TouchPad(session: session, target: screen)
-                .background {
-                    // Clear glass lets the Mac's light through, so the pad looks lit by the screen above it.
-                    Color.clear.glassEffect(.clear, in: .rect(cornerRadius: 28))
-                }
-                .clipShape(.rect(cornerRadius: 28))
-                .transition(.opacity)
+    private var surface: some View {
+        HStack(spacing: StagePlan.gap) {
+            if isWide || !controls.showsDeck { pad }
+            if controls.showsDeck { panel }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var pad: some View {
+        TouchPad(session: session, target: controls.screen)
+            .background {
+                // Clear glass lets the Mac's light through, so the pad looks lit by the screen above it.
+                Color.clear.glassEffect(.clear, in: .rect(cornerRadius: 28))
+            }
+            .clipShape(.rect(cornerRadius: 28))
+            .transition(.opacity)
+    }
+
+    private var panel: some View {
+        ControlPanel()
+            .frame(maxWidth: panelWidth)
+            .smokedGlass(in: .rect(cornerRadius: 28))
+            .clipShape(.rect(cornerRadius: 28))
+            .transition(unfold)
+    }
+
+    /// Things open out of the strip, by the buttons that ask for them.
+    private var unfold: AnyTransition {
+        reduceMotion ? .opacity : .scale(scale: 0.92, anchor: .topTrailing).combined(with: .opacity)
     }
 }
 
 /// Controls over a full-screen picture. They shrink to a sliver of glass when left alone.
 struct FloatingControls: View {
     @Environment(MacSession.self) private var session
-    @Binding var typing: Bool
-    @Binding var showsDeck: Bool
-    @Binding var showsSettings: Bool
-    let screen: ScreenController
+    @Environment(StageControls.self) private var controls
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var usesVoiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var usesSwitchControl
 
     @Namespace private var glass
     @State private var isOpen = true
     @State private var lastUse = Date.now
 
-    private var staysOpen: Bool { showsDeck || !session.activeModifiers.isEmpty }
+    /// They also wait while there's no picture to get out of the way of.
+    private var staysOpen: Bool {
+        controls.showsDeck || !session.activeModifiers.isEmpty || session.phase != .live || usesVoiceOver || usesSwitchControl
+    }
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            if showsDeck {
-                ControlPanel(showsSettings: $showsSettings, screen: screen)
-                    .frame(maxWidth: 400, maxHeight: 520)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 34))
-                    .clipShape(.rect(cornerRadius: 34))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .padding(.bottom, 62)
-                    .transition(.scale(scale: 0.9, anchor: .bottomTrailing).combined(with: .opacity))
-            }
+            if controls.showsDeck { panel }
             GlassEffectContainer {
-                if isOpen {
-                    Crease(typing: $typing, showsDeck: $showsDeck)
-                        .frame(maxWidth: 440)
-                        .glassEffect(.regular.interactive(), in: .capsule)
-                        .glassEffectID("crease", in: glass)
-                } else {
-                    Button { wake() } label: {
-                        LightLine()
-                            .frame(width: 64)
-                            .frame(width: 96, height: 22)
-                            .contentShape(.rect.inset(by: -14))
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.clear.interactive(), in: .capsule)
-                    .glassEffectID("crease", in: glass)
-                    .accessibilityLabel("Show controls")
-                }
+                if isOpen { strip } else { sliver }
             }
         }
-        .animation(.spring(duration: 0.45, bounce: 0.2), value: isOpen)
-        .animation(.spring(duration: 0.4, bounce: 0.12), value: showsDeck)
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.2), value: isOpen)
+        .animation(.stage(reduceMotion: reduceMotion), value: controls.showsDeck)
         .onChange(of: session.activeModifiers) { lastUse = .now }
-        .onChange(of: showsDeck) { lastUse = .now }
+        .onChange(of: controls.showsDeck) { wake() }
         .task(id: Trigger(use: lastUse, staysOpen: staysOpen, isOpen: isOpen)) {
+            if staysOpen { isOpen = true }
             guard isOpen, !staysOpen else { return }
             try? await Task.sleep(for: .seconds(4))
             if !Task.isCancelled { isOpen = false }
         }
+    }
+
+    private var strip: some View {
+        Crease()
+            .frame(maxWidth: 440)
+            .smokedGlass(.regular.interactive(), in: .capsule)
+            .glassEffectID("crease", in: glass)
+    }
+
+    /// Small to look at, but a full-sized target.
+    private var sliver: some View {
+        Button { wake() } label: {
+            LightLine()
+                .accessibilityHidden(true)
+                .frame(width: 64, height: 2)
+                .frame(width: 96, height: 22)
+                .smokedGlass(.clear.interactive(), in: .capsule)
+                .glassEffectID("crease", in: glass)
+                .frame(width: 140, height: 48)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Show controls")
+    }
+
+    private var panel: some View {
+        ControlPanel()
+            .frame(maxWidth: 400, maxHeight: 520)
+            .smokedGlass(in: .rect(cornerRadius: 34))
+            .clipShape(.rect(cornerRadius: 34))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            .padding(.bottom, 62)
+            .transition(arrival)
+    }
+
+    private var arrival: AnyTransition {
+        reduceMotion ? .opacity : .scale(scale: 0.9, anchor: .bottomTrailing).combined(with: .opacity)
     }
 
     private struct Trigger: Equatable {

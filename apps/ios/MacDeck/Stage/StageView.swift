@@ -1,22 +1,21 @@
+import GameController
 import SwiftUI
 
 /// The Mac's screen and its controls, arranged for however the device is being held.
 struct StageView: View {
     @Environment(MacSession.self) private var session
     @Environment(Preferences.self) private var preferences
+    @Environment(StageControls.self) private var controls
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var screen = ScreenController()
     @State private var hinge = HingeLight()
-    @State private var typing = false
-    @State private var showsDeck = false
-    @State private var showsSettings = false
 
     var body: some View {
+        @Bindable var controls = controls
         // The outer reader knows what the system covers. The inner one spans the whole window, fold included.
         GeometryReader { safe in
             GeometryReader { full in
-                stage(size: full.size, insets: safe.safeAreaInsets, fold: full.activeFold)
+                stage(size: full.size, insets: full.clearing(safe.safeAreaInsets), fold: full.activeFold)
             }
             .ignoresSafeArea()
         }
@@ -25,17 +24,16 @@ struct StageView: View {
         .persistentSystemOverlays(.hidden)
         .defersSystemGestures(on: .all)
         .followsHinge(hinge)
-        .sheet(isPresented: $showsSettings) { SettingsView() }
+        .sheet(isPresented: $controls.showsSettings) { SettingsView() }
         .onChange(of: session.textFocusCount) {
-            if preferences.raisesKeyboard { typing = true }
+            // With a real keyboard attached, one on screen would only be in the way.
+            if preferences.raisesKeyboard, GCKeyboard.coalesced == nil { self.controls.typing = true }
         }
     }
 
     private func stage(size: CGSize, insets: EdgeInsets, fold: CGRect?) -> some View {
-        // A full Mac keyboard needs room for fourteen keys across. Narrower than that, iOS's own is better.
-        let deckWidth = fold.map { $0.height > $0.width ? size.width - $0.maxX : size.width } ?? size.width
-        let fitsMacKeyboard = deckWidth >= 600
-        let keyboard: StagePlan.Keyboard = !typing ? .none : fitsMacKeyboard ? .mac : .system
+        let fitsMacKeyboard = StagePlan.fitsMacKeyboard(size: size, fold: fold)
+        let keyboard: StagePlan.Keyboard = !controls.typing ? .none : fitsMacKeyboard ? .mac : .system
         let plan = StagePlan(
             size: size,
             insets: (insets.top, insets.leading, insets.bottom, insets.trailing),
@@ -45,49 +43,69 @@ struct StageView: View {
         )
 
         return ZStack(alignment: .topLeading) {
-            Ambience(colors: session.glow, horizon: plan.style == .immersive ? 0.5 : plan.style == .book ? 0 : plan.screen.maxY / max(size.height, 1), isSideways: plan.style == .book)
-                .opacity(hinge.lift)
-                .animation(.easeOut(duration: 0.3), value: hinge.lift)
-
-            MacScreen(session: session, controller: screen)
-                .overlay { TouchPad(session: session, target: screen, coversPicture: true) }
-                .overlay { Color.black.opacity(0.92 * (1 - hinge.lift)).allowsHitTesting(false) }
-                .placed(in: plan.screen)
-
-            if plan.style == .immersive {
-                FloatingControls(typing: $typing, showsDeck: $showsDeck, showsSettings: $showsSettings, screen: screen)
-                    .padding(insets)
-                    .padding(12)
-                    .frame(width: size.width, height: size.height)
-                    .transition(.opacity)
-            } else {
-                DeckView(
-                    plan: plan, keyboard: keyboard, legendLight: hinge.lift, insets: insets, screen: screen,
-                    typing: $typing, showsDeck: $showsDeck, showsSettings: $showsSettings
-                )
-                .placed(in: plan.deck)
-                .transition(.opacity)
-            }
-
-            KeyCapture(session: session, showsKeyboard: Binding(
-                get: { typing && !fitsMacKeyboard },
-                set: { typing = $0 }
-            ))
-            .frame(width: 1, height: 1)
-            .accessibilityHidden(true)
-
+            ambience(plan, height: size.height)
+            picture(plan, keyboard: keyboard)
+            // Under the controls, so Settings can be reached while the Mac can't.
             ConnectionCard()
                 .placed(in: plan.screen)
-
+            LightLine()
+                .placed(in: plan.light)
+                .opacity(plan.style == .immersive ? 0 : 1)
+            surface(plan, keyboard: keyboard, size: size, insets: insets)
+            keyCapture(usesSystemKeyboard: !fitsMacKeyboard)
             NoticeView()
-                .frame(width: size.width)
-                .padding(.top, insets.top + 14)
+                .frame(width: plan.screen.width)
+                .offset(x: plan.screen.minX, y: insets.top + 14)
         }
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.12), value: plan)
+        .animation(.stage(reduceMotion: reduceMotion), value: plan)
         .sensoryFeedback(trigger: plan.style) { old, new in
             // The click of a lid settling into place.
             preferences.haptics && old != new && (new == .laptop || new == .book) ? .impact(weight: .medium, intensity: 0.8) : nil
         }
+    }
+
+    private func ambience(_ plan: StagePlan, height: CGFloat) -> some View {
+        let horizon: Double
+        switch plan.style {
+        case .immersive: horizon = 0.5
+        case .book: horizon = 0
+        case .laptop, .stacked: horizon = plan.screen.maxY / max(height, 1)
+        }
+        // Until the Mac sends its colors, the light is the app icon's.
+        let isDark = session.glow.allSatisfy { $0 == .black }
+        return Ambience(colors: isDark ? Ambience.dawn : session.glow, horizon: horizon, isSideways: plan.style == .book)
+            .opacity(hinge.lift)
+            .animation(.easeOut(duration: 0.3), value: hinge.lift)
+    }
+
+    private func picture(_ plan: StagePlan, keyboard: StagePlan.Keyboard) -> some View {
+        MacScreen(session: session, controller: controls.screen, fillsWidth: keyboard == .system)
+            .overlay { TouchPad(session: session, target: controls.screen, coversPicture: true) }
+            .overlay { Color.black.opacity(0.92 * (1 - hinge.lift)).allowsHitTesting(false) }
+            .placed(in: plan.screen)
+    }
+
+    @ViewBuilder private func surface(_ plan: StagePlan, keyboard: StagePlan.Keyboard, size: CGSize, insets: EdgeInsets) -> some View {
+        if plan.style == .immersive {
+            FloatingControls()
+                .padding(insets)
+                .padding(12)
+                .frame(width: size.width, height: size.height)
+                .transition(.opacity)
+        } else {
+            DeckView(plan: plan, keyboard: keyboard, legendLight: hinge.lift, insets: insets)
+                .placed(in: plan.deck)
+                .transition(.opacity)
+        }
+    }
+
+    private func keyCapture(usesSystemKeyboard: Bool) -> some View {
+        KeyCapture(session: session, showsKeyboard: Binding(
+            get: { controls.typing && usesSystemKeyboard },
+            set: { controls.typing = $0 }
+        ))
+        .frame(width: 1, height: 1)
+        .accessibilityHidden(true)
     }
 }
 
@@ -105,6 +123,16 @@ extension GeometryProxy {
             return reservedRegions(kind: .division).first?.frame
         }
         return nil
+    }
+
+    /// The safe area, grown to clear a camera or iPad's window buttons in a top corner. iOS doesn't count those itself.
+    func clearing(_ safeArea: EdgeInsets) -> EdgeInsets {
+        guard #available(iOS 27.1, *) else { return safeArea }
+        // Anything taller is at the side, where moving down wouldn't help.
+        let corners = reservedRegions(kind: .occlusion).map(\.frame).filter { $0.maxY <= 100 }
+        var insets = safeArea
+        insets.top = max(insets.top, corners.map(\.maxY).max() ?? 0)
+        return insets
     }
 }
 
@@ -151,6 +179,15 @@ struct Ambience: View {
     /// Where the light comes from: the bottom edge of the picture, as a fraction of the height.
     let horizon: Double
     var isSideways = false
+
+    /// The app icon's own light: sky, violet, rose, amber.
+    static let dawn: [Color] = {
+        let light = [
+            Color(red: 0.36, green: 0.49, blue: 1), Color(red: 0.65, green: 0.42, blue: 1),
+            Color(red: 1, green: 0.44, blue: 0.61), Color(red: 1, green: 0.7, blue: 0.37)
+        ]
+        return light + light
+    }()
 
     var body: some View {
         MeshGradient(width: 4, height: 4, points: points, colors: mesh, smoothsColors: true)

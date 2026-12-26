@@ -14,52 +14,82 @@ struct StagePlan: Equatable {
     let screen: CGRect
     /// Where the controls go. Empty when they float.
     let deck: CGRect
+    /// The line of light between the two. It lies in the fold when there is one.
+    let light: CGRect
 
     static let minimumDeck: CGFloat = 230
-    static let crease: CGFloat = 52
+    /// The strip of modifiers, with the room around it.
+    static let crease: CGFloat = 58
+    /// The shortest trackpad that's still useful next to a keyboard.
+    static let shortestPad: CGFloat = 72
+    static let gap: CGFloat = 8
 
     /// `insets` are the parts of `size` covered by the system: status bar, camera, home indicator, keyboard.
     init(size: CGSize, insets: (top: CGFloat, leading: CGFloat, bottom: CGFloat, trailing: CGFloat), fold: CGRect?, pictureAspect: CGFloat, keyboard: Keyboard) {
-        let full = CGRect(origin: .zero, size: size)
-        let keyboardIsUp = keyboard == .system
-        let aspect = max(pictureAspect, 0.2)
+        // Everything below here is behind iOS's keyboard.
+        let floor = size.height - (keyboard == .system ? insets.bottom : 0)
 
-        if let fold, fold.width > fold.height, !keyboardIsUp {
+        if let fold, fold.width > fold.height {
+            // Usually the fold itself. In a narrow window iOS's keyboard can reach it, and the strip rides on top.
+            let top = max(min(fold.maxY, floor - Self.crease), 0)
             style = .laptop
-            screen = CGRect(x: 0, y: 0, width: size.width, height: max(fold.minY, 0))
-            deck = CGRect(x: 0, y: fold.maxY, width: size.width, height: max(size.height - fold.maxY, 0))
+            screen = CGRect(x: 0, y: 0, width: size.width, height: max(min(fold.minY, top), 0))
+            deck = CGRect(x: 0, y: top, width: size.width, height: max(floor - top, 0))
+            light = Self.line(y: min(fold.midY, top + 3), width: size.width)
             return
         }
-        if let fold, fold.height >= fold.width, !keyboardIsUp {
+        if let fold {
             style = .book
-            screen = CGRect(x: 0, y: 0, width: max(fold.minX, 0), height: size.height)
-            deck = CGRect(x: fold.maxX, y: 0, width: max(size.width - fold.maxX, 0), height: size.height)
+            screen = CGRect(x: 0, y: 0, width: max(fold.minX, 0), height: max(floor, 0))
+            deck = CGRect(x: fold.maxX, y: 0, width: max(size.width - fold.maxX, 0), height: max(floor, 0))
+            light = CGRect(x: fold.midX - 1, y: 40, width: 2, height: max(floor - 80, 0))
             return
         }
 
-        let usableWidth = size.width - insets.leading - insets.trailing
-        let pictureHeight = usableWidth / aspect
-        let usableBottom = size.height - (keyboardIsUp ? insets.bottom : 0)
-
-        if keyboardIsUp {
-            // The system keyboard is the deck. Only the crease stays, riding on top of it.
-            let height = max(min(pictureHeight, usableBottom - insets.top - Self.crease), 0)
-            style = .stacked
-            screen = CGRect(x: insets.leading, y: insets.top, width: usableWidth, height: height)
-            deck = CGRect(x: 0, y: usableBottom - Self.crease, width: size.width, height: Self.crease)
-        } else if keyboard == .mac {
-            let height = min(330, size.height * 0.46) + insets.bottom
-            style = .stacked
-            deck = CGRect(x: 0, y: size.height - height, width: size.width, height: height)
-            screen = CGRect(x: insets.leading, y: insets.top, width: usableWidth, height: max(deck.minY - insets.top, 0))
-        } else if size.height - insets.top - pictureHeight >= Self.minimumDeck + insets.bottom {
-            style = .stacked
-            screen = CGRect(x: insets.leading, y: insets.top, width: usableWidth, height: pictureHeight)
-            deck = CGRect(x: 0, y: screen.maxY, width: size.width, height: size.height - screen.maxY)
-        } else {
-            style = .immersive
-            screen = full
-            deck = .zero
+        let usableWidth = max(size.width - insets.leading - insets.trailing, 0)
+        let pictureHeight = usableWidth / max(pictureAspect, 0.2)
+        // What's left under the picture once it's as wide as it can be.
+        let room = floor - insets.top - pictureHeight
+        let needed: CGFloat
+        switch keyboard {
+        case .none:
+            needed = Self.minimumDeck + insets.bottom
+        case .mac:
+            needed = min(330, size.height * 0.46) + insets.bottom
+        case .system:
+            // A little trackpad stays above the keyboard when it fits. Otherwise the picture gets the room.
+            needed = room >= Self.crease + Self.gap + Self.shortestPad ? room : Self.crease
         }
+
+        if keyboard == .none, room < needed {
+            style = .immersive
+            screen = CGRect(origin: .zero, size: size)
+            deck = .zero
+            light = CGRect(x: size.width / 2 - 32, y: size.height - insets.bottom - 37, width: 64, height: 2)
+            return
+        }
+        let height = keyboard == .system ? needed : max(room, needed)
+        style = .stacked
+        deck = CGRect(x: 0, y: floor - height, width: size.width, height: height)
+        screen = CGRect(x: insets.leading, y: insets.top, width: usableWidth, height: max(deck.minY - insets.top, 0))
+        light = Self.line(y: deck.minY + 3, width: size.width)
+    }
+
+    private static func line(y: CGFloat, width: CGFloat) -> CGRect {
+        CGRect(x: 40, y: y - 1, width: max(width - 80, 0), height: 2)
+    }
+
+    /// The Mac keyboard needs room for fourteen keys across and five rows a finger can hit. Smaller than that, iOS's own is better.
+    static func fitsMacKeyboard(size: CGSize, fold: CGRect?) -> Bool {
+        guard let fold else { return size.width >= 600 && min(330, size.height * 0.46) >= 290 }
+        return fold.width > fold.height
+            ? size.width >= 600 && size.height - fold.maxY >= 290
+            : size.width - fold.maxX >= 600
+    }
+
+    /// How much of the deck the Mac keyboard takes. It leaves a trackpad below it when both fit, like a laptop.
+    static func keyboardHeight(in space: CGFloat) -> CGFloat {
+        let shared = min(max(space * 0.56, 230), 320)
+        return space - shared - gap >= shortestPad ? shared : max(space, 0)
     }
 }

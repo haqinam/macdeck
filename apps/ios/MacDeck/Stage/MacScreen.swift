@@ -6,6 +6,8 @@ import UIKit
 struct MacScreen: UIViewRepresentable {
     let session: MacSession
     let controller: ScreenController
+    /// Fills the width in a space too short for the whole picture, and follows the pointer up and down it.
+    var fillsWidth = false
 
     func makeUIView(context: Context) -> MacScreenView {
         let view = MacScreenView(video: session.video.layer)
@@ -17,6 +19,7 @@ struct MacScreen: UIViewRepresentable {
 
     func updateUIView(_ view: MacScreenView, context: Context) {
         view.pictureSize = session.pictureSize
+        view.fillsWidth = fillsWidth
         view.pointerSize = session.state?.activeDisplay?.pointSize
         view.pointerImage = session.pointerImage
     }
@@ -53,6 +56,7 @@ final class MacScreenView: UIView {
     var pictureSize = CGSize(width: 16, height: 10) { didSet { if pictureSize != oldValue { setNeedsLayout() } } }
     /// The Mac display's size in points, which sets how big its pointer is drawn.
     var pointerSize: CGSize? { didSet { if pointerSize != oldValue { setNeedsLayout() } } }
+    var fillsWidth = false { didSet { if fillsWidth != oldValue { setNeedsLayout() } } }
     var pointer = CGPoint(x: 0.5, y: 0.5) { didSet { place() } }
     var zoom: CGFloat = 1 { didSet { place() } }
     var pointerImage: MacSession.PointerImage? {
@@ -128,7 +132,8 @@ final class MacScreenView: UIView {
     private func positionLayers() {
         guard bounds.width > 0, bounds.height > 0, pictureSize.width > 0, pictureSize.height > 0 else { return }
         let fit = min(bounds.width / pictureSize.width, bounds.height / pictureSize.height)
-        let size = CGSize(width: pictureSize.width * fit * zoom, height: pictureSize.height * fit * zoom)
+        let magnification = max(zoom, fillsWidth ? bounds.width / (pictureSize.width * fit) : 1)
+        let size = CGSize(width: pictureSize.width * fit * magnification, height: pictureSize.height * fit * magnification)
         followPointer(in: size)
         pictureFrame = CGRect(
             x: Self.origin(length: size.width, space: bounds.width, focus: focus.x),
@@ -149,7 +154,7 @@ final class MacScreenView: UIView {
 
     /// While zoomed, the view holds still until the pointer nears an edge, then moves with it.
     private func followPointer(in size: CGSize) {
-        guard zoom > 1.001 else {
+        guard size.width > bounds.width + 1 || size.height > bounds.height + 1 else {
             focus = CGPoint(x: 0.5, y: 0.5)
             return
         }

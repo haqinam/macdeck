@@ -2,34 +2,44 @@ import SwiftUI
 
 /// The strip along the fold: modifiers on the left, keyboard and controls on the right.
 struct Crease: View {
+    static let height: CGFloat = 48
+
     @Environment(MacSession.self) private var session
-    @Binding var typing: Bool
-    @Binding var showsDeck: Bool
+    @Environment(StageControls.self) private var controls
     var isCompact = false
 
     var body: some View {
         HStack(spacing: isCompact ? 2 : 4) {
             Button("esc") { session.tapKey("Escape") }
                 .accessibilityLabel("Escape")
+                .accessibilityShowsLargeContentViewer { Text("Escape") }
             ForEach([Modifier.ctrl, .opt, .cmd, .shift]) { ModifierKey(modifier: $0) }
 
             Spacer(minLength: 0)
 
-            Button("Keyboard", systemImage: typing ? "keyboard.chevron.compact.down" : "keyboard") {
-                typing.toggle()
-                if typing { showsDeck = false }
-            }
-            .labelStyle(.iconOnly)
-            Button("Controls", systemImage: "square.grid.2x2") {
-                showsDeck.toggle()
-                if showsDeck { typing = false }
-            }
-            .labelStyle(.iconOnly)
-            .symbolVariant(showsDeck ? .fill : .none)
+            keyboardButton
+            controlsButton
         }
         .buttonStyle(CreaseKeyStyle())
         .padding(.horizontal, 6)
-        .frame(height: 48)
+        .frame(height: Self.height)
+    }
+
+    private var keyboardButton: some View {
+        Button("Keyboard", systemImage: controls.typing ? "keyboard.chevron.compact.down" : "keyboard") {
+            controls.typing.toggle()
+        }
+        .labelStyle(.iconOnly)
+        .accessibilityValue(controls.typing ? "Showing" : "Hidden")
+        .accessibilityShowsLargeContentViewer { Label("Keyboard", systemImage: "keyboard") }
+    }
+
+    private var controlsButton: some View {
+        Button("Controls", systemImage: "square.grid.2x2") { controls.showsDeck.toggle() }
+            .labelStyle(.iconOnly)
+            .symbolVariant(controls.showsDeck ? .fill : .none)
+            .accessibilityValue(controls.showsDeck ? "Showing" : "Hidden")
+            .accessibilityShowsLargeContentViewer { Label("Controls", systemImage: "square.grid.2x2") }
     }
 }
 
@@ -50,6 +60,7 @@ struct ModifierKey: View {
         .buttonStyle(CreaseKeyStyle(isLit: isOn))
         .accessibilityLabel(modifier.title)
         .accessibilityValue(isLocked ? "Locked" : isOn ? "On for the next key" : "Off")
+        .accessibilityShowsLargeContentViewer { Label(modifier.title, systemImage: modifier.symbol) }
     }
 }
 
@@ -62,26 +73,32 @@ struct CreaseKeyStyle: ButtonStyle {
         configuration.label
             .font(.system(size: 16, weight: .medium))
             .foregroundStyle(lit ? .black : .white)
-            .frame(minWidth: 40, maxWidth: 52, minHeight: 40)
+            .frame(minWidth: 36, maxWidth: 52, minHeight: 40)
             .background(lit ? .white : .clear, in: .capsule)
             .shadow(color: .white.opacity(isLit ? 0.5 : 0), radius: 10)
+            .contentShape(.hoverEffect, .capsule)
+            .hoverEffect(.highlight)
+            // The whole height of the strip is the target.
+            .frame(height: Crease.height)
             .contentShape(.rect)
             .animation(.snappy(duration: 0.18), value: lit)
     }
 }
 
 /// A line of light in the fold that shows how the connection feels: white when instant, warmer as it slows.
+/// It takes the size it's given, so it can lie flat under the picture or stand in a book's spine.
 struct LightLine: View {
     @Environment(MacSession.self) private var session
 
     var body: some View {
         Capsule()
             .fill(color)
-            .frame(height: 2)
             .shadow(color: color.opacity(0.9), radius: 6)
             .shadow(color: color.opacity(0.5), radius: 16)
             .opacity(session.phase == .live ? 1 : 0.35)
             .animation(.easeInOut(duration: 0.8), value: color)
+            .allowsHitTesting(false)
+            .accessibilityElement()
             .accessibilityLabel("Connection")
             .accessibilityValue(ConnectionQuality(session).summary)
     }

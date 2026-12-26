@@ -4,6 +4,7 @@ import SwiftUI
 struct MacDeckApp: App {
     @State private var preferences: Preferences
     @State private var session: MacSession
+    @State private var controls = StageControls()
 
     init() {
         let preferences = Preferences()
@@ -16,6 +17,7 @@ struct MacDeckApp: App {
             RootView()
                 .environment(session)
                 .environment(preferences)
+                .environment(controls)
                 .preferredColorScheme(.dark)
                 .tint(.white)
         }
