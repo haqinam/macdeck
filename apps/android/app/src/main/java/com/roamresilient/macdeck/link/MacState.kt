@@ -1,6 +1,5 @@
 package com.roamresilient.macdeck.link
 
-import org.json.JSONArray
 import org.json.JSONObject
 
 /** The parts of the Mac's state the app shows. */
@@ -16,6 +15,8 @@ data class MacState(
     val runningApps: List<App>,
     val installedApps: List<InstalledApp>,
     val permissions: Permissions,
+    val hostname: String = "",
+    val darkMode: Boolean = false,
 ) {
     data class Display(val index: Int, val name: String, val width: Double, val height: Double, val scale: Double) {
         /** Size in the points that pointer movement is measured in. */
@@ -34,6 +35,7 @@ data class MacState(
     val activeDisplay get() = displays.firstOrNull { it.index == activeDisplayIndex } ?: displays.firstOrNull()
 
     companion object {
+        /** Anything missing gets a harmless value, so a newer or older Mac app still works. */
         fun read(json: JSONObject): MacState {
             val battery = json.optJSONObject("battery") ?: JSONObject()
             val permissions = json.optJSONObject("permissions") ?: JSONObject()
@@ -41,7 +43,7 @@ data class MacState(
                 paused = json.optBoolean("paused"),
                 activeDisplayIndex = json.optInt("activeDisplayIndex"),
                 displays = json.optJSONArray("displays").objects {
-                    Display(it.optInt("index"), it.optString("name"), it.optDouble("width", 0.0), it.optDouble("height", 0.0), it.optDouble("scale", 1.0))
+                    Display(it.optInt("index"), it.text("name"), it.optDouble("width", 0.0), it.optDouble("height", 0.0), it.optDouble("scale", 1.0))
                 },
                 volume = json.optInt("volume", 50),
                 muted = json.optBoolean("muted"),
@@ -49,14 +51,13 @@ data class MacState(
                 caffeinate = json.optBoolean("caffeinate"),
                 battery = Battery(battery.optBoolean("present"), battery.optInt("percent"), battery.optBoolean("charging")),
                 runningApps = json.optJSONArray("runningApps").objects {
-                    App(it.optString("name"), it.optString("bundleId"), it.optBoolean("isActive"), it.optBoolean("isHidden"))
+                    App(it.text("name"), it.text("bundleId"), it.optBoolean("isActive"), it.optBoolean("isHidden"))
                 },
-                installedApps = json.optJSONArray("installedApps").objects { InstalledApp(it.optString("name"), it.optString("path")) },
+                installedApps = json.optJSONArray("installedApps").objects { InstalledApp(it.text("name"), it.text("path")) },
                 permissions = Permissions(permissions.optBoolean("screenRecording", true), permissions.optBoolean("accessibility", true)),
+                hostname = json.text("hostname"),
+                darkMode = json.optBoolean("darkMode"),
             )
         }
-
-        private fun <T> JSONArray?.objects(read: (JSONObject) -> T): List<T> =
-            if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }.map(read)
     }
 }

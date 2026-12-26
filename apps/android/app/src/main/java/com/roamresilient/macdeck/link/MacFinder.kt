@@ -1,17 +1,28 @@
 package com.roamresilient.macdeck.link
 
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import org.json.JSONException
 import org.json.JSONObject
+import java.io.IOException
+import java.net.Proxy
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /** Finds which of a Mac's addresses answers, and pairs with it. */
 object MacFinder {
@@ -19,29 +30,40 @@ object MacFinder {
 
     class PairingException(message: String) : Exception(message)
 
+    const val UNREACHABLE = "Your Mac didn't answer. Check that MacDeck is running on it, and that Tailscale is on here and on the Mac."
+    const val WRONG_CODE = "That code didn't match. Codes work once, so use the one your Mac shows now."
+    const val TOO_MANY_TRIES = "Too many tries. Wait five minutes, then scan the code again."
     const val NOT_MACDECK = "That code isn't from MacDeck. Click MacDeck in your Mac's menu bar to see the right one."
+
+    private class Answer(val status: Int, val body: ByteArray)
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(5, TimeUnit.SECONDS)
-        .callTimeout(8, TimeUnit.SECONDS)
+        .callTimeout(10, TimeUnit.SECONDS)
+        .proxy(Proxy.NO_PROXY)
         .build()
 
     /** Reads what the Mac's code or the person typed: a link with a PIN, or a bare name or address. */
     fun parse(text: String): Pair<String, String?>? {
-        val trimmed = text.trim()
-        if (trimmed.isEmpty()) return null
-        val hasScheme = "://" in trimmed
-        val url = (if (hasScheme) trimmed else "http://$trimmed").toHttpUrlOrNull() ?: return null
-        val named = trimmed.substringBefore('/').contains(Regex(":\\d+$"))
-        val port = if (!hasScheme && !named) 9455 else url.port
-        val host = if (':' in url.host) "[${url.host}]" else url.host
-        val isDefault = port == if (url.isHttps) 443 else 80
-        return "${url.scheme}://$host${if (isDefault) "" else ":$port"}" to url.queryParameter("pin")
+        var link = text.trim()
+        val hasScheme = "://" in link
+        if (!hasScheme) {
+            // An IPv6 address is full of colons, so in a link it goes in brackets.
+            if (!link.startsWith("[") && link.count { it == ':' } > 1) link = "[$link]"
+            link = "http://$link"
+        }
+        val url = link.toHttpUrlOrNull() ?: return null
+        val authority = link.substringAfter("://").takeWhile { it !in "/?#" }
+        val namesPort = authority.substringAfterLast(']').contains(Regex(":\\d+$"))
+        val port = if (namesPort) ":${url.port}" else if (hasScheme) "" else ":$PORT"
+        return "${url.scheme}://${inLink(url.host)}$port" to url.queryParameter("pin")
     }
+
+    private fun inLink(host: String) = if (':' in host) "[$host]" else host
 
     /** Asks every address at once and returns the first that answers. */
     suspend fun firstToAnswer(addresses: List<String>): Pair<String, Health>? = coroutineScope {
-        val answers = Channel<Pair<String, Health>?>(addresses.size.coerceAtLeast(1))
+        val answers = Channel<Pair<String, Health>?>(addresses.size)
         val asking = addresses.map { address -> launch { answers.send(health(address)?.let { address to it }) } }
         var winner: Pair<String, Health>? = null
         for (attempt in addresses) {
@@ -52,44 +74,51 @@ object MacFinder {
         winner
     }
 
-    private suspend fun health(address: String): Health? = try {
-        val (status, body) = call(Request.Builder().url("$address/api/health").build())
-        val json = JSONObject(String(body))
-        if (status == 200 && json.optString("app") == "MacDeck") {
+    private suspend fun health(address: String): Health? {
+        // The client's own timeout doesn't end a name lookup that hangs.
+        val answer = withTimeoutOrNull(6.seconds) { ask(address, "api/health") } ?: return null
+        return try {
+            val json = JSONObject(String(answer.body))
+            if (json.optString("app") != "MacDeck") return null
             Health(
-                hostname = json.optString("hostname", "Mac"),
-                port = json.optInt("port", 9455),
-                tailscaleIP = json.text("tailscaleIP"),
-                tailscaleDNS = json.text("tailscaleDNS"),
-                tailscaleUrl = json.text("tailscaleUrl"),
+                hostname = json.text("hostname").ifEmpty { "Mac" },
+                port = json.optInt("port", PORT),
+                tailscaleIP = json.text("tailscaleIP").ifEmpty { null },
+                tailscaleDNS = json.text("tailscaleDNS").ifEmpty { null },
+                tailscaleUrl = json.text("tailscaleUrl").ifEmpty { null },
             )
-        } else {
+        } catch (error: JSONException) {
             null
         }
-    } catch (error: java.io.IOException) {
-        null
-    } catch (error: org.json.JSONException) {
-        null
     }
 
-    private fun JSONObject.text(key: String) = if (isNull(key)) null else optString(key).ifEmpty { null }
-
+    /** Throws [PairingException]. */
     suspend fun pair(address: String, pin: String, deviceName: String): SavedMac {
-        val unreachable = "Your Mac didn't answer. Check that MacDeck is running on it, and that Tailscale is on here and on the Mac."
-        val (_, health) = firstToAnswer(listOf(address)) ?: throw PairingException(unreachable)
+        // Tailscale and Wi-Fi can take a moment to be ready, and the first tries fail while they aren't.
+        val start = TimeSource.Monotonic.markNow()
+        var found = firstToAnswer(listOf(address))
+        while (found == null && start.elapsedNow() < 8.seconds) {
+            delay(1.seconds)
+            found = firstToAnswer(listOf(address))
+        }
+        val health = found?.second ?: throw PairingException(UNREACHABLE)
+
         val body = JSONObject().put("pin", pin).put("deviceName", deviceName).toString()
-            .toRequestBody("application/json".toMediaType())
-        val (status, answer) = try {
-            call(Request.Builder().url("$address/api/pair").post(body).build())
-        } catch (error: java.io.IOException) {
-            throw PairingException(unreachable)
-        }
-        when (status) {
+        val answer = ask(address, "api/pair") { post(body.toRequestBody("application/json".toMediaType())) }
+        when (answer?.status) {
             200 -> Unit
-            429 -> throw PairingException("Too many tries. Wait five minutes, then scan the code again.")
-            else -> throw PairingException("That code didn't match. Codes work once, so use the one your Mac shows now.")
+            429 -> throw PairingException(TOO_MANY_TRIES)
+            401 -> throw PairingException(WRONG_CODE)
+            else -> throw PairingException(UNREACHABLE)
         }
-        return SavedMac(health.hostname, JSONObject(String(answer)).getString("token"), addresses(health, address))
+        val token = try {
+            JSONObject(String(answer.body)).getString("token")
+        } catch (error: JSONException) {
+            ""
+        }
+        // It goes in a header, which can't hold just anything.
+        if (token.isEmpty() || token.any { it !in '!'..'~' }) throw PairingException(NOT_MACDECK)
+        return SavedMac(health.hostname, token, addresses(health, address))
     }
 
     /**
@@ -98,30 +127,53 @@ object MacFinder {
      * outside Tailscale nothing encrypts the connection.
      */
     fun addresses(health: Health, pairedAt: String): List<String> = listOfNotNull(
-        health.tailscaleIP?.let { "http://$it:${health.port}" },
+        health.tailscaleIP?.let { "http://${inLink(it)}:${health.port}" },
         health.tailscaleDNS?.let { "http://$it:${health.port}" },
         health.tailscaleUrl?.trimEnd('/'),
         pairedAt,
     ).distinct()
 
-    suspend fun isTokenRejected(mac: SavedMac, address: String): Boolean = try {
-        call(authorized("$address/api/state", mac)).first == 401
-    } catch (error: java.io.IOException) {
-        false
-    }
+    /**
+     * Refreshes the addresses of a paired Mac. After a restart it can answer before its Tailscale is up,
+     * and forgetting the Tailscale addresses then would strand this device once it leaves the building.
+     */
+    fun addresses(health: Health, known: List<String>, winner: String): List<String> =
+        if (health.tailscaleIP != null || known.isEmpty()) addresses(health, known.lastOrNull() ?: winner) else known
+
+    suspend fun isTokenRejected(mac: SavedMac, address: String): Boolean =
+        ask(address, "api/state") { signed(mac) }?.status == 401
 
     /** An app's icon, found by its `bundle` or its `path`. */
-    suspend fun icon(name: String, value: String, mac: SavedMac, address: String): ByteArray? = try {
-        val url = "$address/api/icon".toHttpUrlOrNull()!!.newBuilder().addQueryParameter(name, value).build()
-        call(authorized(url.toString(), mac)).takeIf { it.first == 200 }?.second
-    } catch (error: java.io.IOException) {
-        null
+    suspend fun icon(name: String, value: String, mac: SavedMac, address: String): ByteArray? =
+        ask(address, "api/icon", { addQueryParameter(name, value) }) { signed(mac) }?.takeIf { it.status == 200 }?.body
+
+    private fun Request.Builder.signed(mac: SavedMac) = header("Authorization", "Bearer ${mac.token}")
+
+    /** Null if there was no complete answer. */
+    private suspend fun ask(
+        address: String,
+        path: String,
+        query: HttpUrl.Builder.() -> Unit = {},
+        request: Request.Builder.() -> Unit = {},
+    ): Answer? {
+        val url = address.toHttpUrlOrNull()?.newBuilder()?.addPathSegments(path)?.apply(query)?.build() ?: return null
+        val call = client.newCall(Request.Builder().url(url).apply(request).build())
+        return suspendCancellableCoroutine { waiting ->
+            waiting.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) = waiting.resume(null)
+
+                override fun onResponse(call: Call, response: Response) {
+                    val answer = try {
+                        response.use { Answer(it.code, it.body.bytes()) }
+                    } catch (error: IOException) {
+                        null
+                    }
+                    waiting.resume(answer)
+                }
+            })
+        }
     }
 
-    private fun authorized(url: String, mac: SavedMac) =
-        Request.Builder().url(url).header("Authorization", "Bearer ${mac.token}").build()
-
-    private suspend fun call(request: Request): Pair<Int, ByteArray> = runInterruptible(Dispatchers.IO) {
-        client.newCall(request).execute().use { it.code to it.body.bytes() }
-    }
+    private const val PORT = 9455
 }

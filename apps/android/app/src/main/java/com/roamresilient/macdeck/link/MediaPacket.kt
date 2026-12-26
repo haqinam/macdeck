@@ -9,7 +9,7 @@ class MediaPacket private constructor(
     val sequence: Long,
     val bytes: ByteArray,
 ) {
-    enum class Kind { JPEG, H264, AUDIO }
+    enum class Kind { JPEG, H264, AUDIO, HEVC }
 
     val offset get() = HEADER
     val size get() = bytes.size - HEADER
@@ -19,12 +19,7 @@ class MediaPacket private constructor(
 
         fun read(bytes: ByteArray): MediaPacket? {
             if (bytes.size <= HEADER) return null
-            val kind = when (bytes[0].toInt()) {
-                1 -> Kind.JPEG
-                2 -> Kind.H264
-                3 -> Kind.AUDIO
-                else -> return null
-            }
+            val kind = Kind.entries.getOrNull(bytes[0] - 1) ?: return null
             fun number(at: Int, length: Int) =
                 (at until at + length).fold(0L) { value, index -> value shl 8 or (bytes[index].toLong() and 0xFF) }
             return MediaPacket(kind, bytes[1].toInt() and 1 == 1, number(4, 2).toInt(), number(6, 2).toInt(), number(8, 4), bytes)
@@ -33,40 +28,42 @@ class MediaPacket private constructor(
 }
 
 /** Finds the pieces of an Annex B stream. */
-object H264 {
-    /** The sequence and picture parameter sets, each with its start code, or null if either is missing. */
-    fun parameterSets(bytes: ByteArray, offset: Int): Pair<ByteArray, ByteArray>? {
-        val starts = starts(bytes, offset)
-        var sps: ByteArray? = null
-        var pps: ByteArray? = null
-        starts.forEachIndexed { index, start ->
-            if (start + 4 >= bytes.size) return@forEachIndexed
-            val end = starts.getOrElse(index + 1) { bytes.size }
-            when (bytes[start + 4].toInt() and 0x1F) {
-                7 -> sps = bytes.copyOfRange(start, end)
-                8 -> pps = bytes.copyOfRange(start, end)
-                // Parameter sets come before the picture, which is the long part.
-                1, 5 -> return@forEachIndexed
-            }
+object AnnexB {
+    /** The parameter sets before the first picture, each with its start code, or null if one is missing. */
+    fun parameterSets(bytes: ByteArray, offset: Int, isHEVC: Boolean): List<ByteArray>? {
+        val sets = mutableListOf<ByteArray>()
+        var start = nextStart(bytes, offset)
+        while (start + 4 < bytes.size) {
+            val first = bytes[start + 4].toInt()
+            // The picture is the long part, and nothing after its start matters.
+            if (isPicture(first, isHEVC)) break
+            val end = nextStart(bytes, start + 4)
+            if (isParameterSet(first, isHEVC)) sets += bytes.copyOfRange(start, end)
+            start = end
         }
-        return sps?.let { first -> pps?.let { second -> first to second } }
+        return sets.takeIf { it.size >= if (isHEVC) 3 else 2 }
     }
 
-    /** Four-byte start codes only, which is the only kind the Mac sends. */
-    fun starts(bytes: ByteArray, offset: Int): List<Int> {
-        val found = mutableListOf<Int>()
-        var index = offset
+    /** SPS and PPS, and for HEVC the VPS before them. */
+    fun isParameterSet(first: Int, isHEVC: Boolean) =
+        if (isHEVC) (first shr 1 and 0x3F) in 32..34 else (first and 0x1F) in 7..8
+
+    private fun isPicture(first: Int, isHEVC: Boolean) =
+        if (isHEVC) (first shr 1 and 0x3F) < 32 else (first and 0x1F) in 1..5
+
+    /** The next four-byte start code, which is the only kind the Mac sends, or the end. */
+    fun nextStart(bytes: ByteArray, from: Int): Int {
+        var index = from
         while (index + 3 < bytes.size) {
             val third = bytes[index + 2].toInt()
             if (third != 0 && third != 1) {
                 index += 3
-            } else if (bytes[index].toInt() == 0 && bytes[index + 1].toInt() == 0 && third == 0 && bytes[index + 3].toInt() == 1) {
-                found += index
-                index += 4
+            } else if (third == 0 && bytes[index].toInt() == 0 && bytes[index + 1].toInt() == 0 && bytes[index + 3].toInt() == 1) {
+                return index
             } else {
                 index++
             }
         }
-        return found
+        return bytes.size
     }
 }
