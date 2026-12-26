@@ -52,7 +52,8 @@ start() {
   has_key || fail "there's no key yet. Run: scripts/ask-your-mac.sh key"
   start_docker
   noca gateway start
-  noca vm services start "$TARGET"
+  # A restart, because the helpers only notice newly allowed permissions when they start.
+  noca vm services restart "$TARGET"
   # The router only reads its key from the environment it starts in.
   noca router stop >/dev/null 2>&1 || true
   NVIDIA_API_KEY="$(security find-generic-password -a "$USER" -s "$KEY_ITEM" -w)" noca router start

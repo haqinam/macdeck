@@ -10,7 +10,7 @@ The work is done by [NOCA](https://github.com/NVIDIA/NOCA), NVIDIA's open-source
 - **It can be tricked.** A web page, email or file can contain instructions meant for it. Read what it asks to do before you allow it.
 - **It uses an AI model you choose.** Screenshots and text from the desktop it works on go to that model's provider, who may charge for them.
 - **Start with a separate desktop.** Option A gives it a virtual machine with none of your files. Option B lets it use your own Mac, with your accounts and everything in them.
-- **Its helpers listen on your network.** They accept connections on ports 8000 to 8002 from any network your Mac joins, and refuse any request without their private token.
+- **Its helpers listen on your network.** They accept connections on ports 8000 to 8002 from any network your Mac joins, and refuse any request without their private token. NOCA's gateway also listens on every network, on port 8080.
 
 You need an Apple silicon Mac and [Homebrew](https://brew.sh). If you use Docker Desktop, leave out `docker`, `colima` and the two lines about Colima below.
 
@@ -50,7 +50,7 @@ noca vm list
 noca vm add local --name local --service-tag "$NOCA_TAG"
 ```
 
-Then allow `computer_controller` under Screen Recording and Accessibility in System Settings → Privacy & Security, and run `noca vm services restart local`.
+Then allow `computer_controller` under Screen Recording and Accessibility in System Settings → Privacy & Security, and run `noca vm services restart local`. macOS won't ask for this by itself. In each list, click +, press ⌘⇧G and enter `~/.noca/services/0.0.1/computer_controller`, because the folder is hidden.
 
 ## 4. Link it
 
