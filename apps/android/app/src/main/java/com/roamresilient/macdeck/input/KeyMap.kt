@@ -43,6 +43,56 @@ object KeyMap {
         }
     }
 
+    sealed interface Stroke {
+        data class Key(val code: String) : Stroke
+        data class Text(val text: String) : Stroke
+    }
+
+    /** Dictation can deliver several lines at once. Return and Tab have to be real key presses to work everywhere. */
+    fun strokes(text: String): List<Stroke> = buildList {
+        val run = StringBuilder()
+        fun endRun() {
+            if (run.isNotEmpty()) add(Stroke.Text(run.toString()))
+            run.clear()
+        }
+        text.forEachIndexed { index, character ->
+            when {
+                character == '\n' && index > 0 && text[index - 1] == '\r' -> {}
+                character == '\t' || character in newlines -> {
+                    endRun()
+                    add(Stroke.Key(if (character == '\t') "Tab" else "Enter"))
+                }
+                else -> run.append(character)
+            }
+        }
+        endRun()
+    }
+
+    private const val newlines = "\n\r\u000B\u000C\u0085\u2028\u2029"
+
+    /** The modifiers to send with a key. Caps Lock is applied here, because pressing it remotely doesn't turn it on. */
+    fun modifiers(code: String, held: Set<Modifier>, capsLock: Boolean): Set<Modifier> =
+        if (capsLock && code.startsWith("Key") && Modifier.CMD !in held && Modifier.CTRL !in held) held + Modifier.SHIFT else held
+
+    fun isModifier(code: String) = listOf("Meta", "Shift", "Alt", "Control").any { code.startsWith(it) }
+
+    /**
+     * The name of the key that was pressed. The Mac applies its own layout, so it needs to know where the key is,
+     * and Android names keys by what they type. [scanCode] says where, and is 0 when nobody pressed a real key.
+     */
+    fun forKey(keyCode: Int, scanCode: Int): String? {
+        val code = forKeyCode(keyCode) ?: return null
+        val place = when (scanCode) {
+            in 2..13 -> "1234567890-="[scanCode - 2]
+            in 16..27 -> "QWERTYUIOP[]"[scanCode - 16]
+            in 30..41 -> "ASDFGHJKL;'`"[scanCode - 30]
+            43 -> '\\'
+            in 44..53 -> "ZXCVBNM,./"[scanCode - 44]
+            else -> return code
+        }
+        return forText(place.toString())?.code ?: code
+    }
+
     /** The name of a key on an attached keyboard, or null for keys that belong to this device. */
     fun forKeyCode(keyCode: Int): String? = when (keyCode) {
         in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z -> "Key${'A' + (keyCode - KeyEvent.KEYCODE_A)}"
