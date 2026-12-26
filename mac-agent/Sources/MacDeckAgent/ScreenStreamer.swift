@@ -475,6 +475,11 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
         switch type {
         case .screen:
             guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+            if config.codec == "hevc" {
+                // Captures carry only a CGColorSpace, which the encoder ignores. Unlabeled, it would convert to P3 twice.
+                CVBufferSetAttachment(pixelBuffer, kCVImageBufferColorPrimariesKey, kCVImageBufferColorPrimaries_P3_D65, .shouldPropagate)
+                CVBufferSetAttachment(pixelBuffer, kCVImageBufferTransferFunctionKey, kCVImageBufferTransferFunction_sRGB, .shouldPropagate)
+            }
             latestFrame = pixelBuffer
             refinementsLeft = 8
             encodeLatest()

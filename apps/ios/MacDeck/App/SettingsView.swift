@@ -60,6 +60,8 @@ struct SettingsView: View {
                         }
                 }
             }
+            // The app is tinted white, which would hide the white knob of a switch that is on.
+            .toggleStyle(SwitchToggleStyle(tint: .green))
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
