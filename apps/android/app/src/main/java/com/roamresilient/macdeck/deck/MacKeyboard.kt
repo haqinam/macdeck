@@ -22,9 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -170,6 +172,7 @@ private fun Cap(key: KeyCap, typist: Typist, legendLight: Float, modifier: Modif
     val on by animateFloatAsState(if (isOn) 1f else 0f, spring(stiffness = 1200f))
     val usesShift = Key.SHIFT in session.activeModifiers
     val legend = rememberLegend(key)
+    val corners = remember(key) { corners(key) }
 
     Box(
         modifier
@@ -229,7 +232,7 @@ private fun Cap(key: KeyCap, typist: Typist, legendLight: Float, modifier: Modif
                     drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.34f * pressed.coerceAtMost(1f)), Color.Transparent), radius = radius), radius)
                 }
                 scale(1 - 0.05f * pressed) {
-                    drawCap(lit)
+                    drawCap(lit, corners)
                     val ink = lerp(Color.White, Color.Black, lit).copy(alpha = 0.35f + 0.65f * legendLight)
                     if (key.code == "Space") {
                         val bar = Size(34.dp.toPx(), 3.dp.toPx())
@@ -247,16 +250,21 @@ private fun Cap(key: KeyCap, typist: Typist, legendLight: Float, modifier: Modif
 
 private val gap = 5.dp
 
-private fun DrawScope.drawCap(lit: Float) {
-    val inset = gap.toPx() / 2
-    val cap = Size(size.width - 2 * inset, size.height - 2 * inset)
-    drawRoundRect(Color.White.copy(alpha = 0.1f + 0.9f * lit), Offset(inset, inset), cap, CornerRadius(11.dp.toPx()))
+/** Keys in the slab's corners follow its curve. */
+private fun DrawScope.drawCap(lit: Float, corners: List<Float>) {
+    fun outline(inset: Float) = Path().apply {
+        val (topLeft, topRight, bottomRight, bottomLeft) = corners.map { CornerRadius(it.dp.toPx() - inset) }
+        val edge = gap.toPx() / 2 + inset
+        addRoundRect(RoundRect(edge, edge, size.width - edge, size.height - edge, topLeft, topRight, bottomRight, bottomLeft))
+    }
+    drawPath(outline(0f), Color.White.copy(alpha = 0.1f + 0.9f * lit))
     val line = 0.75.dp.toPx()
-    drawRoundRect(
-        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.04f)), inset, size.height - inset),
-        Offset(inset + line / 2, inset + line / 2), Size(cap.width - line, cap.height - line),
-        CornerRadius(11.dp.toPx() - line / 2), style = Stroke(line),
-    )
+    drawPath(outline(line / 2), Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.04f))), style = Stroke(line))
+}
+
+private fun corners(key: KeyCap): List<Float> {
+    val slab = listOf(macKeyRows.first().first(), macKeyRows.first().last(), macKeyRows.last().last(), macKeyRows.last().first())
+    return slab.map { if (it === key) 20f else 11f }
 }
 
 /** What's written on a key. Its size belongs to the key, not to the text size the person chose, which couldn't fit. */

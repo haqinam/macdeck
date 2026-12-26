@@ -4,9 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Rect
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
-import android.view.Choreographer
 import android.view.HapticFeedbackConstants
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -23,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -52,6 +50,8 @@ import com.roamresilient.macdeck.link.MacSession.Button
 import com.roamresilient.macdeck.link.Vec
 import com.roamresilient.macdeck.stage.TouchPadTarget
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.min
 
@@ -61,7 +61,7 @@ import kotlin.math.min
 fun TouchPad(session: MacSession, target: TouchPadTarget?, modifier: Modifier = Modifier, coversPicture: Boolean = false) {
     val density = LocalDensity.current.density
     val scope = rememberCoroutineScope()
-    val pad = remember(session, density) { Pad(session, density, Bloom(scope)) }
+    val pad = remember(session, density) { Pad(session, density, scope) }
     pad.target = target
     pad.coversPicture = coversPicture
     DisposableEffect(pad) { onDispose { pad.gestures.stop() } }
@@ -148,8 +148,9 @@ private class Bloom(private val scope: CoroutineScope) {
 
 /** Reads Android's events, and does what the gestures say. */
 @OptIn(ExperimentalComposeUiApi::class)
-private class Pad(private val session: MacSession, private val density: Float, val bloom: Bloom) : TouchPadGestures.Mac {
-    val gestures = TouchPadGestures(this, FrameClock)
+private class Pad(private val session: MacSession, private val density: Float, scope: CoroutineScope) : TouchPadGestures.Mac {
+    val bloom = Bloom(scope)
+    val gestures = TouchPadGestures(this, FrameClock(scope))
     var view: View? = null
     var target: TouchPadTarget? = null
     var origin = Offset.Zero
@@ -272,32 +273,23 @@ private class Pad(private val session: MacSession, private val density: Float, v
     }
 }
 
-private object FrameClock : TouchPadGestures.Clock {
-    private val handler by lazy { Handler(Looper.getMainLooper()) }
-
+private class FrameClock(private val scope: CoroutineScope) : TouchPadGestures.Clock {
     override fun after(milliseconds: Long, action: () -> Unit): TouchPadGestures.Timer {
-        val run = Runnable(action)
-        handler.postDelayed(run, milliseconds)
-        return TouchPadGestures.Timer { handler.removeCallbacks(run) }
+        val job = scope.launch {
+            delay(milliseconds)
+            action()
+        }
+        return TouchPadGestures.Timer { job.cancel() }
     }
 
     override fun everyFrame(step: (Double) -> Unit): TouchPadGestures.Timer {
-        val choreographer = Choreographer.getInstance()
-        val frame = object : Choreographer.FrameCallback {
-            var last = 0L
-            var isRunning = true
-
-            override fun doFrame(now: Long) {
-                val elapsed = if (last == 0L) 1.0 / 120 else min((now - last) / 1e9, 0.05)
+        val job = scope.launch {
+            var last = withFrameNanos { it }
+            while (isActive) withFrameNanos { now ->
+                step(min((now - last) / 1e9, 0.05))
                 last = now
-                step(elapsed)
-                if (isRunning) choreographer.postFrameCallback(this)
             }
         }
-        choreographer.postFrameCallback(frame)
-        return TouchPadGestures.Timer {
-            frame.isRunning = false
-            choreographer.removeFrameCallback(frame)
-        }
+        return TouchPadGestures.Timer { job.cancel() }
     }
 }

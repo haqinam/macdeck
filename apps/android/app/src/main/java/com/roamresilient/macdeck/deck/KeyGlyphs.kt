@@ -1,6 +1,7 @@
 package com.roamresilient.macdeck.deck
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -47,10 +48,14 @@ enum class KeyGlyph(path: String, private val isFilled: Boolean = false) {
 
     /** Centered in the space there is. [glow] is how strongly light spills around it. */
     fun DrawScope.draw(size: Dp, color: Color, glow: Float = 0f, center: Offset = this.center) {
+        if (glow > 0f) {
+            val radius = size.toPx()
+            val light = Brush.radialGradient(listOf(Color.White.copy(alpha = 0.16f * glow), Color.Transparent), center, radius)
+            drawCircle(light, radius, center)
+        }
         val scale = size.toPx() / 24
         translate(center.x - 12 * scale, center.y - 12 * scale) {
             scale(scale, Offset.Zero) {
-                if (glow > 0f) for (width in GLOW) drawPath(path, Color.White, 0.05f * glow, stroke(width))
                 if (isFilled) drawPath(path, color, style = Fill)
                 drawPath(path, color, style = stroke(if (isFilled) 0.9f else 1.9f))
             }
@@ -60,8 +65,6 @@ enum class KeyGlyph(path: String, private val isFilled: Boolean = false) {
     private fun stroke(width: Float) = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
     companion object {
-        private val GLOW = floatArrayOf(4f, 6.5f, 9f, 11.5f)
-
         /** Null for fn, which is written out. */
         fun of(key: Key) = when (key) {
             Key.CTRL -> CONTROL

@@ -166,7 +166,7 @@ private fun CreaseKey(
                     Size(key.width + 2 * grownBy, key.height + 2 * grownBy),
                     CornerRadius(key.height / 2 + grownBy),
                 )
-                if (glow > 0f) for (step in 1..6) capsule(step * 1.5.dp.toPx(), Color.White.copy(alpha = 0.06f * glow))
+                if (glow > 0f) for (step in 1..14) capsule(step * 0.7.dp.toPx(), Color.White.copy(alpha = 0.026f * glow))
                 if (light > 0f) capsule(0f, Color.White.copy(alpha = light))
                 else if (isHovered) capsule(0f, Color.White.copy(alpha = 0.12f))
                 legend(lerp(Color.White, Color.Black, light))

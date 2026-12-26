@@ -12,9 +12,9 @@ private class Field(private var text: String = "") : TypedText.Mac {
     val keys = mutableListOf<String>()
 
     private fun edge(forward: Boolean): Int {
-        val breaks = BreakIterator.getCharacterInstance().apply { setText(text) }
-        val edge = if (forward) breaks.following(cursor.coerceAtMost(text.length - 1)) else breaks.preceding(cursor)
-        return if (edge == BreakIterator.DONE) cursor else edge
+        val breaks = BreakIterator.getCharacterInstance().also { it.setText(text) }
+        val edges = generateSequence(breaks.first()) { breaks.next().takeIf { it != BreakIterator.DONE } }.toList()
+        return if (forward) edges.first { it > cursor } else edges.last { it < cursor }
     }
 
     override fun type(text: String) {
@@ -133,7 +133,7 @@ class TypedTextTest {
             val field = Field()
             val typed = TypedText(field)
             repeat(40) {
-                val cluster = BreakIterator.getCharacterInstance().apply { setText(typed.toString()) }
+                val cluster = BreakIterator.getCharacterInstance().also { it.setText(typed.toString()) }
                 fun edge(): Int = random.nextInt(typed.length + 1).let { if (cluster.isBoundary(it)) it else cluster.preceding(it) }
                 when (random.nextInt(8)) {
                     0, 1 -> typed.commit(pieces.random(random))
