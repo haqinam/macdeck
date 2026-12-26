@@ -11,8 +11,8 @@ android {
         applicationId = "com.roamresilient.macdeck"
         minSdk = 28
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     buildTypes {
@@ -55,7 +55,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
     implementation("androidx.window:window:1.5.1")
     implementation("com.squareup.okhttp3:okhttp:5.3.2")
-    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    implementation("com.google.zxing:core:3.5.4")
     implementation("com.android.billingclient:billing:8.0.0")
     constraints {
         implementation("androidx.fragment:fragment:1.8.9") {

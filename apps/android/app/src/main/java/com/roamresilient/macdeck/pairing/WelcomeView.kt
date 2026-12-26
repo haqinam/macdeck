@@ -1,7 +1,5 @@
 package com.roamresilient.macdeck.pairing
 
-import android.app.Activity
-import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.snap
@@ -47,14 +45,12 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.roamresilient.macdeck.app.LocalSession
 import com.roamresilient.macdeck.app.SheetBody
 import com.roamresilient.macdeck.design.Ambience
@@ -74,8 +70,8 @@ import kotlin.math.floor
 @Composable
 fun WelcomeView() {
     val session = LocalSession.current
-    val activity = LocalActivity.current
     val scope = rememberCoroutineScope()
+    var isScanning by rememberSaveable { mutableStateOf(false) }
     var isTyping by rememberSaveable { mutableStateOf(false) }
     var isPairing by remember { mutableStateOf(false) }
     var problem by rememberSaveable { mutableStateOf<String?>(null) }
@@ -93,40 +89,45 @@ fun WelcomeView() {
         }
     }
 
-    WelcomeScene(
-        isRejected = session.phase == MacSession.Phase.Rejected,
-        problem = problem,
-        isPairing = isPairing,
-        onScan = {
-            problem = null
-            activity?.scan(onProblem = { problem = it }) { text ->
-                val (address, pin) = MacFinder.parse(text) ?: (null to null)
-                if (address == null || pin == null) problem = MacFinder.NOT_MACDECK else pair(address, pin)
-            }
-        },
-        onType = {
-            problem = null
-            isTyping = true
-        },
-    )
+    // The scanner covers it, so it isn't read out either.
+    Box(if (isScanning) Modifier.clearAndSetSemantics {} else Modifier) {
+        WelcomeScene(
+            isRejected = session.phase == MacSession.Phase.Rejected,
+            problem = problem,
+            isPairing = isPairing,
+            onScan = {
+                problem = null
+                isScanning = true
+            },
+            onType = {
+                problem = null
+                isTyping = true
+            },
+        )
+    }
+    if (isScanning) {
+        ScannerView(
+            onClose = { isScanning = false },
+            onType = {
+                isScanning = false
+                isTyping = true
+            },
+            onFailed = {
+                isScanning = false
+                problem = "The camera didn't open. Try again, or enter the address instead."
+            },
+        ) { text ->
+            isScanning = false
+            val (address, pin) = MacFinder.parse(text) ?: (null to null)
+            if (address == null || pin == null) problem = MacFinder.NOT_MACDECK else pair(address, pin)
+        }
+    }
     if (isTyping) {
         ManualPairingSheet(onDismiss = { isTyping = false }) { address, pin ->
             isTyping = false
             pair(address, pin)
         }
     }
-}
-
-/** Google's scanner brings its own camera screen, so MacDeck never asks for the camera. */
-private fun Activity.scan(onProblem: (String) -> Unit, onFound: (String) -> Unit) {
-    val failed = "Google's code scanner didn't open. Try again in a moment, or enter the address instead."
-    val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()
-    // Closing it without a code isn't a problem to talk about.
-    runCatching {
-        GmsBarcodeScanning.getClient(this, options).startScan()
-            .addOnSuccessListener { onFound(it.rawValue.orEmpty()) }
-            .addOnFailureListener { onProblem(failed) }
-    }.onFailure { onProblem(failed) }
 }
 
 @Composable
