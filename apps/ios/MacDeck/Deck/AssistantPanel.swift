@@ -2,10 +2,15 @@ import SwiftUI
 
 /// The task NOCA is doing: its plan, what it needs from the person, and a way to stop it.
 struct AssistantPanel: View {
+    /// `.secondary` sinks into the glass when the light behind it is colorful.
+    static let quiet = Color.white.opacity(0.75)
+
     @Environment(MacSession.self) private var session
     @Environment(StageControls.self) private var controls
     @Environment(Preferences.self) private var preferences
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The request whose Allow button is ready to press.
+    @State private var readyAskID: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -44,7 +49,7 @@ struct AssistantPanel: View {
                 Text(summary(task)).contentTransition(.opacity)
             }
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Self.quiet)
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)
@@ -67,7 +72,7 @@ struct AssistantPanel: View {
         if !task.unmet.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Not done or not confirmed").font(.subheadline.weight(.semibold))
-                ForEach(task.unmet, id: \.self) { Text($0).font(.subheadline).foregroundStyle(.secondary) }
+                ForEach(task.unmet, id: \.self) { Text($0).font(.subheadline).foregroundStyle(Self.quiet) }
             }
         }
     }
@@ -84,7 +89,7 @@ struct AssistantPanel: View {
                     Text(step.title).lineLimit(3)
                 }
                 .font(.subheadline)
-                .foregroundStyle(step.state == .waiting ? .secondary : .primary)
+                .foregroundStyle(step.state == .waiting ? Self.quiet : .white)
                 .accessibilityElement(children: .combine)
             }
         }
@@ -123,6 +128,15 @@ struct AssistantPanel: View {
                         controls.showsAssistant = false
                         session.clearTask()
                     }
+                } else if let ask = task.ask {
+                    if ask.isPermission {
+                        Button("Don't Allow") { session.decide(ask, allows: false) }
+                        Button("Allow") { session.decide(ask, allows: true) }
+                            .buttonStyle(PanelButtonStyle(isMain: true))
+                            .disabled(readyAskID != ask.id)
+                    } else {
+                        Button("Answer") { controls.composing = .answer(ask) }.buttonStyle(PanelButtonStyle(isMain: true))
+                    }
                 } else if task.state == .paused {
                     Button("Continue") { session.resumeTask() }
                 } else if task.isWorking {
@@ -132,13 +146,19 @@ struct AssistantPanel: View {
             }
         }
         .buttonStyle(PanelButtonStyle())
+        // Allow appears where other buttons were. A tap already on its way to one of those must not become a yes.
+        .task(id: task.ask?.id) {
+            guard let id = task.ask?.id else { return }
+            try? await Task.sleep(for: .seconds(0.8))
+            if !Task.isCancelled { readyAskID = id }
+        }
     }
 }
 
-/// Something NOCA can't go on without. It shows all of what a yes would allow.
+/// Something NOCA can't go on without. It shows all of what a yes would allow. The buttons that answer it are
+/// in the footer, where a short panel can't push them out of sight.
 private struct AskCard: View {
     @Environment(MacSession.self) private var session
-    @Environment(StageControls.self) private var controls
     let ask: AssistantStatus.Ask
 
     var body: some View {
@@ -150,14 +170,10 @@ private struct AskCard: View {
                         if !action.detail.isEmpty {
                             Text(action.detail)
                                 .font(.footnote.monospaced())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(AssistantPanel.quiet)
                                 .textSelection(.enabled)
                         }
                     }
-                }
-                HStack(spacing: 10) {
-                    Button("Don't Allow") { session.decide(ask, allows: false) }.buttonStyle(PanelButtonStyle())
-                    Button("Allow") { session.decide(ask, allows: true) }.buttonStyle(PanelButtonStyle(isMain: true))
                 }
                 if let kind = ask.lastingPermission {
                     VStack(alignment: .leading, spacing: 4) {
@@ -167,12 +183,11 @@ private struct AskCard: View {
                             .buttonStyle(PressStyle())
                         Text("It could then send, buy or delete things without asking.")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AssistantPanel.quiet)
                     }
                 }
             } else {
                 Text(ask.question).textSelection(.enabled)
-                Button("Answer") { controls.composing = .answer(ask) }.buttonStyle(PanelButtonStyle(isMain: true))
             }
         }
         .padding(16)
@@ -188,9 +203,9 @@ private struct PanelButtonStyle: ButtonStyle {
         configuration.label
             .font(.subheadline.weight(.semibold))
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .minimumScaleFactor(0.7)
             .foregroundStyle(isMain ? .black : .white)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 6)
             .frame(maxWidth: .infinity, minHeight: 46)
             .background(isMain ? .white : .white.opacity(0.12), in: .capsule)
             .contentShape(.capsule)
