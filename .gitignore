@@ -3,3 +3,12 @@ mac-agent/.build/
 mac-agent/.swiftpm/
 demo-server/sandbox-home/
 *.log
+xcuserdata/
+apps/ios/build/
+apps/android/.gradle/
+apps/android/build/
+apps/android/app/build/
+apps/android/local.properties
+
+# App Store Connect API keys never belong in the repo.
+*.p8

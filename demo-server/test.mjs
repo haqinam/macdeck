@@ -141,7 +141,63 @@ async function runTests() {
   assert.equal(term.exitCode, 0);
   assert.match(term.stdout, /galaxy-z-fold-7/);
 
-  console.log('ALL 8 MACDECK PROTOCOL & CONTROL TESTS PASSED');
+  // 9. Native client: header token, its own pointer, and the pointer's position echoed back
+  await new Promise((resolve, reject) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${TEST_PORT}/ws?device=iPhone+Duo&cursor=client`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    ws.binaryType = 'arraybuffer';
+    const seen = new Set();
+    const timeout = setTimeout(() => reject(new Error(`Native client saw only ${[...seen]}`)), 6000);
+    ws.onopen = () => ws.send(JSON.stringify({ t: 'mouse.move', dx: 10, dy: 0, n: 7 }));
+    ws.onmessage = ({ data }) => {
+      if (typeof data !== 'string') return;
+      const message = JSON.parse(data);
+      if (message.t !== 'cursor' || message.n === 7) seen.add(message.t);
+      if (['cursor', 'cursor.image', 'glow', 'route'].every((t) => seen.has(t))) {
+        clearTimeout(timeout);
+        ws.close();
+        resolve();
+      }
+    };
+    ws.onerror = () => reject(new Error('Native client was refused'));
+  });
+
+  // 10. Ask Your Mac: touching the desktop pauses a task, and nothing runs without a yes
+  await new Promise((resolve, reject) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${TEST_PORT}/ws?device=iPhone+Duo&cursor=client`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const send = (message) => ws.send(JSON.stringify(message));
+    const seen = [];
+    let answered = false;
+    const timeout = setTimeout(() => reject(new Error(`The task went ${seen}`)), 20000);
+    ws.onopen = () => send({ t: 'assistant.start', text: 'Tidy my screenshots' });
+    ws.onmessage = ({ data }) => {
+      if (typeof data !== 'string') return;
+      const message = JSON.parse(data);
+      const task = message.t === 'assistant' && message.data.task;
+      if (!task) return;
+      if (task.state !== seen.at(-1)) seen.push(task.state);
+      if (task.state === 'working' && !seen.includes('paused')) send({ t: 'mouse.move', dx: 1, dy: 0, n: 1 });
+      if (task.state === 'paused') send({ t: 'assistant.resume' });
+      if (task.state === 'asking' && !answered) {
+        answered = true;
+        send({ t: 'assistant.decide', id: 'not this one', allow: true });
+        send({ t: 'assistant.decide', id: task.ask.id });
+      }
+      if (task.state === 'failed') {
+        clearTimeout(timeout);
+        ws.close();
+        try {
+          assert.deepEqual(seen, ['starting', 'working', 'paused', 'working', 'asking', 'failed']);
+          resolve();
+        } catch (error) { reject(error); }
+      }
+    };
+  });
+
+  console.log('ALL 10 MACDECK PROTOCOL & CONTROL TESTS PASSED');
 }
 
 try {

@@ -1,76 +1,154 @@
-# MacDeck Wire Protocol v1
+# MacDeck protocol, version 2
 
-Both the native Swift macOS host agent (`mac-agent/`) and the development simulator (`demo-server/`) implement this exact protocol so the PWA client (`web-client/`) works identically against both.
+How clients talk to the Mac app. The source of truth is `WebServer.swift` in `mac-agent/`, and `MacSession.swift` in `apps/ios/`.
 
-## Transport
+The Mac listens on port 9455 for HTTP and WebSocket. Tailscale can also serve that port as HTTPS on 443. Without the local network setting, the Mac drops connections that don't come from loopback, `100.64.0.0/10` or Tailscale's IPv6 range.
 
-- **HTTP(S)**: Serves static PWA files from `web-client/` on port `9455` (proxied over HTTPS via `tailscale serve` on port `443`).
-- **REST API** (requires `Authorization: Bearer <token>` header except `/api/health` and `/api/pair`):
-  - `GET /api/health` -> `{ ok, app, version, mode, hostname, tailscaleUrl, lanUrl, displays, requiresPairing }`
-  - `POST /api/pair` `{ pin, deviceName }` -> `{ token, sessionId, macInfo }`
-  - `GET /api/state` -> full system state snapshot (displays, volume, brightness, darkMode, caffeinate, battery, runningApps, installedApps, activeApp, clipboardPreview, tailscale, quality)
-  - `GET /api/files?path=<relativeOrAbs>` -> directory listing
-  - `GET /api/files/download?path=<path>` -> binary file download
-  - `POST /api/files/upload?dir=<dir>&name=<filename>` -> raw file body upload to Mac (`~/Downloads` default)
-  - `POST /api/files/reveal` `{ path }` -> reveal file in Finder
-  - `POST /api/terminal/exec` `{ command, cwd? }` -> `{ exitCode, stdout, stderr, cwd }`
-- **WebSocket**: `ws(s)://<host>/ws?token=<token>&device=<name>`
-  - Supports **text JSON frames** for control & state synchronization and **binary frames** for low-latency video & audio streams.
+## HTTP
 
-## Binary Frame Header (16 bytes, big-endian)
+Requests need `Authorization: Bearer <token>`, or `?token=` where a header can't be set. Only `/api/health`, `/api/pair` and the web app's files are open. Every response closes the connection. Errors are `{ "error": "..." }`, and 401 means the token is missing or was removed.
 
-| Offset | Size | Field | Description |
-|--------|------|-------|-------------|
-| 0 | 1 | `type` | `0x01` = JPEG frame, `0x02` = H.264 Annex-B video packet, `0x03` = PCM Int16 Stereo 48kHz audio packet |
-| 1 | 1 | `flags` | Bit 0: keyframe (H.264), Bit 1: cursor included |
-| 2 | 2 | `displayId` | Active display index (uint16) |
-| 4 | 2 | `width` | Frame width in pixels (uint16) |
-| 6 | 2 | `height` | Frame height in pixels (uint16) |
-| 8 | 4 | `seq` | Monotonic frame sequence number (uint32) |
-| 12 | 4 | `timestampMs` | Capture timestamp in ms mod 2^32 (uint32) |
-| 16+ | N | `payload` | Encoded video/audio bytes |
+| Request | Response |
+| --- | --- |
+| `GET /api/health` | `ok`, `app` (always `MacDeck`), `version`, `mode`, `protocol` (2), `hostname`, `port`, `requiresPairing`, `tailscaleIP`, `tailscaleDNS`, `tailscaleUrl`, `lanIP`, `lanUrl`. Unknown addresses are empty strings. |
+| `POST /api/pair` with `{ pin, deviceName? }` | `{ token, sessionId, deviceName, hostname }`. 401 for a wrong code, 429 after eight in five minutes. |
+| `GET /api/state` | The [state](#state) object. |
+| `GET /api/icon?bundle=<id>` or `?path=<app path>` | PNG, or 404. |
+| `GET /api/files?path=` | `{ path, parent, home, entries: [{ name, path, isDirectory, size, modifiedAt }] }`. Hidden files are left out. No path means the home folder. |
+| `GET /api/files/download?path=` | The file's bytes. |
+| `POST /api/files/upload?dir=&name=` with the bytes | `{ ok, path, size }`. No `dir` means Downloads. A file with the same name is replaced. |
+| `POST /api/files/reveal` with `{ path }` | `{ ok }`, and Finder shows the file. |
+| `POST /api/terminal/exec` with `{ command, cwd? }` | `{ exitCode, stdout, stderr, cwd }`. Runs in zsh for up to 20 seconds. 423 while paused. |
 
-## JSON Control Messages (Client -> Host)
+A request body can be 64 KB, or 100 MB with a valid token.
 
-- **Stream config & flow control**:
-  - `{ t: "stream.config", displayIndex, fps, quality, scale, codec: "auto"|"h264"|"jpeg", audio: bool }`
-  - `{ t: "stream.ack", seq, clientTs }` (used for RTT + adaptive backpressure)
-  - `{ t: "ping", ts }` -> Host replies `{ t: "pong", ts, hostTs }`
-- **Pointer & Trackpad**:
-  - `{ t: "mouse.move", dx, dy }` (relative trackpad delta in logical points)
-  - `{ t: "mouse.abs", x, y }` (normalized `0.0..1.0` coordinates on active display)
-  - `{ t: "mouse.down", button: "left"|"right"|"middle", x?, y? }`
-  - `{ t: "mouse.up", button: "left"|"right"|"middle", x?, y? }`
-  - `{ t: "mouse.click", button: "left"|"right"|"middle", count: 1|2|3, x?, y? }`
-  - `{ t: "mouse.scroll", dx, dy, phase?: "began"|"changed"|"ended" }`
-  - `{ t: "gesture", name: "mission_control"|"app_expose"|"space_left"|"space_right"|"launchpad"|"show_desktop"|"zoom_in"|"zoom_out"|"smart_zoom" }`
-- **Keyboard**:
-  - `{ t: "key.down", code, key?, modifiers?: ["cmd","opt","ctrl","shift","fn"] }`
-  - `{ t: "key.up", code, key?, modifiers?: [...] }`
-  - `{ t: "key.tap", code, key?, modifiers?: [...] }`
-  - `{ t: "key.text", text }` (full Unicode / dictation / native mobile keyboard string)
-  - `{ t: "shortcut", name }` (named macOS shortcuts like `spotlight`, `app_switcher`, `force_quit`, `screenshot`, `lock_screen`, `emoji`, `copy`, `paste`, `cut`, `undo`, `redo`, `save`, `find`, `select_all`, `new_tab`, `close_window`, `quit_app`, `refresh`)
-- **System Controls**:
-  - `{ t: "sys.volume", value: 0..100 }` / `{ t: "sys.mute", muted: bool }`
-  - `{ t: "sys.brightness", value: 0..100 }`
-  - `{ t: "sys.media", action: "play_pause"|"next"|"prev"|"stop" }`
-  - `{ t: "sys.power", action: "lock"|"sleep_display"|"sleep"|"restart"|"shutdown", confirm?: true }`
-  - `{ t: "sys.toggle", name: "dark_mode"|"caffeinate"|"dnd", value?: bool }`
-  - `{ t: "sys.display", index: number }`
-- **Apps & Window Management**:
-  - `{ t: "app.activate", bundleId }`
-  - `{ t: "app.quit", bundleId }`
-  - `{ t: "app.hide", bundleId }`
-  - `{ t: "app.launch", nameOrPath }`
-  - `{ t: "window.tile", layout: "left"|"right"|"top"|"bottom"|"maximize"|"center"|"minimize"|"close"|"fullscreen" }`
-- **Clipboard**:
-  - `{ t: "clipboard.get" }`
-  - `{ t: "clipboard.set", text, paste?: bool }`
+**Pairing.** The code is six digits. It changes after each successful pairing and after 20 wrong tries, unless it was fixed with `MACDECK_PIN` or `--pin`. The QR code holds `<address>/?pin=<code>`. A token is 64 hex characters and lasts until the device is removed.
 
-## JSON Messages (Host -> Client)
+## WebSocket
 
-- `{ t: "state", data: { ... } }` (pushed on connect & whenever system state changes)
-- `{ t: "clipboard", text, updatedAt }`
-- `{ t: "pong", ts, hostTs }`
-- `{ t: "toast", level: "info"|"success"|"warn"|"error", message }`
-- `{ t: "error", message }`
+Connect to `/ws` with the token as a header or `?token=`. These query items are optional:
+
+| Item | Meaning |
+| --- | --- |
+| `device` | Name shown on the Mac. |
+| `cursor=client` | Marks a native client. It draws the pointer itself, gets `cursor`, `cursor.image`, `glow`, `route` and `focus`, and must send something at least every 10 seconds or it is disconnected. |
+| `codec`, `fps`, `quality`, `scale` | First stream settings, with the same limits as `stream.config`. |
+
+The iOS app sends `cursor=client&codec=hevc&fps=120&quality=90&scale=2`, or 60 fps with "Extra smooth motion" off.
+
+JSON goes in text frames, with the message type in `t`. Video and sound go in binary frames. Don't split a message over several frames: the Mac doesn't reassemble them. A message can't be larger than 32 MB.
+
+### Video and sound
+
+Each binary message has a 16-byte big-endian header, then the payload.
+
+| Offset | Size | Field |
+| --- | --- | --- |
+| 0 | 1 | Type: 1 JPEG, 2 H.264, 3 sound, 4 HEVC |
+| 1 | 1 | Flags: bit 0 is set on frames that decode on their own. Bit 1 is always set for video and means nothing. |
+| 2 | 2 | Display index |
+| 4 | 2 | Width in pixels. For sound, 48000, the sample rate. |
+| 6 | 2 | Height in pixels. For sound, 2, the channel count. |
+| 8 | 4 | Sequence number, which goes up by one for each video frame. Sound repeats the latest one. |
+| 12 | 4 | Send time in Unix milliseconds, modulo 2^32 |
+
+- **H.264** is Annex B with four-byte start codes, Main profile, no B-frames. Each keyframe starts with its SPS and PPS.
+- **HEVC** is the same, Main profile, with a VPS, SPS and PPS before each keyframe. Its colors are Display P3 with the sRGB curve, and the stream says so.
+- **Sound** is 16-bit little-endian stereo PCM.
+- The longer side is at most 2560 pixels, or 5120 for HEVC, and never more than the display has. Pictures too large for 120 frames a second are sent at 60. A still screen sends no new frames, apart from up to eight that sharpen the last picture.
+
+There is one stream, so one client's settings apply to all of them. HEVC is used only while every client asked for it. The pointer is left out of the video only when every client draws its own.
+
+### Pacing
+
+1. Send `stream.ack` with `seq` as soon as each video frame arrives.
+2. The Mac allows 3 to 16 unacknowledged frames, about one round trip plus two. Past that it skips captures before encoding them, so no H.264 frame is ever missing from the middle.
+3. If the oldest frame waits more than 1.5 seconds, that client gets nothing until the next keyframe and stops holding others back.
+4. The H.264 bitrate falls when acks show frames queueing and climbs back slowly. It starts at two thirds of the ceiling, which is `quality` × 200 kbit/s, between 3.5 and 20 Mbit/s. The floor is 1.5 Mbit/s.
+5. Send `stream.keyframe` if decoding fails.
+
+A client that never acks isn't paced.
+
+### Client to Mac
+
+Unknown messages are ignored. While paused, everything except `ping`, `stream.*` and `clipboard.get` is refused with a `toast`.
+
+| Message | Fields |
+| --- | --- |
+| `ping` | `ts`, any number. It comes back in `pong`. |
+| `stream.ack` | `seq` |
+| `stream.keyframe` | |
+| `stream.config` | Any of `displayIndex`, `fps` (5 to 120), `quality` (30 to 95), `scale` (0.5 to 2, pixels per point), `codec`, `audio`. `codec: "h264"` gives H.264 and `"hevc"` gives HEVC, or H.264 if the Mac can't encode it. Anything else, `"auto"` included, gives JPEG. |
+| `mouse.move` | `dx`, `dy` in points. `confine: true` keeps the pointer on the shown display. |
+| `mouse.abs` | `x`, `y` from 0 to 1 on the shown display |
+| `mouse.down`, `mouse.up` | `button` (`left`, `right`, `middle`), `x?`, `y?`, and `count?` on `down` |
+| `mouse.click` | `button`, `count` (default 1), `x?`, `y?`. `onlyLast: true` sends just the last click of a multi-click whose earlier clicks were already sent. |
+| `mouse.scroll` | `dx`, `dy` in pixels |
+| `gesture` | `name`: `mission_control`, `app_expose`, `space_left`, `space_right`, `launchpad`, `show_desktop`, `zoom_in`, `zoom_out`, `smart_zoom` |
+| `key.down`, `key.up`, `key.tap` | `code`, `modifiers?` from `cmd`, `opt`, `ctrl`, `shift`, `fn`. Codes are the browser's `KeyboardEvent.code` names, such as `KeyA`. |
+| `key.text` | `text`, any Unicode |
+| `shortcut` | `name`: see `triggerShortcut` in `InputController.swift` |
+| `sys.volume`, `sys.brightness` | `value`, a whole number from 0 to 100 |
+| `sys.mute` | `muted` |
+| `sys.media` | `action`: `play_pause`, `next`, `prev`, `stop` |
+| `sys.power` | `action`: `lock`, `sleep_display`, `sleep`, `restart`, `shutdown`. The last two need `confirm: true`. |
+| `sys.toggle` | `name`: `dark_mode` or `caffeinate`. `value?` sets it instead of toggling. |
+| `sys.display` | `index` of the display to show |
+| `sys.update` | Updates and restarts the Mac app |
+| `app.activate`, `app.hide`, `app.quit` | `bundleId` |
+| `app.launch` | `nameOrPath` |
+| `window.tile` | `layout`: `left`, `right`, `top`, `bottom`, `maximize`, `center`, `minimize`, `close`, `fullscreen` |
+| `clipboard.get` | |
+| `clipboard.set` | `text`, `paste?` |
+| `assistant.start` | `text`, `place?` (an `id` from `places`). Ignored while a task is running. |
+| `assistant.guide` | `text`, advice for the running task |
+| `assistant.pause`, `assistant.resume`, `assistant.stop`, `assistant.clear` | `stop` works while MacDeck is paused. `clear` forgets a task that is over or lost. |
+| `assistant.answer` | `id` of the `ask`, `text` |
+| `assistant.decide` | `id` of the `ask`, `allow`. `always: true` also allows the same `kind` of action for the rest of the task. |
+| `files.list`, `files.reveal`, `terminal.exec` | The same fields as over HTTP, plus `reqId`. The answer is `rpc.res`. |
+
+Any `mouse.move` or `mouse.abs` can carry `n`, a number that goes up. The Mac answers with the pointer's new place and the same `n`, so the client can correct its own guess. `mouse.click` does this too when it has `x`.
+
+When a client disconnects, the Mac releases any keys and buttons still held.
+
+### Mac to client
+
+| Message | Fields |
+| --- | --- |
+| `state` | `data`, the [state](#state) object. Sent on connect, on changes, and every 3 seconds. |
+| `pong` | `ts` from the `ping`, `hostTs` in Unix milliseconds |
+| `clipboard` | `text`, `updatedAt` |
+| `toast` | `level` (`info`, `success`, `warn`), `message` |
+| `rpc.res` | `reqId`, `ok`, `data` |
+| `cursor` | `x`, `y` from 0 to 1, and `n`, the last pointer number received |
+| `cursor.image` | `png` in base64, size `w`, `h` and hot spot `hx`, `hy`, all in points |
+| `glow` | `c`, eight `0xRRGGBB` numbers: the screen's average colors, four across the top half then four across the bottom. At most five times a second. |
+| `route` | `direct`, and `relay`, the Tailscale relay's name. Sent about every 12 seconds. |
+| `assistant` | `data`, the [Ask Your Mac](#ask-your-mac) status. Sent to native clients on connect and on changes. |
+| `focus` | `text`: whether the last left click landed in a text field |
+
+### State
+
+`app`, `version`, `mode`, `hostname`, `osVersion`, `paused`, `activeDisplayIndex`, `displays`, `volume`, `muted`, `brightness`, `darkMode`, `caffeinate`, `battery`, `telemetry`, `activeApp`, `runningApps`, `installedApps`, `clipboardPreview`, `network`, `permissions`, `stream`. `Models.swift` in `mac-agent/` has the type of each.
+
+A display's `width` and `height` are in pixels. Divide by its `scale` for the points `mouse.move` uses.
+
+### Ask Your Mac
+
+`places` lists the desktops NOCA is set up for: `id`, `name`, `isThisMac`. It is empty until [NOCA is set up](ASK_YOUR_MAC.md). `task` is missing when there is none:
+
+| Field | Meaning |
+| --- | --- |
+| `id`, `request`, `place` | What was asked, and where it runs |
+| `state` | `starting`, `working`, `asking`, `pausing`, `paused`, `done`, `failed` or `stopped` |
+| `steps` | `id`, `title`, and `state`: `waiting`, `working`, `done` or `failed` |
+| `doing` | What is happening right now, in a few words |
+| `ask` | `id`, `question`, `actions`. With actions it asks for permission, and each has a `title`, the full `detail`, and a `kind` (`pointer`, `browser`) if it can be allowed for the whole task. |
+| `answer`, `unmet` | The outcome, and what wasn't done or confirmed |
+| `problem`, `isLost` | What went wrong, and whether NOCA has stopped answering |
+
+`mouse.*`, `key.*`, `gesture` and `shortcut` messages pause a task that is working on this Mac.
+
+## The demo server
+
+`demo-server/server.mjs` speaks the same protocol, with these differences: video is always JPEG and isn't paced, there is no sound, the pairing code never changes, tokens last until it stops, icons are always 404, and `/api/health` has no `tailscaleIP`, `tailscaleDNS` or `lanIP`. `assistant.start` acts out a pretend task that changes nothing.

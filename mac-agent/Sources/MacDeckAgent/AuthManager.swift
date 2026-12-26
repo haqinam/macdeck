@@ -4,24 +4,40 @@ import Security
 
 final class AuthManager: ObservableObject {
     @Published private(set) var pairingPin: String
+    /// Mirrors `records` on the main thread, for the panel.
     @Published private(set) var sessions: [ConnectedSession] = []
 
     private let lock = NSLock()
+    /// The PIN to check against. `pairingPin` mirrors it on the main thread for the menu.
+    private var activePin = ""
+    /// The paired devices, guarded by `lock`. Requests arrive on other threads than the one the panel reads on.
+    private var records: [ConnectedSession] = []
     private let storageURL: URL
+    /// The list as it was last known to be good, in case the main file is damaged.
+    private let backupURL: URL
     private var failedAttempts: [String: (count: Int, resetAt: Date)] = [:]
+    private var failuresOnCurrentPin = 0
+    private let pinIsFixed: Bool
 
-    init(customPin: String? = nil) {
+    private static let maxFailuresPerHost = 8
+    private static let maxFailuresPerPin = 20
+
+    init(customPin: String? = nil, storageDirectory: URL? = nil) {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let dir = appSupport.appendingPathComponent("MacDeck", isDirectory: true)
+        let dir = storageDirectory ?? appSupport.appendingPathComponent("MacDeck", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         self.storageURL = dir.appendingPathComponent("sessions.json")
+        self.backupURL = dir.appendingPathComponent("sessions-backup.json")
 
         if let pin = customPin, pin.count >= 4 {
             self.pairingPin = pin
+            self.pinIsFixed = true
         } else {
             self.pairingPin = AuthManager.generatePin()
+            self.pinIsFixed = false
         }
 
+        self.activePin = pairingPin
         loadSessions()
     }
 
@@ -40,11 +56,31 @@ final class AuthManager: ObservableObject {
 
     func rotatePin() {
         lock.lock()
-        let next = AuthManager.generatePin()
+        rotatePinLocked()
         lock.unlock()
+    }
+
+    private func rotatePinLocked() {
+        failuresOnCurrentPin = 0
+        activePin = AuthManager.generatePin()
+        let next = activePin
         DispatchQueue.main.async {
             self.pairingPin = next
         }
+    }
+
+    /// Strips the ephemeral port, so that reconnecting doesn't reset a caller's attempt count.
+    static func hostKey(from remoteAddress: String) -> String {
+        guard let colon = remoteAddress.lastIndex(of: ":") else {
+            // IPv6 endpoints print as "address.port".
+            return remoteAddress
+        }
+        let tail = remoteAddress[remoteAddress.index(after: colon)...]
+        if remoteAddress.filter({ $0 == ":" }).count > 1 {
+            guard let dot = remoteAddress.lastIndex(of: "."), dot > colon else { return remoteAddress }
+            return String(remoteAddress[..<dot])
+        }
+        return tail.allSatisfy(\.isNumber) ? String(remoteAddress[..<colon]) : remoteAddress
     }
 
     func pair(pin: String, deviceName: String, remoteAddress: String) -> Result<ConnectedSession, PairError> {
@@ -52,21 +88,27 @@ final class AuthManager: ObservableObject {
         defer { lock.unlock() }
 
         let now = Date()
-        if let record = failedAttempts[remoteAddress], record.resetAt > now, record.count >= 8 {
+        let host = Self.hostKey(from: remoteAddress)
+        if let record = failedAttempts[host], record.resetAt > now, record.count >= Self.maxFailuresPerHost {
             return .failure(.rateLimited)
         }
 
         let trimmed = pin.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed == pairingPin else {
+        guard trimmed == activePin else {
             var count = 1
-            if let existing = failedAttempts[remoteAddress], existing.resetAt > now {
+            if let existing = failedAttempts[host], existing.resetAt > now {
                 count = existing.count + 1
             }
-            failedAttempts[remoteAddress] = (count, now.addingTimeInterval(300))
+            failedAttempts[host] = (count, now.addingTimeInterval(300))
+            failuresOnCurrentPin += 1
+            // Guesses spread over many addresses must not add up on the same PIN.
+            if failuresOnCurrentPin >= Self.maxFailuresPerPin && !pinIsFixed {
+                rotatePinLocked()
+            }
             return .failure(.invalidPin)
         }
 
-        failedAttempts.removeValue(forKey: remoteAddress)
+        failedAttempts.removeValue(forKey: host)
         let cleanName = deviceName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ? "Mobile Device"
             : String(deviceName.prefix(48))
@@ -80,9 +122,11 @@ final class AuthManager: ObservableObject {
             remoteAddress: remoteAddress,
             isConnected: true
         )
-        sessions.append(session)
+        failedAttempts = failedAttempts.filter { $0.value.resetAt > now }
+        records.append(session)
         persistSessionsLocked()
         notifyPublishedLocked()
+        if !pinIsFixed { rotatePinLocked() }
         return .success(session)
     }
 
@@ -90,24 +134,24 @@ final class AuthManager: ObservableObject {
         guard let token = token, !token.isEmpty else { return nil }
         lock.lock()
         defer { lock.unlock() }
-        guard let idx = sessions.firstIndex(where: { $0.token == token }) else {
+        guard let idx = records.firstIndex(where: { $0.token == token }) else {
             return nil
         }
-        sessions[idx].lastSeenAt = Date()
+        records[idx].lastSeenAt = Date()
         if let addr = remoteAddress {
-            sessions[idx].remoteAddress = addr
+            records[idx].remoteAddress = addr
         }
-        return sessions[idx]
+        return records[idx]
     }
 
     func setConnected(token: String, connected: Bool, deviceName: String? = nil) {
         lock.lock()
         defer { lock.unlock() }
-        guard let idx = sessions.firstIndex(where: { $0.token == token }) else { return }
-        sessions[idx].isConnected = connected
-        sessions[idx].lastSeenAt = Date()
+        guard let idx = records.firstIndex(where: { $0.token == token }) else { return }
+        records[idx].isConnected = connected
+        records[idx].lastSeenAt = Date()
         if let name = deviceName, !name.isEmpty {
-            sessions[idx].deviceName = String(name.prefix(48))
+            records[idx].deviceName = String(name.prefix(48))
         }
         notifyPublishedLocked()
     }
@@ -115,8 +159,8 @@ final class AuthManager: ObservableObject {
     func revoke(sessionId: String) -> String? {
         lock.lock()
         defer { lock.unlock() }
-        guard let idx = sessions.firstIndex(where: { $0.id == sessionId }) else { return nil }
-        let removed = sessions.remove(at: idx)
+        guard let idx = records.firstIndex(where: { $0.id == sessionId }) else { return nil }
+        let removed = records.remove(at: idx)
         persistSessionsLocked()
         notifyPublishedLocked()
         return removed.token
@@ -124,32 +168,46 @@ final class AuthManager: ObservableObject {
 
     func revokeAll() {
         lock.lock()
-        sessions.removeAll()
+        records.removeAll()
         persistSessionsLocked()
         notifyPublishedLocked()
         lock.unlock()
     }
 
     private func loadSessions() {
-        guard let data = try? Data(contentsOf: storageURL),
-              let decoded = try? JSONDecoder().decode([ConnectedSession].self, from: data) else {
-            return
-        }
-        sessions = decoded.map { s in
+        guard let saved = Self.read(storageURL) ?? Self.read(backupURL) else { return }
+        records = saved.map { s in
             var copy = s
             copy.isConnected = false
             return copy
         }
+        sessions = records
+        // Also gives an install from before there was a backup its first one.
+        persistSessionsLocked()
     }
 
+    /// Reads each device on its own, so one bad entry doesn't unpair the others. Nil if the file can't be read at all.
+    private static func read(_ url: URL) -> [ConnectedSession]? {
+        struct Entry: Decodable {
+            let session: ConnectedSession?
+            init(from decoder: Decoder) { session = try? ConnectedSession(from: decoder) }
+        }
+        guard let data = try? Data(contentsOf: url), let entries = try? JSONDecoder().decode([Entry].self, from: data) else { return nil }
+        let sessions = entries.compactMap(\.session)
+        return sessions.isEmpty && !entries.isEmpty ? nil : sessions
+    }
+
+    /// Both files are written each time, so a device that was removed can't come back from the backup.
     private func persistSessionsLocked() {
-        if let data = try? JSONEncoder().encode(sessions) {
-            try? data.write(to: storageURL, options: .atomic)
+        guard let data = try? JSONEncoder().encode(records) else { return }
+        for url in [storageURL, backupURL] {
+            try? data.write(to: url, options: .atomic)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
         }
     }
 
     private func notifyPublishedLocked() {
-        let snapshot = sessions
+        let snapshot = records
         DispatchQueue.main.async {
             self.sessions = snapshot
         }

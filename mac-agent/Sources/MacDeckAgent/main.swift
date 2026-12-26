@@ -41,11 +41,26 @@ func parseArgs() -> (port: UInt16, webRoot: URL, headless: Bool, pin: String?) {
     return (port, resolvedWebRoot, headless, pin)
 }
 
+/// An older copy would hold the port and answer phones in this one's place, so the newest one wins.
+func replaceOlderCopies() {
+    guard let identifier = Bundle.main.bundleIdentifier else { return }
+    let current = NSRunningApplication.current
+    let older = NSRunningApplication.runningApplications(withBundleIdentifier: identifier).filter {
+        $0.processIdentifier != current.processIdentifier
+            && ($0.launchDate ?? .distantPast) <= (current.launchDate ?? Date())
+    }
+    func isRunning(_ app: NSRunningApplication) -> Bool { kill(app.processIdentifier, 0) == 0 }
+    older.forEach { $0.terminate() }
+    for _ in 0..<40 where older.contains(where: isRunning) { usleep(50_000) }
+    older.filter(isRunning).forEach { $0.forceTerminate() }
+}
+
+replaceOlderCopies()
 let opts = parseArgs()
 let controller = AppController(port: opts.port, webRoot: opts.webRoot, customPin: opts.pin)
 
 print("==================================================")
-print("  MacDeck Host Agent v1.0.0")
+print("  MacDeck Host Agent v2.0.0")
 print("  Web Client : \(opts.webRoot.path)")
 print("  Pairing PIN: \(controller.auth.pairingPin)")
 if let ts = controller.network.tailscaleUrl {
@@ -56,6 +71,15 @@ if let lan = controller.network.lanUrl {
 }
 print("  Permissions: ScreenRecording=\(controller.permissions.screenRecording), Accessibility=\(controller.permissions.accessibility)")
 print("==================================================")
+
+// The installer stops MacDeck this way. Leave like Quit does, letting go of held keys.
+signal(SIGTERM, SIG_IGN)
+let stopSignal = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+stopSignal.setEventHandler {
+    controller.server.stop()
+    exit(0)
+}
+stopSignal.resume()
 
 if opts.headless {
     RunLoop.main.run()

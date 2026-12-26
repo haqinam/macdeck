@@ -11,17 +11,40 @@ final class WebServer {
     let system: SystemController
     let streamer: ScreenStreamer
 
+    /// Everything about clients and their input happens here, so nothing slow may run on it.
     private let queue = DispatchQueue(label: "com.macdeck.server", qos: .userInteractive)
     private var listener: NWListener?
+    private var isStopped = false
     private var clients: [UUID: WSClient] = [:]
     private let clientsLock = NSLock()
     private var stateTimer: DispatchSourceTimer?
+    private var pointerTimer: DispatchSourceTimer?
+    private var lastPointer: CGPoint?
+    private let cursor = CursorTracker()
+    private let pathMonitor = NWPathMonitor()
+    let wakefulness = Wakefulness()
+    let assistant = Assistant()
+    /// State snapshots and system controls run AppleScript and command line tools.
+    /// Off the server queue, they can't hold up a pointer move.
+    private let systemQueue = DispatchQueue(label: "com.macdeck.system", qos: .userInitiated)
+    /// Tailscale's tool can take seconds to answer while the network is changing.
+    private let networkQueue = DispatchQueue(label: "com.macdeck.network", qos: .utility)
+    /// Reading a folder can wait on a permission dialog, and big files take a while.
+    private let fileQueue = DispatchQueue(label: "com.macdeck.files", qos: .userInitiated, attributes: .concurrent)
 
-    var isPaused: Bool = false {
-        didSet { broadcastState() }
-    }
-    var streamConfig = StreamConfig()
-    var networkInfo: NetworkInfo
+    // Changed on the server queue, read anywhere.
+    @Guarded private(set) var isPaused = false
+    @Guarded private(set) var streamConfig = StreamConfig()
+    @Guarded private(set) var networkInfo: NetworkInfo
+    @Guarded private var lastGlow: [Int]?
+    @Guarded private var volumeTarget: Int?
+    @Guarded private var stateIsQueued = false
+    @Guarded private var networkCheckIsQueued = false
+
+    /// Called on any queue when the Mac's addresses change.
+    var onNetworkChange: ((NetworkInfo) -> Void)?
+    /// Called on any queue with what keeps devices from connecting, or nil once they can.
+    var onProblem: ((String?) -> Void)?
 
     init(port: UInt16, webRoot: URL, auth: AuthManager, input: InputController, system: SystemController, streamer: ScreenStreamer) {
         self.port = port
@@ -30,19 +53,36 @@ final class WebServer {
         self.input = input
         self.system = system
         self.streamer = streamer
-        self.networkInfo = TailscaleDiscovery.discover(port: Int(port))
+        self._networkInfo = Guarded(wrappedValue: TailscaleDiscovery.glance(port: Int(port)))
 
-        self.streamer.onPacket = { [weak self] packet, type, seq in
-            self?.broadcastBinary(packet: packet, type: type, seq: seq)
+        self.streamer.onPacket = { [weak self] packet, type, seq, isKeyframe in
+            self?.broadcastBinary(packet: packet, type: type, seq: seq, isKeyframe: isKeyframe)
+        }
+        self.streamer.mayEncode = { [weak self] in
+            guard let self else { return false }
+            let fps = self.streamConfig.fps
+            return FlowControl.mayEncode(self.activeClients().map { $0.flowState(fps: fps) })
+        }
+        self.streamer.onGlow = { [weak self] colors in
+            guard let self else { return }
+            self.lastGlow = colors
+            self.activeClients().filter(\.drawsCursor).forEach { $0.sendJSON(["t": "glow", "c": colors]) }
+        }
+        self.cursor.onImage = { [weak self] message in
+            self?.activeClients().filter(\.drawsCursor).forEach { $0.sendJSON(message) }
         }
         self.streamer.onError = { [weak self] message in
             self?.broadcastToast(level: "warn", message: message)
         }
-        self.streamer.onDisplaysChanged = { [weak self] newIndex in
-            guard let self = self else { return }
-            self.streamConfig.displayIndex = newIndex
-            self.broadcastState()
+        self.streamer.onDisplaysChanged = { [weak self] requested, shown in
+            guard let self else { return }
+            self.queue.async {
+                if self.streamConfig.displayIndex == requested { self.streamConfig.displayIndex = shown }
+                self.broadcastState()
+            }
         }
+
+        self.assistant.isWatched = { [weak self] in self?.activeClients().isEmpty == false }
 
         let wsNC = NSWorkspace.shared.notificationCenter
         for name in [
@@ -52,81 +92,251 @@ final class WebServer {
             NSWorkspace.activeSpaceDidChangeNotification
         ] {
             wsNC.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
-                self?.queue.async { self?.broadcastState() }
+                self?.broadcastState()
             }
         }
     }
 
     private func broadcastToast(level: String, message: String) {
-        clientsLock.lock()
-        let active = Array(clients.values)
-        clientsLock.unlock()
-        for c in active {
+        for c in activeClients() {
             c.sendJSON(["t": "toast", "level": level, "message": message])
         }
     }
 
-    func refreshNetworkInfo() {
-        networkInfo = TailscaleDiscovery.discover(port: Int(port))
-        broadcastState()
+    private func activeClients() -> [WSClient] {
+        clientsLock.lock()
+        defer { clientsLock.unlock() }
+        return Array(clients.values)
     }
 
-    func start() throws {
+    func refreshNetworkInfo(after delay: TimeInterval = 0) {
+        // Network changes come in bursts. One check at the end covers them all.
+        guard !_networkCheckIsQueued.exchange(true) else { return }
+        networkQueue.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self else { return }
+            self.networkCheckIsQueued = false
+            self.networkInfo = TailscaleDiscovery.discover(port: Int(self.port))
+            self.onNetworkChange?(self.networkInfo)
+            self.broadcastState()
+        }
+    }
+
+    func setPaused(_ paused: Bool) {
+        queue.async {
+            self.isPaused = paused
+            if paused {
+                self.assistant.pause()
+                self.activeClients().forEach(self.releaseHeldInput(of:))
+                self.streamer.stop()
+            } else if !self.activeClients().isEmpty {
+                self.streamer.start()
+            }
+            self.broadcastState()
+        }
+    }
+
+    func start() {
+        queue.async { self.startListener() }
+        startStateTimer()
+        refreshNetworkInfo()
+        assistant.start()
+        // Tailscale can come up, move or go away long after launch.
+        pathMonitor.pathUpdateHandler = { [weak self] _ in self?.refreshNetworkInfo(after: 1) }
+        pathMonitor.start(queue: networkQueue)
+    }
+
+    private func startListener() {
+        guard !isStopped else { return }
         let tcpOptions = NWProtocolTCP.Options()
         tcpOptions.noDelay = true
+        tcpOptions.enableKeepalive = true
+        tcpOptions.keepaliveIdle = 10
+        tcpOptions.keepaliveInterval = 5
+        tcpOptions.keepaliveCount = 3
         let params = NWParameters(tls: nil, tcp: tcpOptions)
         params.allowLocalEndpointReuse = true
-        let nwPort = NWEndpoint.Port(rawValue: port)!
-        let listener = try NWListener(using: params, on: nwPort)
-
-        listener.newConnectionHandler = { [weak self] connection in
+        guard let nwPort = NWEndpoint.Port(rawValue: port), let made = try? NWListener(using: params, on: nwPort) else {
+            retryListener(because: "MacDeck can't open port \(port). It keeps trying.")
+            return
+        }
+        made.newConnectionHandler = { [weak self] connection in
             self?.handleNewConnection(connection)
         }
-        listener.stateUpdateHandler = { state in
-            if case .failed(let err) = state {
-                print("[MacDeck] Listener failed: \(err)")
+        made.stateUpdateHandler = { [weak self] state in
+            guard let self else { return }
+            switch state {
+            case .ready:
+                self.onProblem?(nil)
+            case .failed(let error):
+                print("[MacDeck] Listener failed, restarting: \(error)")
+                self.listener?.cancel()
+                self.listener = nil
+                if case .posix(let code) = error, code == .EADDRINUSE {
+                    self.retryListener(because: "Another app is using port \(self.port). Quit it, and MacDeck connects by itself.")
+                } else {
+                    self.retryListener(because: "MacDeck can't open port \(self.port). It keeps trying.")
+                }
+            default:
+                break
             }
         }
-        listener.start(queue: queue)
-        self.listener = listener
+        listener = made
+        made.start(queue: queue)
+    }
 
+    private func retryListener(because problem: String) {
+        onProblem?(problem)
+        queue.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self, self.listener == nil else { return }
+            self.startListener()
+        }
+    }
+
+    private func startStateTimer() {
         let timer = DispatchSource.makeTimerSource(queue: queue)
-        timer.schedule(deadline: .now() + 2, repeating: 3.0)
+        timer.schedule(deadline: .now() + 2, repeating: 3.0, leeway: .milliseconds(300))
         timer.setEventHandler { [weak self] in
+            self?.dropSilentClients()
             self?.broadcastState()
+            self?.reportRoutes()
         }
         timer.resume()
         self.stateTimer = timer
     }
 
+    /// Catches pointer movement made at the Mac itself. Remote moves are answered at once.
+    /// Runs only while someone draws the pointer, so an idle Mac isn't woken 30 times a second.
+    private func updatePointerTimer() {
+        let isNeeded = activeClients().contains(where: \.drawsCursor)
+        if isNeeded, pointerTimer == nil {
+            let timer = DispatchSource.makeTimerSource(queue: queue)
+            timer.schedule(deadline: .now(), repeating: 1.0 / 30)
+            timer.setEventHandler { [weak self] in self?.reportPointerIfMoved() }
+            timer.resume()
+            pointerTimer = timer
+        } else if !isNeeded, let timer = pointerTimer {
+            timer.cancel()
+            pointerTimer = nil
+        }
+    }
+
+    // MARK: - Pointer reporting
+
+    private func reportPointerIfMoved() {
+        let watchers = activeClients().filter(\.drawsCursor)
+        guard !watchers.isEmpty else { return }
+        let position = input.cursorPosition(on: streamConfig.displayIndex)
+        guard position != lastPointer else { return }
+        lastPointer = position
+        watchers.forEach { sendPointer(position, to: $0) }
+    }
+
+    private func sendPointer(_ position: CGPoint, to client: WSClient) {
+        client.sendJSON(["t": "cursor", "x": position.x, "y": position.y, "n": client.lastPointerInput])
+    }
+
+    /// Answers a remote pointer input with the resulting position, so the client can settle its prediction.
+    private func acknowledgePointer(from client: WSClient, message: [String: Any]) {
+        if let n = message["n"] as? Int { client.lastPointerInput = n }
+        guard client.drawsCursor else { return }
+        let position = input.cursorPosition(on: streamConfig.displayIndex)
+        lastPointer = position
+        activeClients().filter(\.drawsCursor).forEach { sendPointer(position, to: $0) }
+    }
+
+    /// After a click, tells the client whether it landed in text, so its keyboard can rise.
+    private func reportTextFocus(to client: WSClient) {
+        for delay in [0.12, 0.45] {
+            systemQueue.asyncAfter(deadline: .now() + delay) { [weak self, weak client] in
+                guard let self, let client, !client.toldTextFocus else { return }
+                let isText = self.system.isTextFocused()
+                client.toldTextFocus = isText
+                client.sendJSON(["t": "focus", "text": isText])
+            }
+        }
+        systemQueue.async { client.toldTextFocus = false }
+    }
+
+    // MARK: - Connection health
+
+    private func dropSilentClients() {
+        let now = ProcessInfo.processInfo.systemUptime
+        // The web client pings too, but browsers slow that down in the background. One that is silent
+        // for this long is a suspended tab, which would keep the Mac awake and capturing for nobody.
+        for client in activeClients() where now - client.lastHeardAt > (client.drawsCursor ? 10 : 90) {
+            client.close()
+        }
+    }
+
+    private func reportRoutes() {
+        let now = ProcessInfo.processInfo.systemUptime
+        for client in activeClients() where client.drawsCursor && now - client.lastRouteCheck > 12 {
+            client.lastRouteCheck = now
+            networkQueue.async { [weak client] in
+                guard let client, let route = TailscaleDiscovery.route(to: client.remoteHost) else { return }
+                client.sendJSON(["t": "route", "direct": route.direct, "relay": route.relay])
+            }
+        }
+    }
+
+    /// Goes back to the best shared format when the one client that couldn't play it leaves.
+    private func updateSharedCodec() {
+        let codec = SharedCodec.choose(activeClients().map(\.codec))
+        guard !activeClients().isEmpty, streamConfig.codec != codec else { return }
+        streamConfig.codec = codec
+        streamer.updateConfig(streamConfig)
+    }
+
+    /// The pointer is left out of the video only when every connected client draws its own.
+    private func updateCursorCapture() {
+        let everyoneDraws = activeClients().allSatisfy(\.drawsCursor)
+        guard streamConfig.showsCursor == everyoneDraws else { return }
+        streamConfig.showsCursor = !everyoneDraws
+        streamer.updateConfig(streamConfig)
+    }
+
+    /// Waits until everything is let go of, because the app quits right after.
     func stop() {
-        stateTimer?.cancel()
-        stateTimer = nil
-        listener?.cancel()
-        listener = nil
-        Task { await streamer.stop() }
-        clientsLock.lock()
-        let all = Array(clients.values)
-        clients.removeAll()
-        clientsLock.unlock()
-        all.forEach { $0.close() }
+        queue.sync {
+            isStopped = true
+            stateTimer?.cancel()
+            stateTimer = nil
+            pointerTimer?.cancel()
+            pointerTimer = nil
+            pathMonitor.cancel()
+            cursor.stop()
+            listener?.cancel()
+            listener = nil
+            streamer.stop()
+            for client in activeClients() {
+                releaseHeldInput(of: client)
+                client.close()
+            }
+        }
     }
 
     func disconnectToken(_ token: String) {
-        clientsLock.lock()
-        let targets = clients.values.filter { $0.token == token }
-        clientsLock.unlock()
-        targets.forEach { $0.close() }
+        // 1008 tells the web client that its pairing is gone, rather than its connection.
+        for client in activeClients() where client.token == token { client.close(code: 1008) }
     }
 
     // MARK: - Connection Handling
 
     private func handleNewConnection(_ connection: NWConnection) {
+        // Tailscale encrypts what it carries. Plain Wi-Fi doesn't, so it has to be switched on.
+        guard HostSettings.allowsLocalNetwork(hasTailscale: TailscaleDiscovery.isInstalled)
+                || NetworkTrust.isPrivate(connection.endpoint) else {
+            connection.cancel()
+            return
+        }
         connection.start(queue: queue)
-        readHTTPRequest(on: connection, buffer: Data())
+        // A caller that never finishes asking would otherwise be kept forever.
+        let deadline = DispatchWorkItem { connection.cancel() }
+        queue.asyncAfter(deadline: .now() + 15, execute: deadline)
+        readHTTPRequest(on: connection, buffer: Data(), deadline: deadline)
     }
 
-    private func readHTTPRequest(on connection: NWConnection, buffer: Data) {
+    private func readHTTPRequest(on connection: NWConnection, buffer: Data, deadline: DispatchWorkItem) {
         connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, isComplete, error in
             guard let self = self else { return }
             if error != nil {
@@ -167,32 +377,48 @@ final class WebServer {
 
                 let contentLength = Int(headers["content-length"] ?? "0") ?? 0
                 let currentBody = Data(acc[bodyStart...])
-                if currentBody.count < contentLength && !isComplete {
-                    self.readHTTPBody(on: connection, method: method, rawTarget: rawTarget, headers: headers, body: currentBody, expectedLength: contentLength)
+                // Only a paired device may make the Mac hold a large upload in memory.
+                let mayUpload = self.auth.validate(token: self.extractBearer(headers["authorization"])) != nil
+                guard contentLength >= 0, contentLength <= (mayUpload ? 100_000_000 : 65_536) else {
+                    self.sendJSONObject(connection, status: "413 Content Too Large", object: ["error": "Too large"])
+                    return
+                }
+                if mayUpload || currentBody.count >= contentLength { deadline.cancel() }
+                if currentBody.count >= contentLength {
+                    self.routeHTTP(connection: connection, method: method, rawTarget: rawTarget, headers: headers, body: Data(currentBody.prefix(contentLength)))
+                } else if isComplete {
+                    connection.cancel()
                 } else {
-                    self.routeHTTP(connection: connection, method: method, rawTarget: rawTarget, headers: headers, body: currentBody)
+                    let body = BodyBuffer(currentBody)
+                    self.readHTTPBody(on: connection, into: body, expectedLength: contentLength) {
+                        deadline.cancel()
+                        self.routeHTTP(connection: connection, method: method, rawTarget: rawTarget, headers: headers, body: Data(body.data.prefix(contentLength)))
+                    }
                 }
             } else if isComplete || acc.count > 1_048_576 {
                 connection.cancel()
             } else {
-                self.readHTTPRequest(on: connection, buffer: acc)
+                self.readHTTPRequest(on: connection, buffer: acc, deadline: deadline)
             }
         }
     }
 
-    private func readHTTPBody(on connection: NWConnection, method: String, rawTarget: String, headers: [String: String], body: Data, expectedLength: Int) {
+    /// Holds an upload as it arrives. Passing the bytes from read to read would copy all of them each time.
+    private final class BodyBuffer {
+        var data: Data
+        init(_ data: Data) { self.data = data }
+    }
+
+    private func readHTTPBody(on connection: NWConnection, into body: BodyBuffer, expectedLength: Int, then finish: @escaping () -> Void) {
         connection.receive(minimumIncompleteLength: 1, maximumLength: 262144) { [weak self] data, _, isComplete, error in
-            guard let self = self else { return }
-            if error != nil {
+            if let data { body.data.append(data) }
+            if body.data.count >= expectedLength {
+                finish()
+            } else if error != nil || isComplete {
+                // The upload was cut off. Saving half a file would look like success.
                 connection.cancel()
-                return
-            }
-            var acc = body
-            if let d = data { acc.append(d) }
-            if acc.count >= expectedLength || isComplete || acc.count > 100_000_000 {
-                self.routeHTTP(connection: connection, method: method, rawTarget: rawTarget, headers: headers, body: acc)
             } else {
-                self.readHTTPBody(on: connection, method: method, rawTarget: rawTarget, headers: headers, body: acc, expectedLength: expectedLength)
+                self?.readHTTPBody(on: connection, into: body, expectedLength: expectedLength, then: finish)
             }
         }
     }
@@ -214,13 +440,7 @@ final class WebServer {
                 sendHTTPResponse(connection, status: "401 Unauthorized", contentType: "application/json", body: Data("{\"error\":\"unauthorized\"}".utf8))
                 return
             }
-            upgradeToWebSocket(connection: connection, key: wsKey, session: session, deviceHint: query["device"])
-            return
-        }
-
-        // CORS preflight
-        if method == "OPTIONS" {
-            sendHTTPResponse(connection, status: "204 No Content", contentType: "text/plain", body: Data())
+            upgradeToWebSocket(connection: connection, key: wsKey, session: session, query: query)
             return
         }
 
@@ -234,7 +454,12 @@ final class WebServer {
                 "hostname": networkInfo.hostname,
                 "tailscaleUrl": networkInfo.tailscaleUrl ?? "",
                 "lanUrl": networkInfo.lanUrl ?? "",
-                "requiresPairing": true
+                "requiresPairing": true,
+                "protocol": 2,
+                "port": Int(port),
+                "tailscaleIP": networkInfo.tailscaleIP ?? "",
+                "tailscaleDNS": networkInfo.tailscaleDNS ?? "",
+                "lanIP": networkInfo.lanIP ?? ""
             ]
             sendJSONObject(connection, status: "200 OK", object: payload)
             return
@@ -266,14 +491,32 @@ final class WebServer {
             }
 
             if method == "GET" && path == "/api/state" {
-                let snap = system.snapshot(paused: isPaused, network: networkInfo, streamConfig: streamConfig)
-                sendEncodable(connection, status: "200 OK", value: snap)
+                systemQueue.async {
+                    self.sendEncodable(connection, status: "200 OK", value: self.snapshot())
+                }
+                return
+            }
+
+            if method == "GET" && path == "/api/icon" {
+                systemQueue.async {
+                    if let png = self.system.appIcon(bundleId: query["bundle"], path: query["path"]) {
+                        self.sendHTTPResponse(connection, status: "200 OK", contentType: "image/png", extraHeaders: ["Cache-Control": "private, max-age=86400"], body: png)
+                    } else {
+                        self.sendJSONObject(connection, status: "404 Not Found", object: ["error": "No icon"])
+                    }
+                }
+                return
+            }
+
+            guard !isPaused else {
+                sendJSONObject(connection, status: "423 Locked", object: ["error": "MacDeck is paused on your Mac"])
                 return
             }
 
             if method == "GET" && path == "/api/files" {
-                let listing = system.listDirectory(path: query["path"])
-                sendEncodable(connection, status: "200 OK", value: listing)
+                fileQueue.async {
+                    self.sendEncodable(connection, status: "200 OK", value: self.system.listDirectory(path: query["path"]))
+                }
                 return
             }
 
@@ -282,30 +525,20 @@ final class WebServer {
                     sendJSONObject(connection, status: "400 Bad Request", object: ["error": "Missing path"])
                     return
                 }
-                let fileURL = URL(fileURLWithPath: (reqPath as NSString).expandingTildeInPath)
-                guard let data = try? Data(contentsOf: fileURL) else {
-                    sendJSONObject(connection, status: "404 Not Found", object: ["error": "File not readable"])
-                    return
-                }
-                let fileName = fileURL.lastPathComponent.replacingOccurrences(of: "\"", with: "_")
-                sendHTTPResponse(
-                    connection,
-                    status: "200 OK",
-                    contentType: "application/octet-stream",
-                    extraHeaders: ["Content-Disposition": "attachment; filename=\"\(fileName)\""],
-                    body: data
-                )
+                fileQueue.async { self.sendFile(at: URL(fileURLWithPath: (reqPath as NSString).expandingTildeInPath), on: connection) }
                 return
             }
 
             if method == "POST" && path == "/api/files/upload" {
                 let name = query["name"] ?? "upload.bin"
                 let dir = query["dir"]
-                do {
-                    let saved = try system.saveUploadedFile(data: body, directory: dir, fileName: name)
-                    sendJSONObject(connection, status: "200 OK", object: ["ok": true, "path": saved.path, "size": body.count])
-                } catch {
-                    sendJSONObject(connection, status: "500 Internal Server Error", object: ["error": error.localizedDescription])
+                fileQueue.async {
+                    do {
+                        let saved = try self.system.saveUploadedFile(data: body, directory: dir, fileName: name)
+                        self.sendJSONObject(connection, status: "200 OK", object: ["ok": true, "path": saved.path, "size": body.count])
+                    } catch {
+                        self.sendJSONObject(connection, status: "500 Internal Server Error", object: ["error": error.localizedDescription])
+                    }
                 }
                 return
             }
@@ -322,16 +555,13 @@ final class WebServer {
             }
 
             if method == "POST" && path == "/api/terminal/exec" {
-                guard !isPaused else {
-                    sendJSONObject(connection, status: "423 Locked", object: ["error": "Remote control is paused on Mac"])
-                    return
-                }
                 guard let req = try? JSONDecoder().decode(TerminalExecRequest.self, from: body) else {
                     sendJSONObject(connection, status: "400 Bad Request", object: ["error": "Invalid JSON"])
                     return
                 }
-                let result = system.executeShell(command: req.command, cwd: req.cwd)
-                sendEncodable(connection, status: "200 OK", value: result)
+                DispatchQueue.global(qos: .userInitiated).async {
+                    self.sendEncodable(connection, status: "200 OK", value: self.system.executeShell(command: req.command, cwd: req.cwd))
+                }
                 return
             }
 
@@ -364,7 +594,8 @@ final class WebServer {
 
     // MARK: - WebSocket Handling
 
-    private func upgradeToWebSocket(connection: NWConnection, key: String, session: ConnectedSession, deviceHint: String?) {
+    private func upgradeToWebSocket(connection: NWConnection, key: String, session: ConnectedSession, query: [String: String]) {
+        let deviceHint = query["device"]
         let magic = key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
         let digest = Insecure.SHA1.hash(data: Data(magic.utf8))
         let accept = Data(digest).base64EncodedString()
@@ -378,13 +609,21 @@ final class WebServer {
         ].joined(separator: "\r\n")
 
         let client = WSClient(connection: connection, token: session.token, deviceName: deviceHint ?? session.deviceName)
+        // Native clients declare what they want up front, so the first capture already matches
+        // and doesn't have to restart for a config message.
+        client.drawsCursor = query["cursor"] == "client"
+        client.codec = query["codec"] ?? "auto"
+        client.onHandedOff = { [weak self] queueDelay in
+            self?.streamer.report(queueDelay: queueDelay)
+            self?.streamer.pump()
+        }
         client.onText = { [weak self, weak client] text in
             guard let self = self, let client = client else { return }
             self.handleWSMessage(client: client, text: text)
         }
         client.onClose = { [weak self, weak client] in
             guard let self = self, let client = client else { return }
-            self.removeClient(client)
+            self.queue.async { self.removeClient(client) }
         }
 
         connection.send(content: Data(handshake.utf8), completion: .contentProcessed { [weak self] err in
@@ -392,36 +631,87 @@ final class WebServer {
                 connection.cancel()
                 return
             }
-            self.clientsLock.lock()
-            let wasEmpty = self.clients.isEmpty
-            self.clients[client.id] = client
-            self.clientsLock.unlock()
-
-            self.auth.setConnected(token: session.token, connected: true, deviceName: deviceHint)
-            client.startReading()
-            self.sendState(to: client)
-            if let cached = self.streamer.lastJpegPacket {
-                client.sendBinary(cached)
-            }
-            self.streamer.requestKeyFrame()
-
-            Task { await self.streamer.start() }
+            self.addClient(client, session: session, query: query)
         })
+    }
+
+    private func addClient(_ client: WSClient, session: ConnectedSession, query: [String: String]) {
+        // The device may have been removed while it was connecting.
+        guard !isStopped, auth.validate(token: client.token) != nil else {
+            client.close()
+            return
+        }
+        // A device that lost its connection is back before the old one was seen to be gone.
+        for old in activeClients() where client.drawsCursor && old.drawsCursor && old.token == client.token {
+            old.close()
+        }
+        clientsLock.lock()
+        clients = clients.filter { !$0.value.isClosed }
+        let isAlone = clients.isEmpty
+        clients[client.id] = client
+        clientsLock.unlock()
+
+        auth.setConnected(token: session.token, connected: true, deviceName: query["device"])
+        wakefulness.clientsChanged(anyConnected: true)
+        client.startReading()
+        sendState(to: client)
+        if client.drawsCursor {
+            sendAssistant(assistant.status, to: [client])
+            assistant.findPlaces()
+        }
+
+        // What the last device asked for, such as sound, isn't meant for this one.
+        var config = isAlone ? StreamConfig(displayIndex: streamConfig.displayIndex) : streamConfig
+        config.codec = SharedCodec.choose(activeClients().map(\.codec))
+        if let fps = query["fps"].flatMap(Int.init) { config.fps = max(5, min(120, fps)) }
+        if let quality = query["quality"].flatMap(Int.init) { config.quality = max(30, min(95, quality)) }
+        if let scale = query["scale"].flatMap(Double.init) { config.scale = max(0.5, min(2.0, scale)) }
+        config.showsCursor = !activeClients().allSatisfy(\.drawsCursor)
+        streamConfig = config
+        streamer.updateConfig(config)
+        updatePointerTimer()
+        if client.drawsCursor {
+            cursor.start()
+            if let image = cursor.lastMessage { client.sendJSON(image) }
+            if let glow = lastGlow { client.sendJSON(["t": "glow", "c": glow]) }
+            sendPointer(input.cursorPosition(on: config.displayIndex), to: client)
+        }
+        guard !isPaused else { return }
+        streamer.requestKeyFrame()
+        streamer.start()
     }
 
     private func removeClient(_ client: WSClient) {
         clientsLock.lock()
         clients.removeValue(forKey: client.id)
         let nowEmpty = clients.isEmpty
+        let otherCursorClients = clients.values.contains(where: \.drawsCursor)
         let stillHasToken = clients.values.contains { $0.token == client.token }
         clientsLock.unlock()
 
         if !stillHasToken {
             auth.setConnected(token: client.token, connected: false)
         }
+        releaseHeldInput(of: client)
+        updatePointerTimer()
+        if !otherCursorClients { cursor.stop() }
         if nowEmpty {
-            Task { await streamer.stop() }
+            wakefulness.clientsChanged(anyConnected: false)
+            streamer.stop()
+            lastGlow = nil
+        } else {
+            updateSharedCodec()
+            updateCursorCapture()
+            // Whoever left may have been the one holding frames back.
+            streamer.pump()
         }
+    }
+
+    /// Lets go of what one device was holding, so a dropped connection can't leave a stuck drag or key.
+    private func releaseHeldInput(of client: WSClient) {
+        input.release(keys: client.heldKeys, buttons: client.heldButtons)
+        client.heldKeys = []
+        client.heldButtons = []
     }
 
     private func handleWSMessage(client: WSClient, text: String) {
@@ -438,18 +728,31 @@ final class WebServer {
 
         if type == "stream.ack" {
             if let num = json["seq"] as? NSNumber {
-                client.ackFrame(seq: num.uint32Value)
+                if let queueDelay = client.acknowledgeFrame(seq: num.uint32Value) {
+                    streamer.report(queueDelay: queueDelay)
+                }
+                if client.awaitsKeyframe { streamer.requestKeyFrame() }
+                streamer.pump()
             }
+            return
+        }
+
+        if type == "stream.keyframe" {
+            client.requireKeyframe()
+            streamer.requestKeyFrame()
             return
         }
 
         if type == "stream.config" {
             var cfg = streamConfig
-            if let d = json["displayIndex"] as? Int { cfg.displayIndex = d }
-            if let f = json["fps"] as? Int { cfg.fps = max(5, min(60, f)) }
+            if let d = json["displayIndex"] as? Int { cfg.displayIndex = max(0, min(15, d)) }
+            if let f = json["fps"] as? Int { cfg.fps = max(5, min(120, f)) }
             if let q = json["quality"] as? Int { cfg.quality = max(30, min(95, q)) }
             if let s = json["scale"] as? Double { cfg.scale = max(0.5, min(2.0, s)) }
-            if let c = json["codec"] as? String { cfg.codec = c }
+            if let c = json["codec"] as? String {
+                client.codec = c
+                cfg.codec = SharedCodec.choose(activeClients().map(\.codec))
+            }
             if let a = json["audio"] as? Bool { cfg.audio = a }
             streamConfig = cfg
             streamer.updateConfig(cfg)
@@ -458,39 +761,75 @@ final class WebServer {
             return
         }
 
-        if type == "clipboard.get" {
-            let text = system.getClipboard()
-            client.sendJSON(["t": "clipboard", "text": text, "updatedAt": Int64(Date().timeIntervalSince1970 * 1000)])
+        // Stopping the assistant is always allowed.
+        if type == "assistant.stop" {
+            assistant.stop()
             return
         }
 
-        // Guard input & system actions if paused from Mac Menu Bar
+        // Paused from the menu bar: nothing on this Mac may be read or touched.
         guard !isPaused else {
-            client.sendJSON(["t": "toast", "level": "warn", "message": "Remote control is paused on your Mac"])
+            let now = ProcessInfo.processInfo.systemUptime
+            if now - client.lastPausedNotice > 3 {
+                client.lastPausedNotice = now
+                client.sendJSON(["t": "toast", "level": "warn", "message": "MacDeck is paused on your Mac"])
+            }
+            return
+        }
+
+        if type == "clipboard.get" {
+            // The app that owns the clipboard may take its time to hand it over.
+            systemQueue.async { [weak self, weak client] in
+                guard let self, let client else { return }
+                client.sendJSON(["t": "clipboard", "text": self.system.getClipboard(), "updatedAt": Int64(Date().timeIntervalSince1970 * 1000)])
+            }
             return
         }
 
         let activeDisplay = streamConfig.displayIndex
+        if type.hasPrefix("mouse.") || type.hasPrefix("key.") || type == "gesture" || type == "shortcut" { assistant.personTookOver() }
 
         switch type {
+        case "assistant.start":
+            assistant.begin(json["text"] as? String ?? "", placeID: json["place"] as? String)
+        case "assistant.guide":
+            assistant.guide(json["text"] as? String ?? "")
+        case "assistant.pause":
+            assistant.pause()
+        case "assistant.resume":
+            assistant.resume()
+        case "assistant.answer":
+            assistant.answer(json["id"] as? String ?? "", with: json["text"] as? String ?? "")
+        case "assistant.decide":
+            // Anything but a clear yes is a no.
+            assistant.decide(json["id"] as? String ?? "", allows: json["allow"] as? Bool ?? false, forWholeTask: json["always"] as? Bool ?? false)
+        case "assistant.clear":
+            assistant.clear()
         case "mouse.move":
             let dx = json["dx"] as? Double ?? 0
             let dy = json["dy"] as? Double ?? 0
-            input.mouseMoveRelative(dx: dx, dy: dy)
+            let confined = json["confine"] as? Bool ?? false
+            input.mouseMoveRelative(dx: dx, dy: dy, confinedTo: confined ? activeDisplay : nil)
+            acknowledgePointer(from: client, message: json)
         case "mouse.abs":
             if let x = json["x"] as? Double, let y = json["y"] as? Double {
                 input.mouseMoveAbsolute(normX: x, normY: y, displayIndex: activeDisplay)
+                acknowledgePointer(from: client, message: json)
             }
         case "mouse.down":
             let btn = json["button"] as? String ?? "left"
-            input.mouseButton(button: btn, down: true, normX: json["x"] as? Double, normY: json["y"] as? Double, displayIndex: activeDisplay)
+            client.heldButtons.insert(btn)
+            input.mouseButton(button: btn, down: true, count: json["count"] as? Int ?? 1, normX: json["x"] as? Double, normY: json["y"] as? Double, displayIndex: activeDisplay)
         case "mouse.up":
             let btn = json["button"] as? String ?? "left"
+            client.heldButtons.remove(btn)
             input.mouseButton(button: btn, down: false, normX: json["x"] as? Double, normY: json["y"] as? Double, displayIndex: activeDisplay)
         case "mouse.click":
             let btn = json["button"] as? String ?? "left"
             let count = json["count"] as? Int ?? 1
-            input.mouseClick(button: btn, count: count, normX: json["x"] as? Double, normY: json["y"] as? Double, displayIndex: activeDisplay)
+            input.mouseClick(button: btn, count: count, onlyLast: json["onlyLast"] as? Bool ?? false, normX: json["x"] as? Double, normY: json["y"] as? Double, displayIndex: activeDisplay)
+            if json["x"] != nil { acknowledgePointer(from: client, message: json) }
+            if client.drawsCursor, btn == "left" { reportTextFocus(to: client) }
         case "mouse.scroll":
             let dx = json["dx"] as? Double ?? 0
             let dy = json["dy"] as? Double ?? 0
@@ -499,10 +838,12 @@ final class WebServer {
             if let name = json["name"] as? String { input.triggerGesture(name) }
         case "key.down":
             if let code = json["code"] as? String {
+                client.heldKeys.insert(code)
                 input.keyEvent(code: code, down: true, modifiers: json["modifiers"] as? [String] ?? [])
             }
         case "key.up":
             if let code = json["code"] as? String {
+                client.heldKeys.remove(code)
                 input.keyEvent(code: code, down: false, modifiers: json["modifiers"] as? [String] ?? [])
             }
         case "key.tap":
@@ -516,10 +857,54 @@ final class WebServer {
         case "shortcut":
             if let name = json["name"] as? String { input.triggerShortcut(name) }
         case "sys.volume":
-            if let v = json["value"] as? Int {
-                system.setVolume(v)
-                broadcastState()
+            // A slider sends values faster than the Mac can take them. Only the newest matters.
+            guard let value = json["value"] as? Int else { return }
+            volumeTarget = value
+            systemQueue.async { [weak self] in
+                guard let self, let target = self._volumeTarget.exchange(nil) else { return }
+                self.system.setVolume(target)
+                self.broadcastState()
             }
+        case let name where name.hasPrefix("sys.") || name.hasPrefix("app.") || name.hasPrefix("window.") || name == "clipboard.set":
+            systemQueue.async { [weak self, weak client] in
+                guard let self, let client else { return }
+                self.handleSystemMessage(client: client, type: name, json: json)
+            }
+        case "files.list":
+            let reqId = json["reqId"] as? String ?? ""
+            fileQueue.async { [weak self, weak client] in
+                guard let self, let client else { return }
+                let listing = self.system.listDirectory(path: json["path"] as? String)
+                if let encoded = try? JSONEncoder().encode(listing),
+                   let obj = try? JSONSerialization.jsonObject(with: encoded) {
+                    client.sendJSON(["t": "rpc.res", "reqId": reqId, "ok": true, "data": obj])
+                }
+            }
+        case "files.reveal":
+            let reqId = json["reqId"] as? String ?? ""
+            if let p = json["path"] as? String {
+                system.revealInFinder(path: p)
+            }
+            client.sendJSON(["t": "rpc.res", "reqId": reqId, "ok": true, "data": ["ok": true]])
+        case "terminal.exec":
+            let reqId = json["reqId"] as? String ?? ""
+            let cmd = json["command"] as? String ?? ""
+            let cwd = json["cwd"] as? String
+            DispatchQueue.global(qos: .userInitiated).async { [weak self, weak client] in
+                guard let self = self, let client = client else { return }
+                let result = self.system.executeShell(command: cmd, cwd: cwd)
+                if let encoded = try? JSONEncoder().encode(result),
+                   let obj = try? JSONSerialization.jsonObject(with: encoded) {
+                    client.sendJSON(["t": "rpc.res", "reqId": reqId, "ok": true, "data": obj])
+                }
+            }
+        default:
+            break
+        }
+    }
+
+    private func handleSystemMessage(client: WSClient, type: String, json: [String: Any]) {
+        switch type {
         case "sys.mute":
             if let m = json["muted"] as? Bool {
                 system.setMuted(m)
@@ -549,9 +934,11 @@ final class WebServer {
             }
         case "sys.display":
             if let idx = json["index"] as? Int {
-                streamConfig.displayIndex = max(0, idx)
-                streamer.updateConfig(streamConfig)
-                broadcastState()
+                queue.async {
+                    self.streamConfig.displayIndex = max(0, min(15, idx))
+                    self.streamer.updateConfig(self.streamConfig)
+                    self.broadcastState()
+                }
             }
         case "app.activate":
             if let id = json["bundleId"] as? String {
@@ -584,73 +971,64 @@ final class WebServer {
                 client.sendJSON(["t": "toast", "level": "success", "message": paste ? "Pasted to Mac" : "Copied to Mac clipboard"])
                 broadcastState()
             }
-        case "files.list":
-            let reqId = json["reqId"] as? String ?? ""
-            let listing = system.listDirectory(path: json["path"] as? String)
-            if let encoded = try? JSONEncoder().encode(listing),
-               let obj = try? JSONSerialization.jsonObject(with: encoded) {
-                client.sendJSON(["t": "rpc.res", "reqId": reqId, "ok": true, "data": obj])
-            }
-        case "files.reveal":
-            let reqId = json["reqId"] as? String ?? ""
-            if let p = json["path"] as? String {
-                system.revealInFinder(path: p)
-            }
-            client.sendJSON(["t": "rpc.res", "reqId": reqId, "ok": true, "data": ["ok": true]])
-        case "terminal.exec":
-            let reqId = json["reqId"] as? String ?? ""
-            let cmd = json["command"] as? String ?? ""
-            let cwd = json["cwd"] as? String
-            DispatchQueue.global(qos: .userInitiated).async { [weak self, weak client] in
-                guard let self = self, let client = client else { return }
-                let result = self.system.executeShell(command: cmd, cwd: cwd)
-                if let encoded = try? JSONEncoder().encode(result),
-                   let obj = try? JSONSerialization.jsonObject(with: encoded) {
-                    client.sendJSON(["t": "rpc.res", "reqId": reqId, "ok": true, "data": obj])
-                }
-            }
         case "sys.update":
             broadcastToast(level: "info", message: "Updating MacDeck on Mac (~15s)… reconnecting automatically.")
-            system.triggerSelfUpdate()
+            system.triggerSelfUpdate { [weak self] in
+                self?.broadcastToast(level: "error", message: "The update didn't finish. Your Mac is still running the version it had.")
+            }
         default:
             break
         }
     }
 
-    private func broadcastBinary(packet: Data, type: FramePacketType, seq: UInt32) {
-        clientsLock.lock()
-        let active = Array(clients.values)
-        clientsLock.unlock()
-
-        for client in active {
-            if type == .jpeg {
-                if !client.tryBeginFrame(seq: seq) {
-                    continue
-                }
+    private func broadcastBinary(packet: Data, type: FramePacketType, seq: UInt32, isKeyframe: Bool) {
+        var needsKeyframe = false
+        for client in activeClients() {
+            if type == .pcmAudio {
+                // Sound that arrives late is worse than a gap, and it would delay the picture too.
+                if !client.isBacklogged { client.sendBinary(packet) }
+            } else if client.admitFrame(seq: seq, isKeyframe: isKeyframe, kind: type) {
+                client.sendVideo(packet, seq: seq)
+            } else if client.awaitsKeyframe {
+                needsKeyframe = true
             }
-            client.sendBinary(packet)
         }
+        if needsKeyframe { streamer.requestKeyFrame() }
+    }
+
+    private func snapshot() -> SystemStateSnapshot {
+        system.snapshot(paused: isPaused, network: networkInfo, streamConfig: streamConfig)
     }
 
     private func broadcastState() {
-        clientsLock.lock()
-        let active = Array(clients.values)
-        clientsLock.unlock()
-        guard !active.isEmpty else { return }
-
-        let snap = system.snapshot(paused: isPaused, network: networkInfo, streamConfig: streamConfig)
-        guard let encoded = try? JSONEncoder().encode(snap),
-              let jsonObj = try? JSONSerialization.jsonObject(with: encoded) else { return }
-        for c in active {
-            c.sendJSON(["t": "state", "data": jsonObj])
+        // A snapshot takes a while, so requests that pile up behind one share the next.
+        guard !activeClients().isEmpty, !_stateIsQueued.exchange(true) else { return }
+        systemQueue.async { [weak self] in
+            guard let self else { return }
+            self.stateIsQueued = false
+            self.sendState(to: self.activeClients())
         }
     }
 
+    func broadcast(_ status: AssistantStatus) {
+        sendAssistant(status, to: activeClients().filter(\.drawsCursor))
+    }
+
+    private func sendAssistant(_ status: AssistantStatus, to targets: [WSClient]) {
+        guard !targets.isEmpty, let data = try? JSONEncoder().encode(status),
+              let object = try? JSONSerialization.jsonObject(with: data) else { return }
+        targets.forEach { $0.sendJSON(["t": "assistant", "data": object]) }
+    }
+
     private func sendState(to client: WSClient) {
-        let snap = system.snapshot(paused: isPaused, network: networkInfo, streamConfig: streamConfig)
-        guard let encoded = try? JSONEncoder().encode(snap),
-              let jsonObj = try? JSONSerialization.jsonObject(with: encoded) else { return }
-        client.sendJSON(["t": "state", "data": jsonObj])
+        systemQueue.async { [weak self] in self?.sendState(to: [client]) }
+    }
+
+    private func sendState(to targets: [WSClient]) {
+        guard !targets.isEmpty,
+              let encoded = try? JSONEncoder().encode(snapshot()),
+              let object = try? JSONSerialization.jsonObject(with: encoded) else { return }
+        targets.forEach { $0.sendJSON(["t": "state", "data": object]) }
     }
 
     // MARK: - HTTP Helpers
@@ -678,9 +1056,6 @@ final class WebServer {
             "HTTP/1.1 \(status)",
             "Content-Type: \(contentType)",
             "Content-Length: \(body.count)",
-            "Access-Control-Allow-Origin: *",
-            "Access-Control-Allow-Headers: Authorization, Content-Type",
-            "Access-Control-Allow-Methods: GET, POST, OPTIONS",
             "Connection: close"
         ]
         for (k, v) in extraHeaders {
@@ -690,6 +1065,46 @@ final class WebServer {
         response.append(body)
         connection.send(content: response, completion: .contentProcessed { _ in
             connection.cancel()
+        })
+    }
+
+    /// Sends a file a piece at a time, so a large one never has to fit in memory.
+    private func sendFile(at url: URL, on connection: NWConnection) {
+        let values = try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+        guard values?.isRegularFile == true, let size = values?.fileSize,
+              let file = try? FileHandle(forReadingFrom: url) else {
+            sendJSONObject(connection, status: "404 Not Found", object: ["error": "File not readable"])
+            return
+        }
+        // A file name may hold line breaks, which would end the header early.
+        let name = String(url.lastPathComponent.unicodeScalars.map { $0 == "\"" || $0.value < 32 ? "_" : Character($0) })
+        let header = [
+            "HTTP/1.1 200 OK",
+            "Content-Type: application/octet-stream",
+            "Content-Length: \(size)",
+            "Content-Disposition: attachment; filename=\"\(name)\"",
+            "Connection: close",
+            "", ""
+        ].joined(separator: "\r\n")
+        sendPieces(of: file, remaining: size, after: Data(header.utf8), on: connection)
+    }
+
+    private func sendPieces(of file: FileHandle, remaining: Int, after piece: Data, on connection: NWConnection) {
+        connection.send(content: piece, completion: .contentProcessed { [weak self] error in
+            guard let self, error == nil, remaining > 0 else {
+                try? file.close()
+                connection.cancel()
+                return
+            }
+            self.fileQueue.async {
+                let next = (try? file.read(upToCount: min(remaining, 1 << 20))) ?? Data()
+                guard !next.isEmpty else {
+                    try? file.close()
+                    connection.cancel()
+                    return
+                }
+                self.sendPieces(of: file, remaining: remaining - next.count, after: next, on: connection)
+            }
         })
     }
 
@@ -715,15 +1130,37 @@ final class WSClient {
     let token: String
     let deviceName: String
     private let connection: NWConnection
-    private var readBuffer = Data()
-    private var closed = false
+    private var reader = WebSocketReader()
     private let sendLock = NSLock()
-    private var inFlightFrames: Int = 0
-    private var lastSentSeq: UInt32 = 0
-    private var lastFrameSentAt: Date = .distantPast
+    // Guarded by sendLock.
+    private var closed = false
+    private var flow = FlowControl()
+    private var pendingBytes = 0
+
+    /// Used on the system queue only.
+    var toldTextFocus = false
+
+    // Used on the server queue only.
+    var drawsCursor = false
+    /// The video format it asked for.
+    var codec = "auto"
+    var lastPointerInput = 0
+    var lastRouteCheck: TimeInterval = 0
+    var lastPausedNotice: TimeInterval = 0
+    var heldKeys: Set<String> = []
+    var heldButtons: Set<String> = []
+    private(set) var lastHeardAt = ProcessInfo.processInfo.systemUptime
+
+    /// The peer's IP address without port or interface.
+    var remoteHost: String {
+        guard case .hostPort(let host, _) = connection.endpoint else { return "" }
+        return String("\(host)".split(separator: "%")[0])
+    }
 
     var onText: ((String) -> Void)?
     var onClose: (() -> Void)?
+    /// The network took a frame for a client that doesn't ack, after this long.
+    var onHandedOff: ((TimeInterval) -> Void)?
 
     init(connection: NWConnection, token: String, deviceName: String) {
         self.connection = connection
@@ -731,30 +1168,33 @@ final class WSClient {
         self.deviceName = deviceName
     }
 
-    func tryBeginFrame(seq: UInt32) -> Bool {
+    private func withFlow<T>(_ body: (inout FlowControl) -> T) -> T {
         sendLock.lock()
         defer { sendLock.unlock() }
-        let now = Date()
-        if inFlightFrames >= 2 && now.timeIntervalSince(lastFrameSentAt) < 0.45 {
-            return false
-        }
-        if now.timeIntervalSince(lastFrameSentAt) >= 0.45 {
-            inFlightFrames = 0
-        }
-        inFlightFrames += 1
-        lastSentSeq = seq
-        lastFrameSentAt = now
-        return true
+        return body(&flow)
     }
 
-    func ackFrame(seq: UInt32) {
+    private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
+
+    func flowState(fps: Int) -> FlowControl.State { withFlow { $0.state(now: now, fps: fps) } }
+    func admitFrame(seq: UInt32, isKeyframe: Bool, kind: FramePacketType) -> Bool {
+        withFlow { $0.admit(seq: seq, isKeyframe: isKeyframe, kind: kind, now: now) }
+    }
+    func acknowledgeFrame(seq: UInt32) -> TimeInterval? { withFlow { $0.acknowledge(seq: seq, now: now) } }
+    func requireKeyframe() { withFlow { $0.requireKeyframe() } }
+    var awaitsKeyframe: Bool { withFlow { $0.awaitsKeyframe(now: now) } }
+
+    var isClosed: Bool {
         sendLock.lock()
         defer { sendLock.unlock() }
-        if seq == lastSentSeq {
-            inFlightFrames = 0
-        } else if inFlightFrames > 0 {
-            inFlightFrames -= 1
-        }
+        return closed
+    }
+
+    /// Whether more is waiting to be sent than a good link ever leaves waiting.
+    var isBacklogged: Bool {
+        sendLock.lock()
+        defer { sendLock.unlock() }
+        return pendingBytes > 512_000
     }
 
     func startReading() {
@@ -762,7 +1202,9 @@ final class WSClient {
     }
 
     func sendJSON(_ obj: [String: Any]) {
-        guard let data = try? JSONSerialization.data(withJSONObject: obj) else { return }
+        // Checked first, because an unusual number throws an exception that `try` can't catch.
+        guard JSONSerialization.isValidJSONObject(obj),
+              let data = try? JSONSerialization.data(withJSONObject: obj) else { return }
         sendFrame(opcode: 0x01, payload: data)
     }
 
@@ -770,24 +1212,58 @@ final class WSClient {
         sendFrame(opcode: 0x02, payload: data)
     }
 
-    func close() {
+    func sendVideo(_ packet: Data, seq: UInt32) {
+        sendFrame(opcode: 0x02, payload: packet) { [weak self] in
+            guard let self, let delay = self.withFlow({ $0.handedOff(seq: seq, now: self.now) }) else { return }
+            self.onHandedOff?(delay)
+        }
+    }
+
+    /// `code` tells the client why, for the cases where it should do something other than reconnect.
+    func close(code: UInt16? = nil) {
         sendLock.lock()
         let alreadyClosed = closed
         closed = true
         sendLock.unlock()
         guard !alreadyClosed else { return }
-        connection.cancel()
+        let connection = connection
+        if let code {
+            let reason = Data([UInt8(code >> 8), UInt8(code & 0xFF)])
+            connection.send(content: Self.frame(opcode: 0x08, payload: reason), completion: .contentProcessed { _ in connection.cancel() })
+            DispatchQueue.global().asyncAfter(deadline: .now() + 1) { connection.cancel() }
+        } else {
+            connection.cancel()
+        }
         onClose?()
     }
 
-    private func sendFrame(opcode: UInt8, payload: Data) {
+    private func sendFrame(opcode: UInt8, payload: Data, onHandedOff: (() -> Void)? = nil) {
+        let frame = Self.frame(opcode: opcode, payload: payload)
         sendLock.lock()
-        if closed {
-            sendLock.unlock()
+        let isOpen = !closed
+        if isOpen { pendingBytes += frame.count }
+        let isHopeless = pendingBytes > 64_000_000
+        sendLock.unlock()
+        guard isOpen else { return }
+        guard !isHopeless else {
+            close()
             return
         }
-        sendLock.unlock()
 
+        connection.send(content: frame, completion: .contentProcessed { [weak self] error in
+            guard let self else { return }
+            self.sendLock.lock()
+            self.pendingBytes -= frame.count
+            self.sendLock.unlock()
+            if error != nil {
+                self.close()
+            } else {
+                onHandedOff?()
+            }
+        })
+    }
+
+    private static func frame(opcode: UInt8, payload: Data) -> Data {
         var frame = Data(capacity: payload.count + 10)
         frame.append(0x80 | opcode)
         let len = payload.count
@@ -795,34 +1271,24 @@ final class WSClient {
             frame.append(UInt8(len))
         } else if len <= 65535 {
             frame.append(126)
-            var u16 = UInt16(len).bigEndian
-            withUnsafeBytes(of: &u16) { frame.append(contentsOf: $0) }
+            withUnsafeBytes(of: UInt16(len).bigEndian) { frame.append(contentsOf: $0) }
         } else {
             frame.append(127)
-            var u64 = UInt64(len).bigEndian
-            withUnsafeBytes(of: &u64) { frame.append(contentsOf: $0) }
+            withUnsafeBytes(of: UInt64(len).bigEndian) { frame.append(contentsOf: $0) }
         }
         frame.append(payload)
-
-        connection.send(content: frame, completion: .contentProcessed { [weak self] error in
-            if error != nil {
-                self?.close()
-            }
-        })
+        return frame
     }
 
     private func receiveLoop() {
         connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, isComplete, error in
-            guard let self = self else { return }
-            if error != nil {
-                self.close()
-                return
+            guard let self, !self.isClosed else { return }
+            if let data, !data.isEmpty {
+                self.lastHeardAt = self.now
+                self.reader.append(data)
+                self.readMessages()
             }
-            if let d = data, !d.isEmpty {
-                self.readBuffer.append(d)
-                self.parseFrames()
-            }
-            if isComplete {
+            if isComplete || error != nil {
                 self.close()
             } else {
                 self.receiveLoop()
@@ -830,54 +1296,17 @@ final class WSClient {
         }
     }
 
-    private func parseFrames() {
-        while readBuffer.count >= 2 {
-            let b0 = readBuffer[readBuffer.startIndex]
-            let b1 = readBuffer[readBuffer.startIndex + 1]
-            let opcode = b0 & 0x0F
-            let masked = (b1 & 0x80) != 0
-            var payloadLen = UInt64(b1 & 0x7F)
-            var offset = 2
-
-            if payloadLen == 126 {
-                guard readBuffer.count >= 4 else { return }
-                payloadLen = (UInt64(readBuffer[readBuffer.startIndex + 2]) << 8) | UInt64(readBuffer[readBuffer.startIndex + 3])
-                offset = 4
-            } else if payloadLen == 127 {
-                guard readBuffer.count >= 10 else { return }
-                payloadLen = 0
-                for i in 0..<8 {
-                    payloadLen = (payloadLen << 8) | UInt64(readBuffer[readBuffer.startIndex + 2 + i])
-                }
-                offset = 10
-            }
-
-            let maskLen = masked ? 4 : 0
-            let totalLen = offset + maskLen + Int(payloadLen)
-            guard readBuffer.count >= totalLen else { return }
-
-            var payload = Data(readBuffer[(readBuffer.startIndex + offset + maskLen)..<(readBuffer.startIndex + totalLen)])
-            if masked {
-                let mask = Array(readBuffer[(readBuffer.startIndex + offset)..<(readBuffer.startIndex + offset + 4)])
-                for i in 0..<payload.count {
-                    payload[i] ^= mask[i % 4]
+    private func readMessages() {
+        do {
+            while !isClosed, let message = try reader.next() {
+                switch message {
+                case .text(let text): onText?(text)
+                case .ping(let payload): sendFrame(opcode: 0x0A, payload: Data(payload))
+                case .close: close(code: 1000)
                 }
             }
-            readBuffer.removeFirst(totalLen)
-
-            switch opcode {
-            case 0x01: // Text
-                if let str = String(data: payload, encoding: .utf8) {
-                    onText?(str)
-                }
-            case 0x08: // Close
-                close()
-                return
-            case 0x09: // Ping
-                sendFrame(opcode: 0x0A, payload: payload)
-            default:
-                break
-            }
+        } catch {
+            close(code: 1002)
         }
     }
 }
