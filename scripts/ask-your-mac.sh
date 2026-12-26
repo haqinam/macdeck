@@ -8,7 +8,8 @@ SUPPORT="$HOME/Library/Application Support/MacDeck"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 LOG="$HOME/Library/Logs/MacDeck-ask-your-mac.log"
 TARGET="${MACDECK_NOCA_TARGET:-local}"
-export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export PATH="$HOME/.local/bin:$HOME/.docker/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+if [[ -z "${NOCA_COSIGN_BIN:-}" && -x "$HOME/.local/bin/cosign" ]]; then export NOCA_COSIGN_BIN="$HOME/.local/bin/cosign"; fi
 
 usage() {
   cat <<'EOF'
