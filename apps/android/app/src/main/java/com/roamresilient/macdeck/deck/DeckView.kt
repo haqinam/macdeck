@@ -68,7 +68,6 @@ import com.roamresilient.macdeck.design.reducesMotion
 import com.roamresilient.macdeck.design.stageMotion
 import com.roamresilient.macdeck.input.TouchPad
 import com.roamresilient.macdeck.link.MacSession
-import com.roamresilient.macdeck.stage.StageControls
 import com.roamresilient.macdeck.stage.StagePlan
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt

@@ -49,7 +49,7 @@ import com.roamresilient.macdeck.link.AssistantStatus.Place
 import com.roamresilient.macdeck.link.MacSession
 import com.roamresilient.macdeck.stage.AskPurpose
 
-internal const val ASSISTANT_GUIDE = "https://github.com/haqinam/macdeck/blob/main/docs/ASK_YOUR_MAC.md"
+private const val ASSISTANT_GUIDE = "https://github.com/haqinam/macdeck/blob/main/docs/ASK_YOUR_MAC.md"
 
 /** Where a task, a note or an answer is written. The keyboard's microphone works here too. */
 @Composable
