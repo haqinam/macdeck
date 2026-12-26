@@ -16,7 +16,7 @@ struct UnlockView: View {
                     .frame(width: 104, height: 76)
                 VStack(spacing: 8) {
                     Text(store.canStartTrial ? "Your Mac is ready" : "Unlock MacDeck").font(.system(.title, weight: .semibold))
-                    Text(summary).foregroundStyle(.secondary)
+                    Text(summary).foregroundStyle(.white.opacity(0.85))
                 }
                 .multilineTextAlignment(.center)
                 VStack(alignment: .leading, spacing: 16) {
@@ -34,6 +34,8 @@ struct UnlockView: View {
         .scrollBounceBehavior(.basedOnSize)
         // Outside the scrolling part, so the price and buttons show on a closed Duo too.
         .safeAreaInset(edge: .bottom) { offers }
+        // A closed Duo keeps a whole side clear for its camera, which would push this off center. It never reaches the camera.
+        .ignoresSafeArea(.container, edges: .horizontal)
         .task { await store.load() }
     }
 

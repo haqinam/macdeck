@@ -17,13 +17,18 @@ final class Store {
     private var now = Date.now
 
     @ObservationIgnored private var updates: Task<Void, Never>?
+    private let connects: Bool
 
     var isOpen: Bool { access.isOpen(at: now) }
     var daysLeft: Int? { access.daysLeft(at: now) }
     var canStartTrial: Bool { trial != nil && access.trialStart == nil && !access.isUnlocked }
 
-    init(isTestBuild: Bool = Store.isTestBuild) {
+    /// The app leaves StoreKit alone while it hosts unit tests. Its first use picks the App Store for the whole
+    /// process, and `StoreTests` needs that to be its own test session.
+    init(isTestBuild: Bool = Store.isTestBuild, connects: Bool = true) {
         access = Access(isTestBuild: isTestBuild)
+        self.connects = connects
+        guard connects else { return }
         updates = Task { [weak self] in
             // Purchases made on another device, approved by a parent, or refunded.
             for await update in Transaction.updates {
@@ -37,10 +42,10 @@ final class Store {
         }
     }
 
-    static var isTestBuild: Bool { Bundle.main.object(forInfoDictionaryKey: "MacDeckIncludesEverything") as? String == "YES" }
+    nonisolated static var isTestBuild: Bool { Bundle.main.object(forInfoDictionaryKey: "MacDeckIncludesEverything") as? String == "YES" }
 
     func load() async {
-        guard !isLoading, unlock == nil else { return }
+        guard connects, !isLoading, unlock == nil else { return }
         isLoading = true
         defer { isLoading = false }
         let products = (try? await Product.products(for: [Self.unlockID, Self.trialID])) ?? []

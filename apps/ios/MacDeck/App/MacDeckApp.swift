@@ -4,7 +4,7 @@ import SwiftUI
 struct MacDeckApp: App {
     @State private var preferences: Preferences
     @State private var session: MacSession
-    @State private var store = Store()
+    @State private var store = Store(connects: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil)
     @State private var controls = StageControls()
 
     init() {

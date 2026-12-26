@@ -23,6 +23,8 @@ struct RootView: View {
                 StageView(isShut: isShut)
                     .transition(.opacity)
                     .allowsHitTesting(!isShut)
+                    // VoiceOver can press a button without touching it.
+                    .disabled(isShut)
                     .accessibilityHidden(isShut)
                 if isShut {
                     // The Mac stays visible behind it, so it's clear that it is connected.
@@ -58,7 +60,7 @@ struct RootView: View {
         .onChange(of: session.phase == .live) { _, isLive in
             // In time to decide, and not in the middle of something.
             guard isLive, let left = store.daysLeft, left <= 2 else { return }
-            session.show(left == 1 ? "Last day of your trial. Unlock in Settings." : "2 days left in your trial")
+            session.show(left == 1 ? "Last day of your trial. Unlock in Settings." : "2 days left in your trial", for: 6)
         }
         .onChange(of: lock.isLocked) { _, isLocked in
             if !isLocked, scenePhase == .active { session.becomeActive() }

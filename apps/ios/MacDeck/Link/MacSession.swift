@@ -358,11 +358,11 @@ final class MacSession {
         }
     }
 
-    func show(_ text: String) {
+    func show(_ text: String, for seconds: Double = 2.5) {
         notice = text
         noticeTimer?.cancel()
         noticeTimer = Task {
-            try? await Task.sleep(for: .seconds(2.5))
+            try? await Task.sleep(for: .seconds(seconds))
             if !Task.isCancelled { notice = nil }
         }
     }
