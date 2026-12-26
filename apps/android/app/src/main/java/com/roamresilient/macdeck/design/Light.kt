@@ -115,8 +115,12 @@ internal fun CacheDrawScope.spill(light: Light, edge: Float, isSideways: Boolean
     val along = if (isSideways) Offset(0f, height) else Offset(width, 0f)
     val across = if (isSideways) Offset(width, 0f) else Offset(0f, height)
 
-    // Beside a book's picture, only its near edge gives light.
-    fun near(index: Int) = if (isSideways) light.color(if (index < 2) 3 else 7) else light.color(4 + index)
+    // Beside a book's picture, only its near side gives light.
+    fun near(index: Int) = when {
+        !isSideways -> light.color(4 + index)
+        index < 2 -> lerp(light.color(3), light.color(2), index * 0.6f)
+        else -> lerp(light.color(7), light.color(6), (3 - index) * 0.6f + 0.2f)
+    }
     val colors = Brush.linearGradient(List(19) { blend(it / 18f, ::near) }, Offset.Zero, along)
     val falloff = Brush.linearGradient(List(33) { step ->
         val at = step / 32f
@@ -163,9 +167,10 @@ internal fun grain(): Brush {
 /** A soft shadow, drawn only outside the pane. Android's own would show through the glass. */
 internal fun Modifier.shade(shape: Shape, strength: Float = 1f): Modifier = drawWithCache {
     val edge = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
-    val widths = List(7) { Stroke((4 + it * 5).dp.toPx()) }
-    val shadow = Color.Black.copy(alpha = 0.05f * strength)
-    val drop = 4.dp.toPx()
+    // Closer together near the pane, so the shadow thins out to nothing.
+    val widths = List(12) { Stroke((2 + 24 * (it / 11f).pow(1.8f)).dp.toPx()) }
+    val shadow = Color.Black.copy(alpha = 0.02f * strength)
+    val drop = 2.dp.toPx()
     onDrawBehind {
         clipPath(edge, ClipOp.Difference) {
             translate(top = drop) { widths.forEach { drawPath(edge, shadow, style = it) } }
