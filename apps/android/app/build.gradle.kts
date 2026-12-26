@@ -57,6 +57,11 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.3.2")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("com.android.billingclient:billing:8.0.0")
+    constraints {
+        implementation("androidx.fragment:fragment:1.8.9") {
+            because("Google's libraries ask for one that is too old for registerForActivityResult")
+        }
+    }
 
     testImplementation("junit:junit:4.13.2")
     // Android's own org.json is only a stub in local tests.
