@@ -35,6 +35,11 @@ if [[ ! -x "$BIN_PATH" ]]; then
 fi
 
 echo "[2/4] Bundling $APP_DIR..."
+pkill -x MacDeckAgent >/dev/null 2>&1 || true
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  pgrep -x MacDeckAgent >/dev/null 2>&1 || break
+  sleep 0.2
+done
 rm -rf "$APP_DIR"
 mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources/web-client"
 cp "$BIN_PATH" "$APP_DIR/Contents/MacOS/MacDeckAgent"
@@ -86,9 +91,8 @@ else
 fi
 
 echo "[4/4] Launching MacDeck.app..."
-pkill -x MacDeckAgent >/dev/null 2>&1 || true
-sleep 0.3
-open "$APP_DIR"
+sleep 0.5
+open -n "$APP_DIR" || open "$APP_DIR"
 
 echo ""
 echo "MacDeck is now running in your macOS menu bar!"
