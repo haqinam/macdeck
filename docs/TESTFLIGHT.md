@@ -25,6 +25,24 @@ An API key works in place of the Xcode account. Make a team key at App Store Con
 
 A build works for 90 days. The version people see is `MARKETING_VERSION` in the Xcode project.
 
+## The unlock
+
+MacDeck is free to download, with one payment to unlock everything. `Access.limit` in `Access.swift` decides how long the trial is and what stays free after it.
+
+Builds from `scripts/testflight.sh` include everything, so testers never lose their way into their Mac. **Submit only a build made with `--app-store`.** Purchases in TestFlight are free, so that build is also the one to try buying with.
+
+Before that, in App Store Connect:
+
+1. The Account Holder accepts the Paid Apps Agreement under **Business**, and fills in bank and tax details.
+2. Under **In-App Purchases**, add two **non-consumable** products, and submit both with the app's version:
+
+   | Product ID | Name | Price |
+   | --- | --- | --- |
+   | `com.roamresilient.macdeck.unlock` | Unlock MacDeck | Your price |
+   | `com.roamresilient.macdeck.trial` | 7-day Trial | Free |
+
+   Apple's guideline 3.1.1 asks for a trial to be a free purchase with a name like this one.
+
 ## What to Test
 
 > Pair with your Mac by scanning the code in MacDeck's menu bar panel, with Tailscale on. Then:
@@ -41,7 +59,7 @@ A build works for 90 days. The version people see is `MARKETING_VERSION` in the 
 
 Only external testing needs review. Fill in the bracketed part first.
 
-> MacDeck is a remote desktop app. It shows and controls the user's own Mac, which runs our free companion app. Nothing is sold in the app, there are no accounts, and we receive no data. The app mirrors the whole Mac and isn't tied to particular software.
+> MacDeck is a remote desktop app. It shows and controls the user's own Mac, which runs our free companion app. It has one non-consumable purchase, which unlocks extra features, and a free trial of them. There are no accounts, and we receive no data. The app mirrors the whole Mac and isn't tied to particular software.
 >
 > To review it, open MacDeck, tap Enter Address Instead, and use this address and code: [address and code of a Mac or demo server you keep running during review].
 >

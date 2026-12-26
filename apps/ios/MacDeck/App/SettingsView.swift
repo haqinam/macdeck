@@ -3,14 +3,17 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(MacSession.self) private var session
     @Environment(Preferences.self) private var preferences
+    @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsForget = false
+    @State private var showsUnlock = false
 
     var body: some View {
         @Bindable var preferences = preferences
         let quality = ConnectionQuality(session)
         NavigationStack {
             Form {
+                purchase
                 Section("Pointer") {
                     Picker("Touching the Mac's screen", selection: $preferences.touchStyle) {
                         ForEach(Preferences.TouchStyle.allCases) { Text($0.title).tag($0) }
@@ -71,6 +74,23 @@ struct SettingsView: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .sheet(isPresented: $showsUnlock) { UnlockSheet() }
+    }
+
+    private var purchase: some View {
+        Section {
+            if store.access.isTestBuild {
+                LabeledContent("MacDeck", value: "Test build, everything included")
+            } else if store.access.isUnlocked {
+                LabeledContent("MacDeck", value: "Unlocked")
+            } else {
+                Button { showsUnlock = true } label: {
+                    LabeledContent("Unlock MacDeck") {
+                        if let left = store.daysLeft { Text(left == 1 ? "Last day of trial" : "\(left) days left") }
+                    }
+                }
+            }
+        }
     }
 }
 

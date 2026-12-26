@@ -43,7 +43,7 @@ private struct ViewItems: View {
         Group {
             Toggle("Keyboard", systemImage: "keyboard", isOn: $controls.typing)
                 .deckShortcut("k")
-            Toggle("Controls", systemImage: "square.grid.2x2", isOn: $controls.showsDeck)
+            Toggle("Controls", systemImage: "square.grid.2x2", isOn: Binding(get: { controls.showsDeck }, set: { _ in controls.toggleDeck() }))
                 .deckShortcut("c")
         }
         .disabled(!session.isPaired)
@@ -66,7 +66,7 @@ private struct MacItems: View {
             Button("Mission Control", systemImage: "rectangle.3.group") { session.gesture("mission_control") }
             Button("Screenshot", systemImage: "camera.viewfinder") { session.shortcut("screenshot_ui") }
             Divider()
-            Button("Copy from Mac", systemImage: "arrow.down.doc") { session.copyFromMac() }
+            Button("Copy from Mac", systemImage: "arrow.down.doc") { controls.extra { session.copyFromMac() } }
             Divider()
             Toggle("Keep Awake", systemImage: "cup.and.saucer", isOn: Binding(
                 get: { session.state?.caffeinate == true },

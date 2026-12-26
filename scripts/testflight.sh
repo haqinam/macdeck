@@ -10,10 +10,12 @@ NEEDED_SDK="27.1" # StageView.swift uses iPhone Duo API from this SDK.
 
 usage() {
   cat <<'EOF'
-Usage: scripts/testflight.sh [--archive-only]
+Usage: scripts/testflight.sh [--archive-only] [--app-store]
 
   --archive-only  Build and sign, but don't upload. The first run also
                   registers the app's bundle ID with Apple.
+  --app-store     Sell the unlock. Without this, everything is included, for
+                  testers only. Submit only --app-store builds for review.
 
 Signs in with the account in Xcode > Settings > Accounts. To use an App Store
 Connect team API key instead, set all three of these:
@@ -31,13 +33,16 @@ EOF
 fail() { echo "Error: $*" >&2; exit 1; }
 
 UPLOAD=1
-case "${1:-}" in
-  "") ;;
-  --archive-only) UPLOAD=0 ;;
-  -h|--help) usage; exit 0 ;;
-  *) usage >&2; exit 2 ;;
-esac
-[[ $# -le 1 ]] || { usage >&2; exit 2; }
+INCLUDES_EVERYTHING=YES
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --archive-only) UPLOAD=0 ;;
+    --app-store) INCLUDES_EVERYTHING=NO ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage >&2; exit 2 ;;
+  esac
+  shift
+done
 
 # --- Tools ---------------------------------------------------------------
 
@@ -134,7 +139,7 @@ run "Archiving build $BUILD_NUMBER" "$OUT/archive.log" \
   xcodebuild archive \
   -project "$IOS_DIR/MacDeck.xcodeproj" -scheme MacDeck -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
-  "${AUTH[@]}" CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
+  "${AUTH[@]}" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" MACDECK_INCLUDES_EVERYTHING="$INCLUDES_EVERYTHING"
 
 # --- Checks Apple would otherwise make after the upload -------------------
 
@@ -143,10 +148,16 @@ value() { plutil -extract "$1" raw -o - "$APP/Info.plist" 2>/dev/null || true; }
 [[ -d "$APP" ]] || fail "the archive has no app in it: $ARCHIVE"
 [[ "$(value CFBundleIdentifier)" == "$BUNDLE_ID" ]] || fail "the archive has the wrong bundle ID: $(value CFBundleIdentifier)"
 [[ "$(value CFBundleVersion)" == "$BUILD_NUMBER" ]] || fail "the archive has the wrong build number: $(value CFBundleVersion)"
+[[ "$(value MacDeckIncludesEverything)" == "$INCLUDES_EVERYTHING" ]] || fail "the archive has the wrong setting for the unlock."
 [[ -n "$(value CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName)" ]] || fail "the archive has no app icon. Check AppIcon.icon in Xcode."
 [[ -f "$APP/PrivacyInfo.xcprivacy" ]] || fail "the archive has no privacy manifest."
 [[ -d "$ARCHIVE/dSYMs/MacDeck.app.dSYM" ]] || fail "the archive has no dSYM, so crash reports couldn't be read."
 VERSION="$(value CFBundleShortVersionString)"
+if [[ "$INCLUDES_EVERYTHING" == YES ]]; then
+  echo "This build includes everything without paying. Don't submit it to the App Store."
+else
+  echo "This build sells the unlock."
+fi
 
 if [[ "$UPLOAD" == 0 ]]; then
   echo "Archived MacDeck $VERSION ($BUILD_NUMBER). Nothing was uploaded."

@@ -14,6 +14,8 @@
 	<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
 	<key>LSRequiresIPhoneOS</key><true/>
 	<key>ITSAppUsesNonExemptEncryption</key><false/>
+	<!-- YES in builds for testers, set by scripts/testflight.sh. See docs/TESTFLIGHT.md. -->
+	<key>MacDeckIncludesEverything</key><string>$(MACDECK_INCLUDES_EVERYTHING)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key><true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key><true/>
 	<key>UILaunchScreen</key><dict/>

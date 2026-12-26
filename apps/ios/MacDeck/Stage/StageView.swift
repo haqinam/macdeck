@@ -25,6 +25,7 @@ struct StageView: View {
         .defersSystemGestures(on: .all)
         .followsHinge(hinge)
         .sheet(isPresented: $controls.showsSettings) { SettingsView() }
+        .sheet(isPresented: $controls.showsUnlock) { UnlockSheet() }
         .sheet(item: $controls.composing) { AskSheet(purpose: $0) }
         .onChange(of: session.assistant?.task?.ask?.id, initial: true) { _, asked in
             // It can't go on without an answer, so it doesn't wait to be found.

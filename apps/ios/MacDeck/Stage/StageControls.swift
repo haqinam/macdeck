@@ -11,11 +11,26 @@ final class StageControls {
     /// What is being written to the assistant.
     var composing: AskSheet.Purpose?
     var showsSettings = false
+    var showsUnlock = false
+    @ObservationIgnored private let store: Store
     let screen = ScreenController()
 
-    /// Shows the task there is, or asks for one.
+    init(store: Store) {
+        self.store = store
+    }
+
+    /// Runs something the unlock adds, or offers the unlock.
+    func extra(_ action: () -> Void) {
+        if store.allowsExtras { action() } else { showsUnlock = true }
+    }
+
+    func toggleDeck() {
+        if showsDeck { showsDeck = false } else { extra { showsDeck = true } }
+    }
+
+    /// Shows the task there is, or asks for one. A task that's already running can always be seen and stopped.
     func toggleAssistant(hasTask: Bool) {
-        if hasTask { showsAssistant.toggle() } else { composing = .request }
+        if hasTask { showsAssistant.toggle() } else { extra { composing = .request } }
     }
 }
 
