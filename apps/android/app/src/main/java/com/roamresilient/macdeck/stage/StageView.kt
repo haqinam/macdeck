@@ -244,7 +244,7 @@ private fun Layers(
 
     // The one that is leaving keeps the plan it had.
     AnimatedContent(
-        targetState = Surface(plan, keyboard, insets, deckInsets),
+        targetState = Surface(plan, size, keyboard, insets, deckInsets),
         modifier = Modifier.fillMaxSize(),
         transitionSpec = { fadeIn(stageMotion(reduceMotion)) togetherWith fadeOut(stageMotion(reduceMotion)) using SizeTransform(clip = false) },
         label = "surface",
@@ -260,7 +260,9 @@ private fun Layers(
                 )
             } else {
                 // The deck takes its new size at once and slides, so its keys aren't laid out again on every frame.
-                val deck by animatedRect(surface.plan.deck, size)
+                // It goes by the window it was planned for: opened fast, the cover's deck comes back before it has left,
+                // and would slide in from its place on the cover.
+                val deck by animatedRect(surface.plan.deck, surface.window)
                 val end = surface.plan.deck
                 DeckView(
                     surface.plan, surface.keyboard, lift(), surface.deckInsets,
@@ -277,7 +279,7 @@ private fun Layers(
     NoticeView(Modifier.placed { Rect(settledScreen.left, insets.top + 14, settledScreen.right, size.height) })
 }
 
-private data class Surface(val plan: StagePlan, val keyboard: Keyboard, val insets: StagePlan.Insets, val deckInsets: StagePlan.Insets)
+private data class Surface(val plan: StagePlan, val window: Size, val keyboard: Keyboard, val insets: StagePlan.Insets, val deckInsets: StagePlan.Insets)
 
 /** A freeform window can be dragged until the fold leaves only a sliver on one side, which isn't worth dividing at. */
 private fun Rect.divides(size: Size): Boolean =
