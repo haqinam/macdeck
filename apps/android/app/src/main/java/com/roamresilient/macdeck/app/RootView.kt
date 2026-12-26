@@ -1,5 +1,6 @@
 package com.roamresilient.macdeck.app
 
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -13,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -21,20 +23,24 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.roamresilient.macdeck.design.dawn
 import com.roamresilient.macdeck.design.reducesMotion
 import com.roamresilient.macdeck.link.MacSession
 import com.roamresilient.macdeck.pairing.WelcomeView
+import com.roamresilient.macdeck.stage.LocalUnfolding
 import com.roamresilient.macdeck.stage.StageView
+import com.roamresilient.macdeck.stage.UnfoldReveal
+import com.roamresilient.macdeck.stage.crease
+import com.roamresilient.macdeck.stage.rememberUnfolding
 import com.roamresilient.macdeck.store.UnlockView
 
-@OptIn(ExperimentalAnimationApi::class)
 @Composable
 fun RootView(isLocked: Boolean, onUnlock: () -> Unit) {
     val session = LocalSession.current
     val store = LocalStore.current
     val isShut = !store.isOpen
-    val still = reducesMotion()
 
     LaunchedEffect(session.phase == MacSession.Phase.Live) {
         if (session.phase != MacSession.Phase.Live) return@LaunchedEffect
@@ -43,11 +49,28 @@ fun RootView(isLocked: Boolean, onUnlock: () -> Unit) {
         session.show(if (left == 1) "Last day of your trial. Unlock in Settings." else "2 days left in your trial", seconds = 6.0)
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        if (isLocked) {
-            LockedView(onUnlock)
-            return@Box
+    val view = LocalView.current
+    val unfolding = rememberUnfolding(onOpen = {
+        // The click of the phone opening all the way.
+        if (session.preferences.haptics) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+    })
+    CompositionLocalProvider(LocalUnfolding provides unfolding) {
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            Screens(isLocked, isShut, onUnlock)
+            val glow = session.glow.takeUnless { colors -> colors.all { it == Color.Black } } ?: dawn
+            UnfoldReveal(unfolding, crease(evenFlat = true), glow)
         }
+    }
+}
+
+@OptIn(ExperimentalAnimationApi::class)
+@Composable
+private fun Screens(isLocked: Boolean, isShut: Boolean, onUnlock: () -> Unit) {
+    val session = LocalSession.current
+    val still = reducesMotion()
+    if (isLocked) {
+        LockedView(onUnlock)
+    } else {
         AnimatedContent(
             targetState = session.isPaired,
             transitionSpec = {

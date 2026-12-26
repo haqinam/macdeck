@@ -211,7 +211,9 @@ private fun Layers(
     val session = LocalSession.current
     val controls = LocalControls.current
     val reduceMotion = reducesMotion()
-    val screen by animatedRect(plan.screen, size)
+    val settledScreen by animatedRect(plan.screen, size)
+    val unfolding = LocalUnfolding.current
+    val screen = { settledScreen.rising(unfolding.openness, size) }
     val light by animatedRect(plan.light, size)
     val shade by animateFloatAsState(1 - lift(), tween(300), label = "hinge")
 
@@ -222,14 +224,14 @@ private fun Layers(
     }
     Ambience(glow, horizon, Modifier.fillMaxSize().graphicsLayer { alpha = 1 - shade }, isSideways = plan.style == Style.BOOK)
 
-    Box(Modifier.placed { screen }) {
+    Box(Modifier.placed(screen)) {
         MacScreen(session, controls.screen, Modifier.fillMaxSize(), fillsWidth = keyboard == Keyboard.SYSTEM)
         TouchPad(session, controls.screen, Modifier.fillMaxSize(), coversPicture = true)
         Box(Modifier.fillMaxSize().drawBehind { if (shade > 0) drawRect(Color.Black, alpha = 0.92f * shade) })
     }
 
     // Under the controls, so Settings can be reached while the Mac can't.
-    ConnectionCard(openTailscale, Modifier.placed { screen })
+    ConnectionCard(openTailscale, Modifier.placed(screen))
 
     val lightAlpha by animateFloatAsState(if (plan.style == Style.IMMERSIVE) 0f else 1f, stageMotion(reduceMotion), label = "light")
     LightLine(Modifier.placed { light }.graphicsLayer { alpha = lightAlpha })
@@ -265,7 +267,7 @@ private fun Layers(
         KeyCapture(session, showsKeyboard = keyboard == Keyboard.SYSTEM, onHidden = { controls.typing = false }, Modifier.size(1.dp))
     }
 
-    NoticeView(Modifier.placed { Rect(screen.left, insets.top + 14, screen.right, size.height) })
+    NoticeView(Modifier.placed { Rect(settledScreen.left, insets.top + 14, settledScreen.right, size.height) })
 }
 
 private data class Surface(val plan: StagePlan, val keyboard: Keyboard, val insets: StagePlan.Insets, val deckInsets: StagePlan.Insets)

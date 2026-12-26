@@ -21,12 +21,16 @@ import androidx.window.layout.WindowInfoTracker
 
 /** Where a half-folded screen creases, in the window's dp. Null when the screen is flat or doesn't fold. */
 @Composable
-internal fun activeFold(): Rect? {
+internal fun activeFold(): Rect? = crease(evenFlat = false)
+
+/** Where the screen folds. Without [evenFlat], only while it is folded. */
+@Composable
+internal fun crease(evenFlat: Boolean): Rect? {
     val context = LocalContext.current
     val density = LocalDensity.current.density
     val layout by remember(context) { WindowInfoTracker.getOrCreate(context).windowLayoutInfo(context) }.collectAsState(null)
     val feature = layout?.displayFeatures?.firstNotNullOfOrNull { it as? FoldingFeature } ?: return null
-    if (feature.state != FoldingFeature.State.HALF_OPENED && !feature.isSeparating) return null
+    if (!evenFlat && feature.state != FoldingFeature.State.HALF_OPENED && !feature.isSeparating) return null
     val bounds = feature.bounds
     return Rect(bounds.left / density, bounds.top / density, bounds.right / density, bounds.bottom / density)
 }
