@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -53,6 +54,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.roamresilient.macdeck.app.LocalControls
@@ -119,7 +121,7 @@ private fun Header(task: Task) {
         Modifier.semantics(mergeDescendants = true) { if (!task.isWorking) liveRegion = LiveRegionMode.Polite },
         Arrangement.spacedBy(6.dp),
     ) {
-        Text(task.request, color = Color.White, style = MaterialTheme.typography.titleLarge, maxLines = 4, overflow = TextOverflow.Ellipsis)
+        Text(task.request, color = Color.White, style = MaterialTheme.typography.titleLarge, maxLines = if (task.ask == null) 4 else 2, overflow = TextOverflow.Ellipsis)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (task.isWorking || task.state == Task.State.PAUSING) Spinner()
             Crossfade(summary(task)) { Text(it, color = quiet, style = MaterialTheme.typography.bodyMedium) }
@@ -224,12 +226,15 @@ private fun AskCard(ask: Ask, isReady: Boolean, modifier: Modifier) {
             }
         }
         ask.lastingPermission?.let { kind ->
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val title = "Allow $kind for this task"
                 key(ask.id) {
                     Pressable({ session.decide(ask, allows = true, forWholeTask = true) }, title, Modifier.alpha(if (isReady) 1f else 0.4f), enabled = isReady) {
-                        Box(Modifier.heightIn(min = 44.dp), Alignment.CenterStart) {
-                            Text(title, color = Color.White, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Box(
+                            Modifier.fillMaxWidth().heightIn(min = 46.dp).background(faint, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+                            Alignment.CenterStart,
+                        ) {
+                            Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
@@ -284,10 +289,14 @@ private fun Footer(task: Task, isReady: Boolean, isCurrent: Boolean) {
 private fun PanelButton(title: String, modifier: Modifier, isMain: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Pressable(onClick, title, modifier.alpha(if (enabled) 1f else 0.4f), enabled) {
         Box(
-            Modifier.fillMaxWidth().height(46.dp).background(if (isMain) Color.White else Color.White.copy(alpha = 0.12f), CircleShape).padding(horizontal = 8.dp),
+            Modifier.fillMaxWidth().height(46.dp).background(if (isMain) Color.White else Color.White.copy(alpha = 0.12f), CircleShape).padding(horizontal = 6.dp),
             Alignment.Center,
         ) {
-            Text(title, Modifier.shrinksToFit(), if (isMain) Color.Black else Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, style = MaterialTheme.typography.bodyMedium)
+            // Very large text would make a short yes tower over a long no.
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, 1.2f))) {
+                Text(title, Modifier.shrinksToFit(), if (isMain) Color.Black else Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }
