@@ -15,7 +15,7 @@ struct ControlPanel: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 14) {
                 dock
                 HStack(spacing: 10) {
                     LevelSlider(symbol: session.state?.muted == true ? "speaker.slash.fill" : "speaker.wave.2.fill", label: "Volume",
@@ -29,7 +29,8 @@ struct ControlPanel: View {
                 }
                 status
             }
-            .padding(18)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 14)
         }
         .scrollIndicators(.hidden)
         .sheet(isPresented: $showsAllApps) { AllAppsView() }

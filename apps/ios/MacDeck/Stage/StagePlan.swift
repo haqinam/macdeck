@@ -75,6 +75,18 @@ struct StagePlan: Equatable {
         light = Self.line(y: deck.minY + 3, width: size.width)
     }
 
+    /// A closed iPhone Duo keeps a whole column clear beside its camera. The picture starts below the camera, so it can
+    /// use that column too, as long as a trackpad still fits under the wider picture.
+    static func filling(size: CGSize, insets: EdgeInsets, cameras: [CGRect], fold: CGRect?, pictureAspect: CGFloat, keyboard: Keyboard) -> StagePlan {
+        func plan(leading: CGFloat, trailing: CGFloat) -> StagePlan {
+            StagePlan(size: size, insets: (insets.top, leading, insets.bottom, trailing), fold: fold, pictureAspect: pictureAspect, keyboard: keyboard)
+        }
+        let clear = plan(leading: insets.leading, trailing: insets.trailing)
+        guard clear.style == .stacked, !cameras.isEmpty, cameras.allSatisfy({ $0.maxY <= insets.top }) else { return clear }
+        let wide = plan(leading: 0, trailing: 0)
+        return wide.style == .stacked ? wide : clear
+    }
+
     private static func line(y: CGFloat, width: CGFloat) -> CGRect {
         CGRect(x: 40, y: y - 1, width: max(width - 80, 0), height: 2)
     }

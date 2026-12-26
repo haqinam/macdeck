@@ -1,4 +1,4 @@
-import CoreGraphics
+import SwiftUI
 import Testing
 @testable import MacDeck
 
@@ -87,5 +87,29 @@ struct StagePlanTests {
         let plan = plan(874, 402, bottom: 209, keyboard: .system)
         #expect(plan.deck.height == StagePlan.crease)
         #expect(plan.screen.height == plan.deck.minY)
+    }
+
+    // A closed Duo: the camera is in the top right corner, and iOS keeps the whole column below it clear.
+    private func closedDuo(camera: CGRect, aspect: CGFloat = 1.54) -> StagePlan {
+        .filling(size: CGSize(width: 466, height: 678), insets: EdgeInsets(top: 84, leading: 0, bottom: 20, trailing: 84),
+                 cameras: [camera], fold: nil, pictureAspect: aspect, keyboard: .none)
+    }
+
+    @Test func thePictureFillsAClosedDuoBelowItsCamera() {
+        let plan = closedDuo(camera: CGRect(x: 382, y: 0, width: 84, height: 84))
+        #expect(plan.style == .stacked)
+        #expect(plan.screen.width == 466)
+        #expect(plan.screen.minY == 84)
+        #expect(plan.deck.height >= StagePlan.minimumDeck)
+    }
+
+    @Test func thePictureStaysClearOfACameraBesideIt() {
+        #expect(closedDuo(camera: CGRect(x: 382, y: 200, width: 84, height: 84)).screen.width == 382)
+    }
+
+    @Test func aTallPictureStaysNarrowerToKeepTheTrackpad() {
+        let plan = closedDuo(camera: CGRect(x: 382, y: 0, width: 84, height: 84), aspect: 1.25)
+        #expect(plan.style == .stacked)
+        #expect(plan.screen.width == 382)
     }
 }

@@ -42,9 +42,10 @@ struct StageView: View {
     private func stage(size: CGSize, insets: EdgeInsets, fold: CGRect?, cameras: [CGRect]) -> some View {
         let fitsMacKeyboard = StagePlan.fitsMacKeyboard(size: size, fold: fold)
         let keyboard: StagePlan.Keyboard = !controls.typing ? .none : fitsMacKeyboard ? .mac : .system
-        let plan = StagePlan(
+        let plan = StagePlan.filling(
             size: size,
-            insets: (insets.top, insets.leading, insets.bottom, insets.trailing),
+            insets: insets,
+            cameras: cameras,
             fold: fold,
             pictureAspect: session.pictureSize.width / max(session.pictureSize.height, 1),
             keyboard: keyboard
