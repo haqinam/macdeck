@@ -38,7 +38,7 @@ Before that, in App Store Connect:
 
    | Product ID | Name | Price |
    | --- | --- | --- |
-   | `com.roamresilient.macdeck.unlock` | Unlock MacDeck | Your price |
+   | `com.roamresilient.macdeck.unlock` | Unlock MacDeck | $4.99 |
    | `com.roamresilient.macdeck.trial` | 7-day Trial | Free |
 
    Apple's guideline 3.1.1 asks for a trial to be a free purchase with a name like this one.
