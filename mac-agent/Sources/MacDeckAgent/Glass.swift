@@ -33,6 +33,49 @@ extension View {
     }
 }
 
+/// Lets the panel's pieces of glass share what they see behind them, instead of each sampling the others.
+struct GlassGroup<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *) {
+            GlassEffectContainer(spacing: 0) { content }
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+}
+
+/// A button that sits on a glass panel, where more glass would only blur the glass below it.
+/// Drawn like the controls on the iPhone app's deck.
+struct PanelButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.callout.weight(.medium))
+            .padding(.horizontal, 12)
+            .frame(height: 26)
+            .background(Color.white.opacity(configuration.isPressed ? 0.28 : 0.14), in: Capsule())
+            .contentShape(Capsule())
+    }
+}
+
+/// Frosts whatever is behind the window, as a popover does by itself.
+struct WindowBackdrop: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = .hudWindow
+        view.blendingMode = .behindWindow
+        view.state = .active
+        return view
+    }
+
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
+}
+
 /// The colors of the MacDeck icon.
 enum Palette {
     static let sky = Color(red: 0.65, green: 0.71, blue: 1)
@@ -43,22 +86,21 @@ enum Palette {
 }
 
 /// Light spilling from the crease onto the glass below it, as it does in the iPhone app.
+/// Give it the height and position of the `FoldingMac` it shines from.
 struct CreaseGlow: View {
     /// 0 is dark, 1 is fully lit.
     let light: Double
-    /// Distance of the crease from the top.
-    let crease: CGFloat
 
     var body: some View {
         GeometryReader { proxy in
             HStack(spacing: -50) {
-                ForEach(Array(Palette.screen.enumerated()), id: \.offset) { _, color in
-                    Ellipse().fill(color)
+                ForEach(0..<Palette.screen.count, id: \.self) { index in
+                    Ellipse().fill(Palette.screen[index])
                 }
             }
-            .frame(width: proxy.size.width * 1.1, height: 230)
+            .frame(width: 380, height: 230)
             .blur(radius: 70)
-            .position(x: proxy.size.width / 2, y: crease + 40)
+            .position(x: proxy.size.width / 2, y: proxy.size.height * FoldingMac.creaseHeight + 40)
             .opacity(0.5 * light)
         }
         .allowsHitTesting(false)
@@ -79,7 +121,7 @@ struct FoldingMac: View, Animatable {
     }
 
     /// Where the crease sits, as a fraction of the height.
-    static let creaseHeight = 0.6
+    static let creaseHeight: CGFloat = 0.6
 
     var body: some View {
         Canvas { context, size in

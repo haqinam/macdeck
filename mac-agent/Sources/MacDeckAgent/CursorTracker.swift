@@ -5,7 +5,7 @@ import AppKit
 /// A pointer drawn on the phone moves with the finger, with no wait for the video round trip.
 final class CursorTracker {
     var onImage: (([String: Any]) -> Void)?
-    private(set) var lastMessage: [String: Any]?
+    @Guarded private(set) var lastMessage: [String: Any]?
     private var timer: Timer?
     private var lastTIFF: Data?
 
@@ -28,7 +28,8 @@ final class CursorTracker {
     }
 
     private func sample() {
-        guard let cursor = NSCursor.currentSystem,
+        // Without a system pointer to copy, clients still need something to draw.
+        guard let cursor = NSCursor.currentSystem ?? (lastMessage == nil ? NSCursor.arrow : nil),
               let tiff = cursor.image.tiffRepresentation,
               tiff != lastTIFF else { return }
         lastTIFF = tiff

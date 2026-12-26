@@ -8,7 +8,6 @@ final class InputController {
     private var leftButtonDown = false
     private var rightButtonDown = false
     private var middleButtonDown = false
-    private var heldKeys: Set<String> = []
     private var scrollRemainder = CGPoint.zero
     /// Where we last put the pointer. Reading it back from the system lags behind posted events,
     /// and building the next move on a stale position loses motion.
@@ -20,14 +19,20 @@ final class InputController {
 
     // MARK: - Display Bounds
 
-    private func displayBounds(for displayIndex: Int) -> CGRect {
+    private func displayFrames() -> [CGRect] {
         var count: UInt32 = 0
         CGGetActiveDisplayList(0, nil, &count)
-        guard count > 0 else { return CGRect(x: 0, y: 0, width: 1920, height: 1080) }
+        guard count > 0 else { return [] }
         var displays = [CGDirectDisplayID](repeating: 0, count: Int(count))
         CGGetActiveDisplayList(count, &displays, &count)
-        let idx = max(0, min(displayIndex, displays.count - 1))
-        return CGDisplayBounds(displays[idx])
+        // A display that was just unplugged can still be listed, with no size.
+        return displays.prefix(Int(count)).map { CGDisplayBounds($0) }.filter { !$0.isEmpty }
+    }
+
+    private func displayBounds(for displayIndex: Int) -> CGRect {
+        let frames = displayFrames()
+        guard !frames.isEmpty else { return CGRect(x: 0, y: 0, width: 1920, height: 1080) }
+        return frames[max(0, min(displayIndex, frames.count - 1))]
     }
 
     private func currentCursorLocation() -> CGPoint {
@@ -49,13 +54,19 @@ final class InputController {
         return CGPoint(x: (location.x - bounds.minX) / bounds.width, y: (location.y - bounds.minY) / bounds.height)
     }
 
-    /// Lets go of everything a client was holding, so a dropped connection can't leave a stuck drag or key.
-    func releaseAll() {
-        for (name, isDown) in [("left", leftButtonDown), ("right", rightButtonDown), ("middle", middleButtonDown)] where isDown {
-            mouseButton(button: name, down: false, normX: nil, normY: nil, displayIndex: 0)
+    /// Lets go of what a client was holding.
+    func release(keys: Set<String>, buttons: Set<String>) {
+        for button in buttons { mouseButton(button: button, down: false, normX: nil, normY: nil, displayIndex: 0) }
+        for code in keys { keyEvent(code: code, down: false, modifiers: []) }
+    }
+
+    /// The nearest point that is on a display. Displays of different sizes leave gaps between them,
+    /// and macOS wouldn't put the pointer there.
+    static func nearestPoint(to point: CGPoint, in frames: [CGRect]) -> CGPoint {
+        let candidates = frames.map { frame in
+            CGPoint(x: max(frame.minX, min(frame.maxX - 1, point.x)), y: max(frame.minY, min(frame.maxY - 1, point.y)))
         }
-        for code in heldKeys { keyEvent(code: code, down: false, modifiers: []) }
-        heldKeys.removeAll()
+        return candidates.min { hypot($0.x - point.x, $0.y - point.y) < hypot($1.x - point.x, $1.y - point.y) } ?? point
     }
 
     // MARK: - Pointer & Trackpad
@@ -63,25 +74,8 @@ final class InputController {
     /// `confinedTo` keeps the pointer on the display being viewed, which matches what clients predict.
     func mouseMoveRelative(dx: Double, dy: Double, confinedTo displayIndex: Int? = nil) {
         let cur = currentCursorLocation()
-        var target = CGPoint(x: cur.x + dx, y: cur.y + dy)
-        if let displayIndex {
-            let bounds = displayBounds(for: displayIndex)
-            target.x = max(bounds.minX, min(bounds.maxX - 1, target.x))
-            target.y = max(bounds.minY, min(bounds.maxY - 1, target.y))
-        }
-
-        // Clamp within union of all active displays
-        let screens = NSScreen.screens
-        if !screens.isEmpty {
-            let union = screens.reduce(CGRect.null) { acc, screen in
-                let id = (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? CGMainDisplayID()
-                return acc.union(CGDisplayBounds(id))
-            }
-            if !union.isNull {
-                target.x = max(union.minX, min(union.maxX - 1, target.x))
-                target.y = max(union.minY, min(union.maxY - 1, target.y))
-            }
-        }
+        let frames = displayIndex.map { [displayBounds(for: $0)] } ?? displayFrames()
+        let target = Self.nearestPoint(to: CGPoint(x: cur.x + dx, y: cur.y + dy), in: frames)
 
         let eventType: CGEventType
         let button: CGMouseButton
@@ -209,7 +203,6 @@ final class InputController {
 
     func keyEvent(code: String, down: Bool, modifiers: [String]) {
         guard let vk = Self.keyCodeMap[code] else { return }
-        if down { heldKeys.insert(code) } else { heldKeys.remove(code) }
         if let ev = CGEvent(keyboardEventSource: eventSource, virtualKey: vk, keyDown: down) {
             let flags = Self.modifierFlags(from: modifiers)
             if !flags.isEmpty {

@@ -6,25 +6,32 @@ import CoreImage
 import CoreVideo
 import ImageIO
 import AppKit
+import CoreAudio
 
 final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
     private let captureQueue = DispatchQueue(label: "com.macdeck.capture", qos: .userInteractive)
     private let ciContext = CIContext(options: [.useSoftwareRenderer: false])
     private let stateLock = NSLock()
 
-    private var stream: SCStream?
-    private var compressionSession: VTCompressionSession?
+    // Capture is started and stopped by one loop, `reconcile`. These say what it should achieve
+    // and how far it is. All of them are guarded by stateLock.
+    private var isWanted = false
+    private var isStale = false
     private var isRunning = false
-    private var shouldRun = false
-    private var isRestarting = false
-    private var config = StreamConfig()
+    private var isReconciling = false
+    private var nextDelay: TimeInterval = 0
+    private var stream: SCStream?
+    private var lastProblem: String?
+
     private var seq: UInt32 = 0
-    private var encodedWidth: Int = 1920
-    private var encodedHeight: Int = 1200
-    private var lastJpegPacketValue: Data?
     private var forceNextKeyFrame = false
+    @Guarded private var config = StreamConfig()
 
     // Used on captureQueue only.
+    private var compressionSession: VTCompressionSession?
+    private var captureStartedAt: TimeInterval = 0
+    private var lastForcedKeyAt: TimeInterval = 0
+    private var lastRebuildAt: TimeInterval = 0
     private var latestFrame: CVPixelBuffer?
     private var latestIsUnsent = false
     private var lastEncodeAt: TimeInterval = 0
@@ -42,13 +49,8 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
     var mayEncode: (() -> Bool)?
     var onPacket: ((Data, FramePacketType, UInt32, _ isKeyframe: Bool) -> Void)?
     var onError: ((String) -> Void)?
-    var onDisplaysChanged: ((Int) -> Void)?
-
-    var lastJpegPacket: Data? {
-        stateLock.lock()
-        defer { stateLock.unlock() }
-        return lastJpegPacketValue
-    }
+    /// The requested display is gone, and another is shown in its place.
+    var onDisplaysChanged: ((_ requested: Int, _ shown: Int) -> Void)?
 
     func requestKeyFrame() {
         stateLock.lock()
@@ -105,79 +107,162 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             name: NSWorkspace.didWakeNotification,
             object: nil
         )
+        // Capture stops while another account has the screen.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self,
+            selector: #selector(handleScreenTopologyChange),
+            name: NSWorkspace.sessionDidBecomeActiveNotification,
+            object: nil
+        )
     }
 
     @objc private func handleScreenTopologyChange() {
-        guard shouldRun else { return }
-        scheduleRestart(delaySeconds: 0.45)
-    }
-
-    private func scheduleRestart(delaySeconds: Double) {
-        stateLock.lock()
-        if isRestarting {
-            stateLock.unlock()
-            return
-        }
-        isRestarting = true
-        stateLock.unlock()
-
-        Task {
-            try? await Task.sleep(nanoseconds: UInt64(delaySeconds * 1_000_000_000))
-            await stopInternal(keepDesired: true)
-            let want = stateLock.withLock {
-                isRestarting = false
-                return shouldRun
-            }
-            if want {
-                await start()
-            }
-        }
+        // Displays report several changes in a row. The delay lets them settle into one restart.
+        reconcile(restart: true, after: 0.45)
     }
 
     func updateConfig(_ newConfig: StreamConfig) {
-        let needsRestart = !isRunning
-            || newConfig.displayIndex != config.displayIndex
-            || newConfig.scale != config.scale
-            || newConfig.fps != config.fps
-            || newConfig.audio != config.audio
-            || newConfig.showsCursor != config.showsCursor
-            || newConfig.codec != config.codec
-        self.config = newConfig
-        if needsRestart && shouldRun {
-            scheduleRestart(delaySeconds: 0.05)
+        let old = _config.exchange(newConfig)
+        if newConfig.displayIndex != old.displayIndex
+            || newConfig.scale != old.scale
+            || newConfig.fps != old.fps
+            || newConfig.audio != old.audio
+            || newConfig.showsCursor != old.showsCursor
+            || newConfig.codec != old.codec {
+            reconcile(restart: true, after: 0.05)
+        } else if newConfig.quality != old.quality {
+            captureQueue.async { [weak self] in
+                guard let self, let session = self.compressionSession else { return }
+                self.applyBitrate(quality: newConfig.quality, to: session)
+            }
         }
     }
 
-    func start() async {
-        let alreadyRunning = stateLock.withLock {
-            shouldRun = true
-            return isRunning
+    func start() {
+        stateLock.withLock {
+            isWanted = true
+            lastProblem = nil
         }
-        guard !alreadyRunning else { return }
+        reconcile()
+    }
 
-        guard CGPreflightScreenCaptureAccess() else {
-            onError?("Screen Recording permission needed on Mac: enable MacDeck in System Settings → Privacy & Security → Screen Recording, then Quit & Reopen MacDeck.")
-            return
+    func stop() {
+        stateLock.withLock { isWanted = false }
+        reconcile()
+    }
+
+    // MARK: - Starting and stopping
+
+    private enum Step { case wait(TimeInterval), start, stop, done }
+
+    /// Brings capture in line with what is wanted. Calls can come from anywhere and overlap;
+    /// one loop does the work, so there is never a second capture running unseen.
+    private func reconcile(restart: Bool = false, after delay: TimeInterval = 0) {
+        let begins: Bool = stateLock.withLock {
+            if restart && !isWanted { return false }
+            if restart { isStale = true }
+            nextDelay = max(nextDelay, delay)
+            if isReconciling { return false }
+            isReconciling = true
+            return true
         }
+        if begins { Task { await self.reconcileLoop() } }
+    }
 
-        do {
-            let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
-            guard !content.displays.isEmpty else {
-                onError?("No active Mac displays found (waiting for display)...")
-                scheduleRestart(delaySeconds: 1.5)
+    private func reconcileLoop() async {
+        while true {
+            let step: Step = stateLock.withLock {
+                if isWanted, nextDelay > 0 {
+                    let delay = nextDelay
+                    nextDelay = 0
+                    return .wait(delay)
+                }
+                nextDelay = 0
+                if isRunning && (!isWanted || isStale) { return .stop }
+                isStale = false
+                if isWanted && !isRunning { return .start }
+                isReconciling = false
+                return .done
+            }
+            switch step {
+            case .wait(let delay):
+                try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            case .stop:
+                await stopCapture()
+            case .start:
+                if await !startCapture() {
+                    stateLock.withLock { nextDelay = max(nextDelay, 1.5) }
+                }
+            case .done:
                 return
             }
+        }
+    }
 
-            let clampedIdx = max(0, min(config.displayIndex, content.displays.count - 1))
-            if clampedIdx != config.displayIndex {
-                config.displayIndex = clampedIdx
+    private func isCurrent(_ candidate: SCStream) -> Bool {
+        stateLock.withLock { stream === candidate }
+    }
+
+    /// Tells clients what is wrong once, not on every retry.
+    private func report(_ problem: String) {
+        let isNew: Bool = stateLock.withLock {
+            defer { lastProblem = problem }
+            return lastProblem != problem
+        }
+        if isNew { onError?(problem) }
+    }
+
+    private enum CaptureError: LocalizedError {
+        case noAnswer
+        var errorDescription: String? { "macOS didn't answer" }
+    }
+
+    /// ScreenCaptureKit sometimes never answers when displays sleep or change mid-call.
+    private func answered<T>(within seconds: TimeInterval, _ work: @escaping () async throws -> T) async throws -> T {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<T, Error>) in
+            let waiting = Guarded<CheckedContinuation<T, Error>?>(wrappedValue: continuation)
+            Task {
+                do {
+                    let value = try await work()
+                    waiting.exchange(nil)?.resume(returning: value)
+                } catch {
+                    waiting.exchange(nil)?.resume(throwing: error)
+                }
             }
-            onDisplaysChanged?(clampedIdx)
+            Task {
+                try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                waiting.exchange(nil)?.resume(throwing: CaptureError.noAnswer)
+            }
+        }
+    }
+
+    /// Returns false when it should be tried again later.
+    private func startCapture() async -> Bool {
+        guard CGPreflightScreenCaptureAccess() else {
+            report("Your Mac isn't sharing its screen yet. Allow Screen Recording for MacDeck in its System Settings, then reopen MacDeck there.")
+            return false
+        }
+        let config = self.config
+        do {
+            let content = try await answered(within: 6) {
+                try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
+            }
+            guard !content.displays.isEmpty else {
+                report("Your Mac has no display on. Waiting for one.")
+                return false
+            }
+
+            let index = max(0, min(config.displayIndex, content.displays.count - 1))
+            if index != config.displayIndex {
+                // Unless someone picked another display in the meantime.
+                _config.update { if $0.displayIndex == config.displayIndex { $0.displayIndex = index } }
+                onDisplaysChanged?(config.displayIndex, index)
+            }
 
             // The two display lists can be in a different order, so match by ID.
-            let display = Self.displayID(at: clampedIdx).flatMap { id in
+            let display = Self.displayID(at: index).flatMap { id in
                 content.displays.first { $0.displayID == id }
-            } ?? content.displays[clampedIdx]
+            } ?? content.displays[index]
             let filter = SCContentFilter(display: display, excludingWindows: [])
             let scConfig = SCStreamConfiguration()
 
@@ -193,8 +278,6 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             }
             let targetW = max(640, Int(rawW.rounded()) & ~1)
             let targetH = max(360, Int(rawH.rounded()) & ~1)
-            self.encodedWidth = targetW
-            self.encodedHeight = targetH
 
             scConfig.width = targetW
             scConfig.height = targetH
@@ -208,10 +291,13 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             scConfig.sampleRate = 48000
             scConfig.channelCount = 2
 
-            if config.codec == "h264" {
-                setupH264Encoder(width: targetW, height: targetH, fps: config.fps)
-            } else {
-                teardownH264Encoder()
+            captureQueue.sync {
+                captureStartedAt = ProcessInfo.processInfo.systemUptime
+                if config.codec == "h264" {
+                    setupH264Encoder(width: targetW, height: targetH)
+                } else {
+                    teardownH264Encoder()
+                }
             }
 
             let scStream = SCStream(filter: filter, configuration: scConfig, delegate: self)
@@ -219,42 +305,38 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             if config.audio {
                 try scStream.addStreamOutput(self, type: .audio, sampleHandlerQueue: captureQueue)
             }
-            try await scStream.startCapture()
-            self.stream = scStream
-            startHousekeeping()
             stateLock.withLock {
-                isRunning = true
+                stream = scStream
                 forceNextKeyFrame = true
             }
+            try await answered(within: 8) {
+                try await scStream.startCapture()
+                // Started after we gave up on it. Nobody else would ever stop it.
+                if !self.isCurrent(scStream) { try? await scStream.stopCapture() }
+            }
+            stateLock.withLock {
+                isRunning = true
+                lastProblem = nil
+            }
+            startHousekeeping()
+            return true
         } catch {
-            let msg = "ScreenCaptureKit restarting: \(error.localizedDescription)"
-            print("[MacDeck] \(msg)")
-            let want = stateLock.withLock {
-                isRunning = false
-                return shouldRun
-            }
-            if want {
-                scheduleRestart(delaySeconds: 1.5)
-            }
+            print("[MacDeck] Capture didn't start, trying again: \(error.localizedDescription)")
+            stateLock.withLock { stream = nil }
+            return false
         }
     }
 
-    func stop() async {
-        await stopInternal(keepDesired: false)
-    }
-
-    private func stopInternal(keepDesired: Bool) async {
-        let (wasRunning, currentStream) = stateLock.withLock {
-            if !keepDesired { shouldRun = false }
+    private func stopCapture() async {
+        let old: SCStream? = stateLock.withLock {
             defer {
                 isRunning = false
                 stream = nil
             }
-            return (isRunning, stream)
+            return stream
         }
-
-        if wasRunning, let s = currentStream {
-            try? await s.stopCapture()
+        if let old {
+            try? await answered(within: 4) { try await old.stopCapture() }
         }
         captureQueue.sync {
             housekeeping?.cancel()
@@ -289,12 +371,21 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     /// Once motion stops, resends the last capture a few times so text sharpens from
-    /// motion quality to full quality. Also retries a capture that was held back.
+    /// motion quality to full quality. Also retries a capture or keyframe that was held back.
     private func settle() {
-        guard ProcessInfo.processInfo.systemUptime - lastEncodeAt > 0.09 else { return }
-        if latestIsUnsent {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard latestFrame != nil else {
+            // A capture always begins with a picture. If none came, it started in name only.
+            if now - captureStartedAt > 3 {
+                captureStartedAt = now
+                reconcile(restart: true)
+            }
+            return
+        }
+        guard now - lastEncodeAt > 0.09 else { return }
+        if latestIsUnsent || stateLock.withLock({ forceNextKeyFrame }) {
             encodeLatest()
-        } else if refinementsLeft > 0, config.codec == "h264" {
+        } else if refinementsLeft > 0, compressionSession != nil {
             refinementsLeft -= 1
             encodeLatest()
         }
@@ -307,20 +398,47 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             return
         }
         latestIsUnsent = false
-        lastEncodeAt = ProcessInfo.processInfo.systemUptime
-        if config.codec == "h264", let session = compressionSession {
-            stateLock.lock()
-            let forceKey = forceNextKeyFrame
-            forceNextKeyFrame = false
-            stateLock.unlock()
-            let properties: CFDictionary? = forceKey
-                ? ([kVTEncodeFrameOptionKey_ForceKeyFrame as String: true] as CFDictionary)
-                : nil
-            // Host time rather than capture time: a refined frame reuses an old capture.
-            let pts = CMClockGetTime(CMClockGetHostTimeClock())
-            VTCompressionSessionEncodeFrame(session, imageBuffer: frame, presentationTimeStamp: pts, duration: .invalid, frameProperties: properties, sourceFrameRefcon: nil, infoFlagsOut: nil)
-        } else {
+        let now = ProcessInfo.processInfo.systemUptime
+        lastEncodeAt = now
+        guard let session = compressionSession else {
+            stateLock.withLock { forceNextKeyFrame = false }
             encodeJPEG(pixelBuffer: frame)
+            return
+        }
+
+        // Keyframes are large, and several requests often mean the same one. Early ones wait for `settle`.
+        let forceKey: Bool = stateLock.withLock {
+            guard forceNextKeyFrame, now - lastForcedKeyAt > 0.25 else { return false }
+            forceNextKeyFrame = false
+            return true
+        }
+        if forceKey { lastForcedKeyAt = now }
+        let properties: CFDictionary? = forceKey
+            ? ([kVTEncodeFrameOptionKey_ForceKeyFrame as String: true] as CFDictionary)
+            : nil
+        // Host time rather than capture time: a refined frame reuses an old capture.
+        let pts = CMClockGetTime(CMClockGetHostTimeClock())
+        let status = VTCompressionSessionEncodeFrame(
+            session, imageBuffer: frame, presentationTimeStamp: pts, duration: .invalid, frameProperties: properties,
+            sourceFrameRefcon: forceKey ? UnsafeMutableRawPointer(bitPattern: 1) : nil, infoFlagsOut: nil
+        )
+        if status != noErr { frameWasLost(status: status, wasKeyframe: forceKey) }
+    }
+
+    /// Called on captureQueue or the encoder's own thread.
+    fileprivate func frameWasLost(status: OSStatus, wasKeyframe: Bool) {
+        if wasKeyframe { stateLock.withLock { forceNextKeyFrame = true } }
+        guard status != noErr else { return }
+        // Encoder sessions can die when the Mac sleeps or the GPU resets, and never recover.
+        captureQueue.async { [weak self] in
+            guard let self, self.compressionSession != nil, let frame = self.latestFrame else { return }
+            let now = ProcessInfo.processInfo.systemUptime
+            guard now - self.lastRebuildAt > 1 else { return }
+            self.lastRebuildAt = now
+            print("[MacDeck] Restarting the video encoder after error \(status)")
+            self.setupH264Encoder(width: CVPixelBufferGetWidth(frame), height: CVPixelBufferGetHeight(frame))
+            self.stateLock.withLock { self.forceNextKeyFrame = true }
+            self.encodeLatest()
         }
     }
 
@@ -359,7 +477,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
     // MARK: - SCStreamOutput
 
     func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
-        guard CMSampleBufferIsValid(sampleBuffer) else { return }
+        guard CMSampleBufferIsValid(sampleBuffer), isCurrent(stream) else { return }
         switch type {
         case .screen:
             guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
@@ -376,13 +494,8 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
 
     func stream(_ stream: SCStream, didStopWithError error: Error) {
         print("[MacDeck] SCStream stopped: \(error.localizedDescription)")
-        stateLock.lock()
-        isRunning = false
-        let want = shouldRun
-        stateLock.unlock()
-        if want {
-            scheduleRestart(delaySeconds: 1.0)
-        }
+        guard isCurrent(stream) else { return }
+        reconcile(restart: true, after: 1)
     }
 
     // MARK: - Adaptive GPU JPEG Path
@@ -391,7 +504,6 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
         let w = CVPixelBufferGetWidth(pixelBuffer)
         let h = CVPixelBufferGetHeight(pixelBuffer)
         let qualityFloat = CGFloat(max(30, min(95, config.quality))) / 100.0
-        let displayId = UInt16(max(0, config.displayIndex))
 
         autoreleasepool {
             let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
@@ -402,29 +514,34 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
                 options: [CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String): qualityFloat]
             ) else { return }
 
-            self.seq &+= 1
+            let seq = self.nextSequence()
             let ts = UInt32(truncatingIfNeeded: Int64(Date().timeIntervalSince1970 * 1000))
             let header = FrameHeader(
                 type: .jpeg,
                 flags: 0x03,
-                displayId: displayId,
+                displayId: UInt16(clamping: config.displayIndex),
                 width: UInt16(clamping: w),
                 height: UInt16(clamping: h),
-                seq: self.seq,
+                seq: seq,
                 timestampMs: ts
             )
-            let packet = header.encode(with: jpeg)
-            self.stateLock.lock()
-            self.lastJpegPacketValue = packet
-            self.stateLock.unlock()
-            self.onPacket?(packet, .jpeg, self.seq, true)
+            self.onPacket?(header.encode(with: jpeg), .jpeg, seq, true)
+        }
+    }
+
+    private func nextSequence() -> UInt32 {
+        stateLock.withLock {
+            seq &+= 1
+            return seq
         }
     }
 
     // MARK: - Hardware VideoToolbox H.264 Path (WebCodecs Annex-B)
 
-    private func setupH264Encoder(width: Int, height: Int, fps: Int) {
+    private func setupH264Encoder(width: Int, height: Int) {
         teardownH264Encoder()
+        lastForcedKeyAt = 0
+        let config = self.config
         var session: VTCompressionSession?
         let refcon = Unmanaged.passUnretained(self).toOpaque()
         // Low-latency rate control keeps each frame close to its share of the bitrate,
@@ -445,25 +562,29 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             )
         }
         guard let s = session else {
-            onError?("The Mac's video encoder isn't available; using JPEG.")
+            report("Your Mac's video encoder is busy, so the picture may be less smooth.")
             return
         }
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_RealTime, value: kCFBooleanTrue)
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_ProfileLevel, value: kVTProfileLevel_H264_Main_AutoLevel)
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_AllowFrameReordering, value: kCFBooleanFalse)
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_MaxFrameDelayCount, value: NSNumber(value: 1))
-        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_ExpectedFrameRate, value: NSNumber(value: fps))
-        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_MaxKeyFrameInterval, value: NSNumber(value: fps * 20))
-        let ceiling = max(3_500_000, min(20_000_000, config.quality * 200_000))
-        let controller = BitrateController(ceiling: ceiling)
-        captureQueue.async { self.bitrate = controller }
-        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_AverageBitRate, value: NSNumber(value: controller.current))
+        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_ExpectedFrameRate, value: NSNumber(value: config.fps))
+        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_MaxKeyFrameInterval, value: NSNumber(value: config.fps * 20))
+        applyBitrate(quality: config.quality, to: s)
         VTCompressionSessionPrepareToEncodeFrames(s)
         compressionSession = s
     }
 
+    private func applyBitrate(quality: Int, to session: VTCompressionSession) {
+        bitrate = BitrateController(ceiling: max(3_500_000, min(20_000_000, quality * 200_000)))
+        VTSessionSetProperty(session, key: kVTCompressionPropertyKey_AverageBitRate, value: NSNumber(value: bitrate.current))
+    }
+
     private func teardownH264Encoder() {
         if let s = compressionSession {
+            // Lets frames being encoded come out first, so none can arrive after the next encoder's.
+            VTCompressionSessionCompleteFrames(s, untilPresentationTimeStamp: .invalid)
             VTCompressionSessionInvalidate(s)
             compressionSession = nil
         }
@@ -474,10 +595,18 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
         let attachments = CMSampleBufferGetSampleAttachmentsArray(sampleBuffer, createIfNecessary: false) as? [[CFString: Any]]
         let isKeyframe = !(attachments?.first?[kCMSampleAttachmentKey_NotSync] as? Bool ?? false)
 
-        let startCode: [UInt8] = [0x00, 0x00, 0x00, 0x01]
-        var annexB = Data()
+        let length = CMBlockBufferGetDataLength(dataBuffer)
+        var units = [UInt8](repeating: 0, count: length)
+        guard length > 0,
+              CMBlockBufferCopyDataBytes(dataBuffer, atOffset: 0, dataLength: length, destination: &units) == noErr,
+              AnnexB.replaceLengths(in: &units) else {
+            frameWasLost(status: noErr, wasKeyframe: true)
+            return
+        }
 
-        if isKeyframe, let formatDesc = CMSampleBufferGetFormatDescription(sampleBuffer) {
+        var annexB = Data(capacity: length + 128)
+        let formatDesc = CMSampleBufferGetFormatDescription(sampleBuffer)
+        if isKeyframe, let formatDesc {
             var psCount = 0
             CMVideoFormatDescriptionGetH264ParameterSetAtIndex(formatDesc, parameterSetIndex: 0, parameterSetPointerOut: nil, parameterSetSizeOut: nil, parameterSetCountOut: &psCount, nalUnitHeaderLengthOut: nil)
             for idx in 0..<psCount {
@@ -485,39 +614,22 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
                 var size = 0
                 if CMVideoFormatDescriptionGetH264ParameterSetAtIndex(formatDesc, parameterSetIndex: idx, parameterSetPointerOut: &ptr, parameterSetSizeOut: &size, parameterSetCountOut: nil, nalUnitHeaderLengthOut: nil) == noErr,
                    let p = ptr {
-                    annexB.append(contentsOf: startCode)
+                    annexB.append(contentsOf: AnnexB.startCode)
                     annexB.append(p, count: size)
                 }
             }
         }
+        annexB.append(contentsOf: units)
 
-        var totalLength = 0
-        var dataPointer: UnsafeMutablePointer<Int8>?
-        guard CMBlockBufferGetDataPointer(dataBuffer, atOffset: 0, lengthAtOffsetOut: nil, totalLengthOut: &totalLength, dataPointerOut: &dataPointer) == noErr,
-              let basePtr = dataPointer else { return }
-
-        var offset = 0
-        while offset + 4 <= totalLength {
-            var naluLenBE: UInt32 = 0
-            memcpy(&naluLenBE, basePtr.advanced(by: offset), 4)
-            let naluLen = Int(UInt32(bigEndian: naluLenBE))
-            offset += 4
-            guard offset + naluLen <= totalLength else { break }
-            annexB.append(contentsOf: startCode)
-            basePtr.advanced(by: offset).withMemoryRebound(to: UInt8.self, capacity: naluLen) { u8 in
-                annexB.append(u8, count: naluLen)
-            }
-            offset += naluLen
-        }
-
-        seq &+= 1
+        let size = formatDesc.map { CMVideoFormatDescriptionGetDimensions($0) } ?? CMVideoDimensions(width: 0, height: 0)
+        let seq = nextSequence()
         let ts = UInt32(truncatingIfNeeded: Int64(Date().timeIntervalSince1970 * 1000))
         let header = FrameHeader(
             type: .h264,
             flags: isKeyframe ? 0x03 : 0x02,
-            displayId: UInt16(max(0, config.displayIndex)),
-            width: UInt16(clamping: encodedWidth),
-            height: UInt16(clamping: encodedHeight),
+            displayId: UInt16(clamping: config.displayIndex),
+            width: UInt16(clamping: size.width),
+            height: UInt16(clamping: size.height),
             seq: seq,
             timestampMs: ts
         )
@@ -527,22 +639,22 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
     // MARK: - System Audio (PCM Int16 Stereo 48kHz)
 
     private func encodeAudio(sampleBuffer: CMSampleBuffer) {
-        guard let block = CMSampleBufferGetDataBuffer(sampleBuffer) else { return }
-        var length = 0
-        var ptr: UnsafeMutablePointer<Int8>?
-        guard CMBlockBufferGetDataPointer(block, atOffset: 0, lengthAtOffsetOut: nil, totalLengthOut: &length, dataPointerOut: &ptr) == noErr,
-              let raw = ptr, length >= 4 else { return }
-
-        let floatCount = length / MemoryLayout<Float32>.size
-        var pcm = Data(capacity: floatCount * 2)
-        raw.withMemoryRebound(to: Float32.self, capacity: floatCount) { floats in
-            for i in 0..<floatCount {
-                let clamped = max(-1.0, min(1.0, floats[i]))
-                var sample = Int16(clamped * 32767.0).littleEndian
-                withUnsafeBytes(of: &sample) { pcm.append(contentsOf: $0) }
+        // ScreenCaptureKit gives each channel its own buffer. Clients expect the two interleaved.
+        let pcm = try? sampleBuffer.withAudioBufferList { buffers, _ -> Data in
+            let bytesPerSample = MemoryLayout<Float32>.size
+            guard let first = buffers.first, first.mNumberChannels > 0 else { return Data() }
+            let isPlanar = buffers.count > 1
+            let channels = isPlanar ? buffers.count : Int(first.mNumberChannels)
+            let planes = buffers.map { $0.mData?.assumingMemoryBound(to: Float32.self) }
+            let samples = buffers.map { Int($0.mDataByteSize) / bytesPerSample }.min() ?? 0
+            guard planes.allSatisfy({ $0 != nil }) else { return Data() }
+            return StereoPCM.encode(frames: isPlanar ? samples : samples / channels, channels: channels) { channel, frame in
+                isPlanar ? planes[channel]![frame] : planes[0]![frame * channels + channel]
             }
         }
+        guard let pcm, !pcm.isEmpty else { return }
 
+        let seq = stateLock.withLock { self.seq }
         let ts = UInt32(truncatingIfNeeded: Int64(Date().timeIntervalSince1970 * 1000))
         let header = FrameHeader(
             type: .pcmAudio,
@@ -557,8 +669,12 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 }
 
-private let h264OutputCallback: VTCompressionOutputCallback = { refcon, _, status, _, sampleBuffer in
-    guard status == noErr, let refcon = refcon, let sb = sampleBuffer else { return }
+private let h264OutputCallback: VTCompressionOutputCallback = { refcon, frameRefcon, status, _, sampleBuffer in
+    guard let refcon else { return }
     let streamer = Unmanaged<ScreenStreamer>.fromOpaque(refcon).takeUnretainedValue()
-    streamer.handleEncodedH264(sampleBuffer: sb)
+    guard status == noErr, let sampleBuffer else {
+        streamer.frameWasLost(status: status, wasKeyframe: frameRefcon != nil)
+        return
+    }
+    streamer.handleEncodedH264(sampleBuffer: sampleBuffer)
 }
