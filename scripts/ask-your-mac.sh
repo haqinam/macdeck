@@ -9,7 +9,6 @@ PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 LOG="$HOME/Library/Logs/MacDeck-ask-your-mac.log"
 TARGET="${MACDECK_NOCA_TARGET:-local}"
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-export DOCKER_HOST="unix://$HOME/.colima/default/docker.sock"
 
 usage() {
   cat <<'EOF'
@@ -27,10 +26,30 @@ EOF
 fail() { echo "Error: $*" >&2; exit 1; }
 has_key() { security find-generic-password -a "$USER" -s "$KEY_ITEM" >/dev/null 2>&1; }
 
+# Docker Desktop or Colima, whichever is there.
+start_docker() {
+  local colima_socket="$HOME/.colima/default/docker.sock" desktop_socket="$HOME/.docker/run/docker.sock"
+  if [[ -d /Applications/Docker.app ]]; then
+    export DOCKER_HOST="unix://$desktop_socket"
+    PATH="$PATH:/Applications/Docker.app/Contents/Resources/bin"
+    docker info >/dev/null 2>&1 || open -gja Docker
+  elif command -v colima >/dev/null; then
+    export DOCKER_HOST="unix://$colima_socket"
+    colima status >/dev/null 2>&1 || colima start
+  else
+    fail "NOCA needs Docker Desktop or Colima."
+  fi
+  for _ in {1..90}; do
+    docker info >/dev/null 2>&1 && return
+    sleep 2
+  done
+  fail "Docker didn't start."
+}
+
 start() {
   command -v noca >/dev/null || fail "NOCA isn't installed. See docs/ASK_YOUR_MAC.md."
   has_key || fail "there's no key yet. Run: scripts/ask-your-mac.sh key"
-  colima status >/dev/null 2>&1 || colima start
+  start_docker
   noca gateway start
   noca vm services start "$TARGET"
   # The router only reads its key from the environment it starts in.
@@ -53,7 +72,7 @@ login_on() {
   plutil -insert EnvironmentVariables -json '{}' "$PLIST"
   plutil -insert EnvironmentVariables.MACDECK_NOCA_TARGET -string "$TARGET" "$PLIST"
   plutil -insert RunAtLoad -bool true "$PLIST"
-  # NOCA's router and Colima keep running after this script is done.
+  # NOCA's router and Docker keep running after this script is done.
   plutil -insert AbandonProcessGroup -bool true "$PLIST"
   plutil -insert StandardOutPath -string "$LOG" "$PLIST"
   plutil -insert StandardErrorPath -string "$LOG" "$PLIST"
