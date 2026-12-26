@@ -20,14 +20,14 @@ struct StoreTests {
         await waitUntil { store.unlock != nil }
         #expect(store.unlock?.id == Store.unlockID)
         #expect(store.trial?.price == 0)
-        #expect(store.canStartTrial && !store.allowsExtras)
+        #expect(store.canStartTrial && !store.isOpen)
     }
 
     @Test func theTrialOpensEverythingOnce() async throws {
         try await session.buyProduct(identifier: Store.trialID)
         let store = Store(isTestBuild: false)
         await waitUntil { store.access.trialStart != nil && store.trial != nil }
-        #expect(store.allowsExtras && store.daysLeft == 7)
+        #expect(store.isOpen && store.daysLeft == 7)
         #expect(!store.canStartTrial)
     }
 
@@ -35,10 +35,11 @@ struct StoreTests {
         let transaction = try await session.buyProduct(identifier: Store.unlockID)
         let store = Store(isTestBuild: false)
         await waitUntil { store.access.isUnlocked }
-        #expect(store.allowsExtras)
+        #expect(store.isOpen)
         try session.refundTransaction(identifier: UInt(transaction.id))
         await waitUntil { !store.access.isUnlocked }
-        #expect(!store.allowsExtras)
+        await waitUntil { store.unlock != nil }
+        #expect(!store.isOpen)
     }
 
     private func waitUntil(_ condition: () -> Bool) async {

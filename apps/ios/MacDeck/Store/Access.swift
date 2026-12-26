@@ -1,23 +1,9 @@
 import Foundation
 
-/// What someone can use, worked out from what they've bought. The whole pricing decision is `limit`.
+/// Whether MacDeck is open to use: free for a week, then until it's unlocked.
 struct Access: Equatable {
-    enum Level: Equatable {
-        case everything
-        /// The Mac's picture, trackpad and keyboard, without the extras.
-        case basics
-        case nothing
-    }
+    static let trialDays = 7
 
-    /// Everything works for `trialDays`. After that, and until someone starts them, they get `otherwise`.
-    struct Limit: Equatable {
-        var trialDays: Int
-        var otherwise: Level
-    }
-
-    static let limit = Limit(trialDays: 7, otherwise: .basics)
-
-    var limit = Self.limit
     /// Builds for testers come with everything, so a test build never costs anyone their way into their Mac.
     var isTestBuild = false
     var isUnlocked = false
@@ -25,14 +11,13 @@ struct Access: Equatable {
     /// False until the App Store has answered, and while it can't offer the unlock.
     var canBuy = false
 
-    var trialEnd: Date? { trialStart?.addingTimeInterval(Double(limit.trialDays) * 86_400) }
+    private var trialEnd: Date? { trialStart?.addingTimeInterval(Double(Self.trialDays) * 86_400) }
 
-    func level(at now: Date) -> Level {
-        if isTestBuild || isUnlocked { return .everything }
-        if let trialEnd, now < trialEnd { return .everything }
+    func isOpen(at now: Date) -> Bool {
+        if isTestBuild || isUnlocked { return true }
+        if let trialEnd, now < trialEnd { return true }
         // Never shut someone out of their Mac with no way to pay.
-        if limit.otherwise == .nothing, !canBuy { return .everything }
-        return limit.otherwise
+        return !canBuy
     }
 
     /// Counts today, so the last day reads as 1. Nil when no trial is running.

@@ -4,13 +4,15 @@ import SwiftUI
 struct MacCommands: Commands {
     let session: MacSession
     let controls: StageControls
+    /// False once the trial is over.
+    let isOpen: Bool
 
     var body: some Commands {
         // There's only ever one Mac on screen, and ⌘N is worth more over there.
         CommandGroup(replacing: .newItem) {}
-        CommandGroup(replacing: .appSettings) { SettingsItem(session: session, controls: controls) }
-        CommandGroup(before: .toolbar) { ViewItems(session: session, controls: controls) }
-        CommandMenu("Mac") { MacItems(session: session, controls: controls) }
+        CommandGroup(replacing: .appSettings) { SettingsItem(session: session, controls: controls).disabled(!isOpen) }
+        CommandGroup(before: .toolbar) { ViewItems(session: session, controls: controls).disabled(!isOpen) }
+        CommandMenu("Mac") { MacItems(session: session, controls: controls).disabled(!isOpen) }
     }
 }
 
@@ -43,7 +45,7 @@ private struct ViewItems: View {
         Group {
             Toggle("Keyboard", systemImage: "keyboard", isOn: $controls.typing)
                 .deckShortcut("k")
-            Toggle("Controls", systemImage: "square.grid.2x2", isOn: Binding(get: { controls.showsDeck }, set: { _ in controls.toggleDeck() }))
+            Toggle("Controls", systemImage: "square.grid.2x2", isOn: $controls.showsDeck)
                 .deckShortcut("c")
         }
         .disabled(!session.isPaired)
@@ -66,7 +68,7 @@ private struct MacItems: View {
             Button("Mission Control", systemImage: "rectangle.3.group") { session.gesture("mission_control") }
             Button("Screenshot", systemImage: "camera.viewfinder") { session.shortcut("screenshot_ui") }
             Divider()
-            Button("Copy from Mac", systemImage: "arrow.down.doc") { controls.extra { session.copyFromMac() } }
+            Button("Copy from Mac", systemImage: "arrow.down.doc") { session.copyFromMac() }
             Divider()
             Toggle("Keep Awake", systemImage: "cup.and.saucer", isOn: Binding(
                 get: { session.state?.caffeinate == true },

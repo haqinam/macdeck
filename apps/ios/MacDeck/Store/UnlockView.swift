@@ -7,8 +7,7 @@ struct UnlockView: View {
     @Environment(\.purchase) private var purchase
     @State private var isBusy = false
 
-    private var days: Int { store.access.limit.trialDays }
-    private var trialIsOver: Bool { store.access.trialStart != nil && store.daysLeft == nil }
+    private var days: Int { Access.trialDays }
 
     var body: some View {
         ScrollView {
@@ -16,14 +15,12 @@ struct UnlockView: View {
                 FoldMark(openness: 1)
                     .frame(width: 104, height: 76)
                 VStack(spacing: 8) {
-                    Text("Unlock MacDeck").font(.system(.title, weight: .semibold))
+                    Text(store.canStartTrial ? "Your Mac is ready" : "Unlock MacDeck").font(.system(.title, weight: .semibold))
                     Text(summary).foregroundStyle(.secondary)
                 }
                 .multilineTextAlignment(.center)
                 VStack(alignment: .leading, spacing: 16) {
-                    if store.access.limit.otherwise == .nothing {
-                        Extra("Your Mac's screen, trackpad and keyboard", "macbook")
-                    }
+                    Extra("Your Mac's screen, trackpad and keyboard", "macbook")
                     Extra("Apps, windows, volume and playback", "square.grid.2x2")
                     Extra("Ask Your Mac", "sparkles")
                     Extra("Your Mac's sound, played here", "airplay.audio")
@@ -44,11 +41,8 @@ struct UnlockView: View {
         if let left = store.daysLeft {
             return left == 1 ? "This is the last day of your trial." : "Your trial has \(left) days left."
         }
-        if store.canStartTrial { return "Try everything free for \(days) days." }
-        guard trialIsOver else { return "Pay once and keep it." }
-        return store.access.limit.otherwise == .basics
-            ? "Your trial is over. Seeing and controlling your Mac stays free."
-            : "Your trial is over. Unlock MacDeck to keep using it."
+        if store.canStartTrial { return "Use everything free for \(days) days." }
+        return store.access.trialStart == nil ? "Pay once and keep it." : "Your trial is over. Pay once and keep MacDeck."
     }
 
     private var offers: some View {
@@ -85,8 +79,7 @@ struct UnlockView: View {
     private var terms: String {
         let once = "One payment, no subscription. It covers your iPhone and iPad."
         guard store.canStartTrial else { return once }
-        let after = store.access.limit.otherwise == .basics ? "the features above lock" : "MacDeck locks"
-        return "The trial never charges you. When it ends, \(after) until you unlock. \(once)"
+        return "The trial never charges you. When it ends, MacDeck locks until you unlock it. \(once)"
     }
 
     @ViewBuilder private func offer(_ title: String, isMain: Bool, action: @escaping () async -> Void) -> some View {
@@ -123,7 +116,7 @@ private struct Extra: View {
     }
 }
 
-/// Opened by a locked button, and from Settings. It closes itself once there's nothing left to ask.
+/// The same offer from Settings, during the trial. It closes itself once there's nothing left to ask.
 struct UnlockSheet: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -138,8 +131,7 @@ struct UnlockSheet: View {
                 }
         }
         .onChange(of: store.access) { old, new in
-            let hasStarted = old.trialStart == nil && new.trialStart != nil && store.allowsExtras
-            if new.isUnlocked || hasStarted { dismiss() }
+            if new.isUnlocked, !old.isUnlocked { dismiss() }
         }
     }
 }

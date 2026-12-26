@@ -49,7 +49,7 @@ struct Crease: View {
     }
 
     private var controlsButton: some View {
-        Button("Controls", systemImage: "square.grid.2x2") { controls.toggleDeck() }
+        Button("Controls", systemImage: "square.grid.2x2") { controls.showsDeck.toggle() }
             .labelStyle(.iconOnly)
             .symbolVariant(controls.showsDeck ? .fill : .none)
             .accessibilityValue(controls.showsDeck ? "Showing" : "Hidden")

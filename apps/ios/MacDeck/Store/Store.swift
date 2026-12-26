@@ -17,10 +17,8 @@ final class Store {
     private var now = Date.now
 
     @ObservationIgnored private var updates: Task<Void, Never>?
-    @ObservationIgnored private var trialClock: Task<Void, Never>?
 
-    var level: Access.Level { access.level(at: now) }
-    var allowsExtras: Bool { level == .everything }
+    var isOpen: Bool { access.isOpen(at: now) }
     var daysLeft: Int? { access.daysLeft(at: now) }
     var canStartTrial: Bool { trial != nil && access.trialStart == nil && !access.isUnlocked }
 
@@ -65,19 +63,11 @@ final class Store {
         }
         access.isUnlocked = isUnlocked
         access.trialStart = trialStart
-        tick()
+        checkTime()
     }
 
-    /// Checks the time again, now and when the trial ends.
-    func tick() {
-        now = .now
-        trialClock?.cancel()
-        guard let end = access.trialEnd, end > now else { return }
-        trialClock = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(end.timeIntervalSinceNow + 1))
-            if !Task.isCancelled { self?.tick() }
-        }
-    }
+    /// Called when the app is opened. A trial that ends while someone is using their Mac lasts until they next open MacDeck.
+    func checkTime() { now = .now }
 
     func buy(_ product: Product, with purchase: PurchaseAction) async {
         message = nil

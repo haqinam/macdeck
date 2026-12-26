@@ -4,15 +4,12 @@ import SwiftUI
 struct MacDeckApp: App {
     @State private var preferences: Preferences
     @State private var session: MacSession
-    @State private var store: Store
-    @State private var controls: StageControls
+    @State private var store = Store()
+    @State private var controls = StageControls()
 
     init() {
         let preferences = Preferences()
         _preferences = State(initialValue: preferences)
-        let store = Store()
-        _store = State(initialValue: store)
-        _controls = State(initialValue: StageControls(store: store))
         _session = State(initialValue: MacSession(preferences: preferences))
     }
 
@@ -26,6 +23,6 @@ struct MacDeckApp: App {
                 .preferredColorScheme(.dark)
                 .tint(.white)
         }
-        .commands { MacCommands(session: session, controls: controls) }
+        .commands { MacCommands(session: session, controls: controls, isOpen: store.isOpen) }
     }
 }

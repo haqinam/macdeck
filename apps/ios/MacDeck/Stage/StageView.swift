@@ -9,6 +9,8 @@ struct StageView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var hinge = HingeLight()
+    /// Whether the trial is over, or hasn't started. The Mac can be seen but not used.
+    var isShut = false
 
     var body: some View {
         @Bindable var controls = controls
@@ -25,18 +27,22 @@ struct StageView: View {
         .defersSystemGestures(on: .all)
         .followsHinge(hinge)
         .sheet(isPresented: $controls.showsSettings) { SettingsView() }
-        .sheet(isPresented: $controls.showsUnlock) { UnlockSheet() }
         .sheet(item: $controls.composing) { AskSheet(purpose: $0) }
         .onChange(of: session.assistant?.task?.ask?.id, initial: true) { _, asked in
             // It can't go on without an answer, so it doesn't wait to be found.
-            if asked != nil { self.controls.showsAssistant = true }
+            if asked != nil, !isShut { self.controls.showsAssistant = true }
+        }
+        .onChange(of: isShut, initial: true) {
+            guard isShut else { return }
+            self.controls.closeAll()
+            session.playsSound = false
         }
         .onChange(of: session.assistant?.task == nil) { _, isGone in
             if isGone { self.controls.showsAssistant = false }
         }
         .onChange(of: session.textFocusCount) {
             // With a real keyboard attached, one on screen would only be in the way.
-            if preferences.raisesKeyboard, GCKeyboard.coalesced == nil { self.controls.typing = true }
+            if !isShut, preferences.raisesKeyboard, GCKeyboard.coalesced == nil { self.controls.typing = true }
         }
     }
 
@@ -62,7 +68,7 @@ struct StageView: View {
                 .placed(in: plan.light)
                 .opacity(plan.style == .immersive ? 0 : 1)
             surface(plan, keyboard: keyboard, size: size, insets: plan.deckInsets(insets, cameras: cameras))
-            keyCapture(usesSystemKeyboard: !fitsMacKeyboard)
+            if !isShut { keyCapture(usesSystemKeyboard: !fitsMacKeyboard) }
             NoticeView()
                 .frame(width: plan.screen.width)
                 .offset(x: plan.screen.minX, y: insets.top + 14)
