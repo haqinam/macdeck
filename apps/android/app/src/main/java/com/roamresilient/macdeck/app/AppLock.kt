@@ -1,5 +1,6 @@
 package com.roamresilient.macdeck.app
 
+import android.annotation.TargetApi
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
@@ -74,6 +75,7 @@ class AppLock(isLocked: Boolean, private val onUnlocked: () -> Unit) {
         onUnlocked()
     }
 
+    @TargetApi(Build.VERSION_CODES.Q)
     private fun ask(activity: Activity) {
         val prompt = BiometricPrompt.Builder(activity).setTitle(TITLE).setSubtitle(REASON)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
