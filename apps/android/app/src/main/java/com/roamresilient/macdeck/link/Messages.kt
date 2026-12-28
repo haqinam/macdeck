@@ -27,6 +27,7 @@ sealed interface IncomingMessage {
     data class Clipboard(val text: String) : IncomingMessage
     data class Notice(val text: String) : IncomingMessage
     data class Assistant(val status: AssistantStatus) : IncomingMessage
+    data class Dialogs(val dialogs: List<MacDialog>) : IncomingMessage
 
     companion object {
         /** Null for anything unknown or broken, which is ignored. */
@@ -43,6 +44,7 @@ sealed interface IncomingMessage {
             return when (json.optString("t")) {
                 "state" -> State(MacState.read(json.getJSONObject("data")))
                 "assistant" -> Assistant(AssistantStatus.read(json.getJSONObject("data")))
+                "dialogs" -> Dialogs(MacDialog.readAll(json.getJSONArray("data")))
                 "pong" -> Pong(json.getDouble("ts"))
                 "cursor" -> Pointer(Vec(json.getDouble("x"), json.getDouble("y")), json.optInt("n"))
                 "cursor.image" -> PointerImage(Base64.getDecoder().decode(json.getString("png")), float("w"), float("h"), float("hx"), float("hy"))

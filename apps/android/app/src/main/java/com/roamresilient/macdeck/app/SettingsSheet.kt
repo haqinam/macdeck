@@ -25,11 +25,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.roamresilient.macdeck.BuildConfig
+import com.roamresilient.macdeck.alerts.AlertService
 import com.roamresilient.macdeck.design.ConnectionQuality
 import com.roamresilient.macdeck.design.GlassButton
 import com.roamresilient.macdeck.design.GlassPicker
@@ -105,6 +107,16 @@ private fun SettingsList(open: (Page) -> Unit) = SheetBody(24.dp) {
         Switch("Extra smooth motion", preferences.smoothMotion) { preferences.smoothMotion = it }
         Fact("Speed", quality.summary)
         Fact("Picture", "${session.pictureSize.width} × ${session.pictureSize.height}")
+    }
+    Section(
+        "Notifications",
+        when {
+            !preferences.wantsAlerts -> "Your Mac won't tell you when an app is stuck waiting for permission."
+            !AlertService.mayNotify(LocalContext.current) -> "Notifications are off for MacDeck. Turn them on in Android's settings."
+            else -> "When an app on your Mac is stuck waiting for permission, answer from your lock screen. MacDeck keeps a small notification while it waits."
+        },
+    ) {
+        Switch("Questions from your Mac", preferences.wantsAlerts) { preferences.wantsAlerts = it }
     }
     Section(footer = "Asks for your fingerprint, face or screen lock each time you open MacDeck.") {
         Switch("Ask to unlock", preferences.requiresUnlock) { preferences.requiresUnlock = it }

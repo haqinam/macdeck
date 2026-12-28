@@ -43,6 +43,9 @@ object MacFinder {
         .proxy(Proxy.NO_PROXY)
         .build()
 
+    /** For the one request that is meant to take long. */
+    private val patient = client.newBuilder().callTimeout(65, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
+
     /** Reads what the Mac's code or the person typed: a link with a PIN, or a bare name or address. */
     fun parse(text: String): Pair<String, String?>? {
         var link = text.trim()
@@ -147,6 +150,17 @@ object MacFinder {
     suspend fun icon(name: String, value: String, mac: SavedMac, address: String): ByteArray? =
         ask(address, "api/icon", { addQueryParameter(name, value) }) { signed(mac) }?.takeIf { it.status == 200 }?.body
 
+    /** Waits until the Mac has something else to say than [known], or for most of a minute. Returns the status and the answer. */
+    suspend fun waitForDialogs(mac: SavedMac, address: String, known: List<String>): Pair<Int, String>? =
+        ask(address, "api/dialogs", { addQueryParameter("known", known.joinToString(",")).addQueryParameter("wait", "50") }, patient) { signed(mac) }
+            ?.let { it.status to String(it.body) }
+
+    /** Null if the Mac didn't answer. */
+    suspend fun answerDialog(mac: SavedMac, address: String, id: String, allow: Boolean): Int? {
+        val body = JSONObject().put("id", id).put("allow", allow).toString()
+        return ask(address, "api/dialogs/answer") { signed(mac).post(body.toRequestBody("application/json".toMediaType())) }?.status
+    }
+
     private fun Request.Builder.signed(mac: SavedMac) = header("Authorization", "Bearer ${mac.token}")
 
     /** Null if there was no complete answer. */
@@ -154,6 +168,7 @@ object MacFinder {
         address: String,
         path: String,
         query: HttpUrl.Builder.() -> Unit = {},
+        client: OkHttpClient = this.client,
         request: Request.Builder.() -> Unit = {},
     ): Answer? {
         val url = address.toHttpUrlOrNull()?.newBuilder()?.addPathSegments(path)?.apply(query)?.build() ?: return null

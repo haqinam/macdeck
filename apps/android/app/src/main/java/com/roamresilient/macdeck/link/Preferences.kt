@@ -16,6 +16,8 @@ class Preferences(private val store: SharedPreferences) {
     var haptics by flag(true)
     var raisesKeyboard by flag(true)
     var smoothMotion by flag(true)
+    /** Whether to be told when an app on the Mac is stuck waiting for permission. */
+    var wantsAlerts by flag(true)
     var requiresUnlock by flag(false)
 
     private fun flag(default: Boolean) =

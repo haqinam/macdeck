@@ -232,6 +232,7 @@ private fun Layers(
 
     // Under the controls, so Settings can be reached while the Mac can't.
     ConnectionCard(openTailscale, Modifier.placed(screen))
+    if (!isShut) DialogCard(Modifier.placed(screen))
 
     val lightAlpha by animateFloatAsState(if (plan.style == Style.IMMERSIVE) 0f else 1f, stageMotion(reduceMotion), label = "light")
     // A line that turns between lying and standing would swell into a blob on the way, so a new one lights up instead.

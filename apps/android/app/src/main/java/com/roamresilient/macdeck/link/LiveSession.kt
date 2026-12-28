@@ -64,6 +64,8 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
         private set
     override var assistant by mutableStateOf<AssistantStatus?>(null)
         private set
+    override var dialogs by mutableStateOf(emptyList<MacDialog>())
+        private set
     override var textFocusCount by mutableIntStateOf(0)
         private set
 
@@ -327,6 +329,7 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
         video.expect(sentFrameRate, triesAnyway = wish.easier(frameRate) == null)
         predictor.reset()
         route = null
+        dialogs = emptyList()
         phase = Phase.Live
         if (soundIsOn) send("stream.config", "audio" to true)
         heartbeat = scope.launch {
@@ -460,6 +463,7 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
             is IncomingMessage.Clipboard -> copy(message.text)
             is IncomingMessage.Notice -> show(message.text)
             is IncomingMessage.Assistant -> assistant = message.status
+            is IncomingMessage.Dialogs -> dialogs = message.dialogs
         }
     }
 
@@ -624,6 +628,8 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
     override fun answer(ask: AssistantStatus.Ask, text: String) = send("assistant.answer", "id" to ask.id, "text" to text)
     override fun decide(ask: AssistantStatus.Ask, allows: Boolean, forWholeTask: Boolean) =
         send("assistant.decide", "id" to ask.id, "allow" to allows, "always" to forWholeTask)
+
+    override fun answer(dialog: MacDialog, button: MacDialog.Button) = send("dialog.answer", "id" to dialog.id, "button" to button.id)
 
     // MARK: - The Mac itself
 

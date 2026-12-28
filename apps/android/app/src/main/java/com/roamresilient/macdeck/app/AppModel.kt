@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.roamresilient.macdeck.alerts.AlertService
 import com.roamresilient.macdeck.link.LiveSession
 import com.roamresilient.macdeck.link.MacSession
 import com.roamresilient.macdeck.link.Preferences
@@ -23,6 +24,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun show() {
         if (isVisible) return
         isVisible = true
+        AlertService.isAppVisible.value = true
         store.checkTime()
         store.load()
         if (!lock.isLocked) session.becomeActive()
@@ -30,6 +32,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun hide() {
         isVisible = false
+        AlertService.isAppVisible.value = false
         session.resignActive()
         lock.leave()
         // Scanning the Mac's code leaves the app too, and there's nothing to protect yet.
