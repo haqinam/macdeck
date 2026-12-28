@@ -49,7 +49,7 @@ class SavedLists(read: () -> String?, private val write: (String) -> Unit) {
                 listOf("continue", "yes", "no", "run the tests and fix what fails"),
                 listOf(
                     Command("Coding agents", "ps -axo pid,etime,%cpu,comm | awk 'NR==1 || /[ \\/](claude|codex|gemini|opencode)$/'"),
-                    Command("Busiest processes", "ps -Aro pid,%cpu,%mem,comm | head -12"),
+                    Command("Busiest processes", "ps -Acro pid,%cpu,%mem,comm | head -12"),
                     Command("Free disk space", "df -h /"),
                     Command("Uptime and load", "uptime"),
                 ),

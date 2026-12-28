@@ -77,8 +77,13 @@ class MacRemote(private val address: String, private val token: String) {
     /** Sends a file into a folder on the Mac without replacing one that is there, and returns its path. */
     suspend fun upload(file: File, name: String, folder: String, onProgress: (Float) -> Unit): String {
         if (file.length() > LARGEST_UPLOAD) throw Failure(TOO_LARGE)
+        // The Mac doesn't list hidden files, so it can't be known whether this would replace one.
+        if (name.startsWith(".")) throw Failure("Files whose names start with a dot can't be sent.")
         // Ask again, because the Mac replaces a file that has the same name.
-        val taken = this.folder(folder).entries.map { it.name }
+        val target = this.folder(folder)
+        // A folder that can't be read looks empty, and then nothing would keep a file from being replaced.
+        if (target.problem != null) throw Failure(target.problem)
+        val taken = target.entries.map { it.name }
         val request = request("api/files/upload", "dir" to folder, "name" to freeName(name, taken))
             .newBuilder().post(Outgoing(file, onProgress)).build()
         val json = ask(request)
