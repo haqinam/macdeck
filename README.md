@@ -5,8 +5,8 @@ Control your Mac from an iPhone, iPhone Duo or iPad. You see the Mac's screen, m
 | Folder | What it is |
 | --- | --- |
 | `mac-agent/` | The Mac app. It sits in the menu bar, streams the screen and carries out input. macOS 13 or later. |
-| `apps/ios/` | The iPhone and iPad app. iOS or iPadOS 26 or later. |
-| `web-client/` | A web app the Mac serves, for any other device. It also has files and a terminal, which the iOS app doesn't. |
+| `apps/ios/` | The iPhone and iPad app, with files, saved commands and quick replies. iOS or iPadOS 26 or later. |
+| `web-client/` | A web app the Mac serves, for any other device. |
 | `demo-server/` | A pretend Mac, for working on the clients without a real one. |
 
 ## Install the Mac app

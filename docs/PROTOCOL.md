@@ -14,10 +14,12 @@ Requests need `Authorization: Bearer <token>`, or `?token=` where a header can't
 | `POST /api/pair` with `{ pin, deviceName? }` | `{ token, sessionId, deviceName, hostname }`. 401 for a wrong code, 429 after eight in five minutes. |
 | `GET /api/state` | The [state](#state) object. |
 | `GET /api/icon?bundle=<id>` or `?path=<app path>` | PNG, or 404. |
-| `GET /api/files?path=` | `{ path, parent, home, entries: [{ name, path, isDirectory, size, modifiedAt }] }`. Hidden files are left out. No path means the home folder. |
+| `GET /api/files?path=` | `{ path, parent, home, entries: [{ name, path, isDirectory, size, modifiedAt }], problem? }`. Hidden files are left out. No path means the home folder. `problem` says why a folder couldn't be read. |
 | `GET /api/files/download?path=` | The file's bytes. |
 | `POST /api/files/upload?dir=&name=` with the bytes | `{ ok, path, size }`. No `dir` means Downloads. A file with the same name is replaced. |
 | `POST /api/files/reveal` with `{ path }` | `{ ok }`, and Finder shows the file. |
+| `GET /api/lists` | `{ lists? }`, the quick replies and saved commands all devices share: `{ replies: [text], commands: [{ name, command }] }`. Missing until a device saves some. |
+| `POST /api/lists` with `{ replies, commands }` | `{ ok }`. Replaces the lists. Both work while paused. |
 | `POST /api/terminal/exec` with `{ command, cwd? }` | `{ exitCode, stdout, stderr, cwd }`. Runs in zsh for up to 20 seconds. 423 while paused. |
 
 A request body can be 64 KB, or 100 MB with a valid token.
