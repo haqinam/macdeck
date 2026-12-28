@@ -44,6 +44,8 @@ interface MacSession {
     val assistant: AssistantStatus?
     /** What macOS is asking on the Mac's screen right now. */
     val dialogs: List<MacDialog>
+    /** Whether the Mac can't be reached because it restarted, shut down or logged out. */
+    val hasLeft: Boolean
     /** Goes up each time a click lands in a text field on the Mac. */
     val textFocusCount: Int
     var playsSound: Boolean
@@ -106,6 +108,7 @@ interface MacSession {
     fun showDisplay(index: Int)
     fun copyFromMac()
     fun pasteToMac(text: String)
+    suspend fun reachability(): Reachability.Answer
     suspend fun icon(app: MacState.App): ImageBitmap?
     suspend fun icon(app: MacState.InstalledApp): ImageBitmap?
 }

@@ -10,15 +10,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.DirectionsWalk
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,9 +45,10 @@ import com.roamresilient.macdeck.design.GlassSheet
 import com.roamresilient.macdeck.design.GlassSlider
 import com.roamresilient.macdeck.design.GlassSwitch
 import com.roamresilient.macdeck.design.Pressable
+import com.roamresilient.macdeck.link.Reachability
 import com.roamresilient.macdeck.store.UnlockSheet
 
-private enum class Page { GESTURES, UNLOCK, UNPAIR }
+private enum class Page { GESTURES, STAYING_CONNECTED, UNLOCK, UNPAIR }
 
 @Composable
 fun SettingsSheet(onDismiss: () -> Unit) {
@@ -52,6 +59,7 @@ fun SettingsSheet(onDismiss: () -> Unit) {
     GlassSheet("Settings", onDismiss) { SettingsList { page = it } }
     when (page) {
         Page.GESTURES -> GlassSheet("Gestures", close) { GesturesList() }
+        Page.STAYING_CONNECTED -> GlassSheet("Staying Connected", close) { StayingConnected() }
         Page.UNLOCK -> UnlockSheet(close)
         Page.UNPAIR -> GlassSheet("Unpair this Mac?", close) {
             SheetBody(20.dp) {
@@ -105,6 +113,7 @@ private fun SettingsList(open: (Page) -> Unit) = SheetBody(24.dp) {
         quality.advice ?: "Extra smooth motion shows up to 120 frames a second and uses more battery. It applies the next time you connect.",
     ) {
         Switch("Extra smooth motion", preferences.smoothMotion) { preferences.smoothMotion = it }
+        Link("Staying Connected") { open(Page.STAYING_CONNECTED) }
         Fact("Speed", quality.summary)
         Fact("Picture", "${session.pictureSize.width} × ${session.pictureSize.height}")
     }
@@ -129,6 +138,48 @@ private fun SettingsList(open: (Page) -> Unit) = SheetBody(24.dp) {
         "MacDeck ${BuildConfig.VERSION_NAME}", Modifier.fillMaxWidth(),
         color = quiet, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
     )
+}
+
+@Composable
+private fun StayingConnected() = SheetBody(24.dp) {
+    val session = LocalSession.current
+    var tries by remember { mutableIntStateOf(0) }
+    var answer by remember { mutableStateOf<Reachability.Answer?>(null) }
+    LaunchedEffect(tries) {
+        answer = null
+        answer = session.reachability()
+    }
+    when (val answer = answer) {
+        null -> Text("Checking your Mac", color = quiet)
+        Reachability.Answer.OlderMac -> Text("Update MacDeck on your Mac to see this.", color = quiet, textAlign = TextAlign.Center)
+        Reachability.Answer.Unreachable -> {
+            Text("Your Mac didn't answer.", color = quiet)
+            GlassButton("Try Again", { tries += 1 }, Modifier.fillMaxWidth())
+        }
+        is Reachability.Answer.Report -> Section(
+            footer = "If your Mac does restart, MacDeck reconnects by itself once someone has logged in on it. You won't need to pair again.",
+        ) {
+            answer.reachability.items.forEach { Finding(it) }
+        }
+    }
+}
+
+@Composable
+private fun Finding(item: Reachability.Item) {
+    val (icon, tint, spoken) = when (item.level) {
+        Reachability.Level.GOOD -> Triple(Icons.Rounded.CheckCircle, Color(0xFF5BD98A), "Good")
+        Reachability.Level.NOTE -> Triple(Icons.Rounded.Info, quiet, "Good to know")
+        Reachability.Level.WARNING -> Triple(Icons.Rounded.Warning, Color(0xFFFFB454), "Needs attention")
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(icon, spoken, Modifier.size(22.dp), tint = tint)
+        Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
+            Text(item.title)
+            Text(item.detail, color = quiet, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
 }
 
 /** Everything the trackpad understands, in one short list. */

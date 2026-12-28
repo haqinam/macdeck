@@ -44,7 +44,6 @@ object MacFinder {
         .build()
 
     /** For the one request that is meant to take long. */
-    private val patient = client.newBuilder().callTimeout(65, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
 
     /** Reads what the Mac's code or the person typed: a link with a PIN, or a bare name or address. */
     fun parse(text: String): Pair<String, String?>? {
@@ -146,13 +145,27 @@ object MacFinder {
     suspend fun isTokenRejected(mac: SavedMac, address: String): Boolean =
         ask(address, "api/state") { signed(mac) }?.status == 401
 
+    suspend fun reachability(mac: SavedMac, address: String): Reachability.Answer {
+        val answer = ask(address, "api/reachability", patience = 25) { signed(mac) } ?: return Reachability.Answer.Unreachable
+        return when (answer.status) {
+            200 -> try {
+                Reachability.Answer.Report(Reachability.read(JSONObject(String(answer.body))))
+            } catch (error: JSONException) {
+                Reachability.Answer.OlderMac
+            }
+            // An older MacDeck doesn't know the question, and says so only while it isn't paused.
+            404, 423 -> Reachability.Answer.OlderMac
+            else -> Reachability.Answer.Unreachable
+        }
+    }
+
     /** An app's icon, found by its `bundle` or its `path`. */
     suspend fun icon(name: String, value: String, mac: SavedMac, address: String): ByteArray? =
         ask(address, "api/icon", { addQueryParameter(name, value) }) { signed(mac) }?.takeIf { it.status == 200 }?.body
 
     /** Waits until the Mac has something else to say than [known], or for most of a minute. Returns the status and the answer. */
     suspend fun waitForDialogs(mac: SavedMac, address: String, known: List<String>): Pair<Int, String>? =
-        ask(address, "api/dialogs", { addQueryParameter("known", known.joinToString(",")).addQueryParameter("wait", "50") }, patient) { signed(mac) }
+        ask(address, "api/dialogs", { addQueryParameter("known", known.joinToString(",")).addQueryParameter("wait", "50") }, patience = 65) { signed(mac) }
             ?.let { it.status to String(it.body) }
 
     /** Null if the Mac didn't answer. */
@@ -163,15 +176,18 @@ object MacFinder {
 
     private fun Request.Builder.signed(mac: SavedMac) = header("Authorization", "Bearer ${mac.token}")
 
-    /** Null if there was no complete answer. */
+    /** Null if there was no complete answer within [patience] seconds. */
     private suspend fun ask(
         address: String,
         path: String,
         query: HttpUrl.Builder.() -> Unit = {},
-        client: OkHttpClient = this.client,
+        patience: Long = 10,
         request: Request.Builder.() -> Unit = {},
     ): Answer? {
         val url = address.toHttpUrlOrNull()?.newBuilder()?.addPathSegments(path)?.apply(query)?.build() ?: return null
+        val client = if (patience == 10L) client else {
+            client.newBuilder().callTimeout(patience, TimeUnit.SECONDS).readTimeout(patience, TimeUnit.SECONDS).build()
+        }
         val call = client.newCall(Request.Builder().url(url).apply(request).build())
         return suspendCancellableCoroutine { waiting ->
             waiting.invokeOnCancellation { call.cancel() }

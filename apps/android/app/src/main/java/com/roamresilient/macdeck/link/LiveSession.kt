@@ -46,6 +46,9 @@ import com.roamresilient.macdeck.input.Modifier as Key
 class LiveSession(context: Context, scope: CoroutineScope, override val preferences: Preferences) : MacSession {
     override var mac by mutableStateOf<SavedMac?>(null)
         private set
+    override var hasLeft by mutableStateOf(false)
+        private set
+    private var saidLeaving: Long? = null
     override var phase by mutableStateOf<Phase>(Phase.Unpaired)
         private set
     override var state by mutableStateOf<MacState?>(null)
@@ -169,6 +172,8 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
     }
 
     private fun forgetState() {
+        hasLeft = false
+        saidLeaving = null
         state = null
         assistant = null
         wish = null
@@ -323,6 +328,8 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
             store.save(found)
         }
         this.address = address
+        saidLeaving = null
+        hasLeft = false
         latency = null
         val wish = wish ?: return
         sentFrameRate = wish.frameRate(frameRate)
@@ -392,6 +399,8 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
 
     private fun connectionLost() {
         if (phase !is Phase.Lost && phase != Phase.Rejected) phase = Phase.Lost(SystemClock.elapsedRealtime())
+        if (saidLeaving?.let { SystemClock.elapsedRealtime() - it < 120_000 } == true) hasLeft = true
+        saidLeaving = null
         latency = null
         failures += 1
         connect(after = retryDelay(failures))
@@ -464,6 +473,7 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
             is IncomingMessage.Notice -> show(message.text)
             is IncomingMessage.Assistant -> assistant = message.status
             is IncomingMessage.Dialogs -> dialogs = message.dialogs
+            IncomingMessage.Leaving -> saidLeaving = SystemClock.elapsedRealtime()
         }
     }
 
@@ -651,6 +661,11 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
         send("sys.display", "index" to index)
         // What was too much on one display may be fine on another.
         wish?.takeIf { it != it.best }?.let { ask(it.best) }
+    }
+
+    override suspend fun reachability(): Reachability.Answer {
+        val mac = mac ?: return Reachability.Answer.Unreachable
+        return MacFinder.reachability(mac, address ?: return Reachability.Answer.Unreachable)
     }
 
     override suspend fun icon(app: MacState.App) = icon(app.id, "bundle", app.bundleId)
