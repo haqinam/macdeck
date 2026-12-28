@@ -55,6 +55,6 @@ defaults write com.macdeck.host wasQuit -bool true
 old="$(app_pid)"; kill "$old"
 if wait_for_new "$old" 75 >/dev/null; then fail "Quit: it came back anyway"; show_job; else pass "Quit: stays closed"; fi
 open "$APP"
-wait_for_new none 60 >/dev/null && [[ "$(defaults read com.macdeck.host wasQuit 2>/dev/null)" != 1 ]] && pass "Opening it again clears that" || { fail "Reopening after Quit"; show_job; }
+wait_for_new none 60 >/dev/null && sleep 3 && [[ "$(defaults read com.macdeck.host wasQuit 2>/dev/null)" != 1 ]] && pass "Opening it again clears that" || { fail "Reopening after Quit"; show_job; }
 
 exit $FAILED

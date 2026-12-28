@@ -6,7 +6,7 @@ How MacDeck stays in reach while you're away, and what it can't do by itself. **
 | --- | --- |
 | The connection drops | The phone keeps trying until the Mac answers. You don't pair again. |
 | MacDeck crashes | It reopens within about 45 seconds. |
-| MacDeck freezes | It is closed and reopened after about three minutes of silence. |
+| MacDeck freezes | It is closed and reopened after about three minutes of silence, unless the whole Mac is overloaded. |
 | The Mac restarts | MacDeck opens once someone logs in on the Mac. |
 | The Mac is idle | It stays awake while it's plugged in and the lid is open. |
 

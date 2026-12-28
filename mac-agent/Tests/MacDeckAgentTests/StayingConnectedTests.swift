@@ -30,6 +30,11 @@ final class KeeperTests: XCTestCase {
         XCTAssertEqual(actions.filter { $0 == .replace }.count, 1)
     }
 
+    func testHoldsOffWhileTheMacIsOverloaded() {
+        XCTAssertTrue(Keeper.isOverloaded(load: 87, cores: 16))
+        XCTAssertFalse(Keeper.isOverloaded(load: 12, cores: 16))
+    }
+
     func testForgetsWhatItSawBeforeSleep() {
         var memory = Keeper.Memory()
         XCTAssertEqual(Keeper.decide(.missing, at: start, memory: &memory), .wait)

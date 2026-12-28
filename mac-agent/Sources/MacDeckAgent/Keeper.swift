@@ -84,7 +84,8 @@ enum Keeper {
         }
         var memory = store.data(forKey: "keeper").flatMap { try? JSONDecoder().decode(Memory.self, from: $0) } ?? Memory()
         let before = memory
-        let action = decide(apps.isEmpty ? .missing : isFrozen() ? .silent : .answering, at: Date(), memory: &memory)
+        let isFrozen = !apps.isEmpty && doesNotAnswer() && !isOverloaded(load: load(), cores: ProcessInfo.processInfo.activeProcessorCount)
+        let action = decide(apps.isEmpty ? .missing : isFrozen ? .silent : .answering, at: Date(), memory: &memory)
         if memory != before {
             store.set(try? JSONEncoder().encode(memory), forKey: "keeper")
             store.synchronize()
@@ -102,6 +103,14 @@ enum Keeper {
         exit(0)
     }
 
+    /// Everything is slow then, so a healthy MacDeck can look frozen, and someone may be using it.
+    static func isOverloaded(load: Double, cores: Int) -> Bool { load > Double(cores) * 2 }
+
+    private static func load() -> Double {
+        var averages = [0.0]
+        return getloadavg(&averages, 1) == 1 ? averages[0] : 0
+    }
+
     private static func open() {
         // Through macOS, so that the app has its own permissions and outlives this check.
         _ = CommandLineTool.run("/usr/bin/open", ["-g", "-n", Bundle.main.bundlePath], timeout: 20)
@@ -109,16 +118,16 @@ enum Keeper {
 
     /// Frozen means it takes the connection and then says nothing. When the connection is refused, the app
     /// is starting or can't get its port, and it keeps trying by itself.
-    private static func isFrozen() -> Bool {
+    private static func doesNotAnswer() -> Bool {
         var request = URLRequest(url: URL(string: "http://127.0.0.1:9455/api/health")!)
         request.timeoutInterval = 10
         let done = DispatchSemaphore(value: 0)
-        var isFrozen = false
+        var timedOut = false
         URLSession(configuration: .ephemeral).dataTask(with: request) { _, _, error in
-            isFrozen = (error as? URLError)?.code == .timedOut
+            timedOut = (error as? URLError)?.code == .timedOut
             done.signal()
         }.resume()
         done.wait()
-        return isFrozen
+        return timedOut
     }
 }
