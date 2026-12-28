@@ -1,7 +1,7 @@
 name: Mac app
 on:
   push:
-    branches: [answer-dialogs]
+    branches: [answer-dialogs, combined]
     paths: ["mac-agent/**", "scripts/test-*.sh", "apps/ios/**", ".github/workflows/mac.yml"]
 concurrency:
   group: mac-${{ github.ref }}

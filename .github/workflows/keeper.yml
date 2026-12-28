@@ -1,7 +1,7 @@
 name: Staying connected
 on:
   push:
-    branches: [stay-connected]
+    branches: [stay-connected, combined]
     paths: ["mac-agent/**", "scripts/install-mac.sh", "scripts/test-keeper.sh", ".github/workflows/keeper.yml"]
 concurrency:
   group: keeper-${{ github.ref }}
