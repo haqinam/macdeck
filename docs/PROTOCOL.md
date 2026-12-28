@@ -19,6 +19,10 @@ Requests need `Authorization: Bearer <token>`, or `?token=` where a header can't
 | `POST /api/files/upload?dir=&name=` with the bytes | `{ ok, path, size }`. No `dir` means Downloads. A file with the same name is replaced. |
 | `POST /api/files/reveal` with `{ path }` | `{ ok }`, and Finder shows the file. |
 | `POST /api/terminal/exec` with `{ command, cwd? }` | `{ exitCode, stdout, stderr, cwd }`. Runs in zsh for up to 20 seconds. 423 while paused. |
+| `GET /api/push` | `{ ready }`: whether this Mac can send notifications through Apple. |
+| `POST /api/push` with `{ device? }` | `{ ok, ready }`. `device` is the iPhone's push token in hex. Without it, notifications stop. |
+| `GET /api/dialogs?known=&wait=` | `{ dialogs, alerts }`: the [dialogs](#dialogs) on screen, and the `id`s worth a notification. With `wait` (up to 50 seconds), it answers once `alerts` is no longer `known`, a list with commas. 423 while paused. |
+| `POST /api/dialogs/answer` with `{ id, allow }` or `{ id, button }` | `{ ok }` once the dialog is gone. 410 if it isn't on screen anymore, 409 if macOS didn't take the press, 423 while paused. |
 
 A request body can be 64 KB, or 100 MB with a valid token.
 
@@ -105,6 +109,7 @@ Unknown messages are ignored. While paused, everything except `ping`, `stream.*`
 | `assistant.pause`, `assistant.resume`, `assistant.stop`, `assistant.clear` | `stop` works while MacDeck is paused. `clear` forgets a task that is over or lost. |
 | `assistant.answer` | `id` of the `ask`, `text` |
 | `assistant.decide` | `id` of the `ask`, `allow`. `always: true` also allows the same `kind` of action for the rest of the task. |
+| `dialog.answer` | `id` of a [dialog](#dialogs), and `button`, the `id` of one of its buttons, or `allow` for a plain question. A failure comes back as a `toast`. |
 | `files.list`, `files.reveal`, `terminal.exec` | The same fields as over HTTP, plus `reqId`. The answer is `rpc.res`. |
 
 Any `mouse.move` or `mouse.abs` can carry `n`, a number that goes up. The Mac answers with the pointer's new place and the same `n`, so the client can correct its own guess. `mouse.click` does this too when it has `x`.
@@ -125,6 +130,7 @@ When a client disconnects, the Mac releases any keys and buttons still held.
 | `glow` | `c`, eight `0xRRGGBB` numbers: the screen's average colors, four across the top half then four across the bottom. At most five times a second. |
 | `route` | `direct`, and `relay`, the Tailscale relay's name. Sent about every 12 seconds. |
 | `assistant` | `data`, the [Ask Your Mac](#ask-your-mac) status. Sent to native clients on connect and on changes. |
+| `dialogs` | `data`, the list of [dialogs](#dialogs). Sent to native clients on connect and on changes, and empty while paused. |
 | `focus` | `text`: whether the last left click landed in a text field |
 
 ### State
@@ -132,6 +138,20 @@ When a client disconnects, the Mac releases any keys and buttons still held.
 `app`, `version`, `mode`, `hostname`, `osVersion`, `paused`, `activeDisplayIndex`, `displays`, `volume`, `muted`, `brightness`, `darkMode`, `caffeinate`, `battery`, `telemetry`, `activeApp`, `runningApps`, `installedApps`, `clipboardPreview`, `network`, `permissions`, `stream`. `Models.swift` in `mac-agent/` has the type of each.
 
 A display's `width` and `height` are in pixels. Divide by its `scale` for the points `mouse.move` uses.
+
+### Dialogs
+
+The questions macOS itself is asking on the Mac's screen, such as whether an app may read a folder. See [ALERTS.md](ALERTS.md).
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Names this one appearance of the dialog. Asked again, the same question has a new `id`. |
+| `title`, `detail` | The question, and the rest of the text |
+| `buttons` | `id` and `title` of each, in macOS's own words |
+| `canAnswer` | False for passwords and Touch ID, which need someone at the screen |
+| `allow`, `deny` | The buttons that mean yes and no. Missing unless it is a plain question with just those two. |
+
+Before it presses anything, the Mac checks that the dialog still says what the device was shown.
 
 ### Ask Your Mac
 
