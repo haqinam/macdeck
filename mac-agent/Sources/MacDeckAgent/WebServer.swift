@@ -95,6 +95,10 @@ final class WebServer {
                 self?.broadcastState()
             }
         }
+        // Lets phones say why the Mac went away. It comes for a restart, a shutdown and a logout alike.
+        wsNC.addObserver(forName: NSWorkspace.willPowerOffNotification, object: nil, queue: nil) { [weak self] _ in
+            self?.activeClients().filter(\.drawsCursor).forEach { $0.sendJSON(["t": "leaving"]) }
+        }
     }
 
     private func broadcastToast(level: String, message: String) {
@@ -504,6 +508,13 @@ final class WebServer {
                     } else {
                         self.sendJSONObject(connection, status: "404 Not Found", object: ["error": "No icon"])
                     }
+                }
+                return
+            }
+
+            if method == "GET" && path == "/api/reachability" {
+                networkQueue.async {
+                    self.sendEncodable(connection, status: "200 OK", value: Reachability.check(port: Int(self.port)))
                 }
                 return
             }

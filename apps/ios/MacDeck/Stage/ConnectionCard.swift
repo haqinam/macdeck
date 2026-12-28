@@ -37,9 +37,11 @@ struct ConnectionCard: View {
         let name = session.mac?.name ?? "your Mac"
         if isTakingLong {
             VStack(spacing: 14) {
-                Text("Can't reach \(name)")
+                Text(session.hasLeft ? "\(name) is restarting or off" : "Can't reach \(name)")
                     .font(.headline)
-                Text("It may be asleep, or Tailscale may be off here or on the Mac. MacDeck keeps trying.")
+                Text(session.hasLeft
+                    ? "After a restart, someone has to log in on the Mac. Then MacDeck reconnects by itself."
+                    : "It may be asleep, waiting for its password after a restart, or Tailscale may be off here or on the Mac. MacDeck keeps trying.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

@@ -26,6 +26,7 @@ enum HostSettings {
             } catch {
                 print("[MacDeck] Login item: \(error.localizedDescription)")
             }
+            Keeper.follow(opensAtLogin: opensAtLogin)
         }
     }
 

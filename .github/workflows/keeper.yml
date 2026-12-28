@@ -1,0 +1,27 @@
+name: Staying connected
+on:
+  push:
+    branches: [stay-connected]
+    paths: ["mac-agent/**", "scripts/install-mac.sh", "scripts/test-keeper.sh", ".github/workflows/keeper.yml"]
+concurrency:
+  group: keeper-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests
+        run: |
+          set -o pipefail
+          cd mac-agent
+          if ! swift test 2>&1 | tee /tmp/test.log; then
+            grep -E "error:|failed" /tmp/test.log | head -9 | while read -r line; do echo "::error::$line"; done
+            exit 1
+          fi
+          echo "::notice::$(grep -E 'Executed .* tests' /tmp/test.log | tail -1)"
+      - name: Crash, freeze, update and quit MacDeck
+        run: bash scripts/test-keeper.sh

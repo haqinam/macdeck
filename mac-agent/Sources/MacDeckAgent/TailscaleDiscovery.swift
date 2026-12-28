@@ -83,6 +83,22 @@ final class TailscaleDiscovery {
         )
     }
 
+    struct SignIn { let expiry: Date? }
+
+    /// When this Mac's Tailscale sign-in ends, if it does. Nil if Tailscale isn't running.
+    static func signIn() -> SignIn? {
+        guard let bin = tailscaleBinary(),
+              let out = runCLI(bin, args: ["status", "--self", "--json"]),
+              let json = try? JSONSerialization.jsonObject(with: Data(out.utf8)) as? [String: Any] else { return nil }
+        return signIn(from: json)
+    }
+
+    static func signIn(from status: [String: Any]) -> SignIn? {
+        guard status["BackendState"] as? String == "Running" else { return nil }
+        let text = (status["Self"] as? [String: Any])?["KeyExpiry"] as? String
+        return SignIn(expiry: text.flatMap { ISO8601DateFormatter().date(from: $0) })
+    }
+
     /// How Tailscale reaches a peer: straight to it, or through a relay, which adds latency.
     static func route(to peerIP: String) -> (direct: Bool, relay: String)? {
         guard let bin = tailscaleBinary(),

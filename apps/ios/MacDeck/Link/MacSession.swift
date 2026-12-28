@@ -31,6 +31,10 @@ final class MacSession {
     private(set) var notice: String?
     /// Nil until the Mac has said, and on Macs with an older MacDeck.
     private(set) var assistant: AssistantStatus?
+    /// When the Mac said it was restarting, shutting down or logging out. Someone can still cancel that.
+    @ObservationIgnored private var saidLeaving: Date?
+    /// Whether that is why it can't be reached now.
+    private(set) var hasLeft = false
     /// Goes up each time a click lands in a text field on the Mac.
     private(set) var textFocusCount = 0
     var playsSound = false {
@@ -87,6 +91,7 @@ final class MacSession {
         state = nil
         assistant = nil
         icons = [:]
+        hasLeft = false
         phase = .connecting
         failures = 0
         connect(after: 0)
@@ -99,6 +104,7 @@ final class MacSession {
         state = nil
         assistant = nil
         icons = [:]
+        hasLeft = false
         phase = .unpaired
     }
 
@@ -266,6 +272,8 @@ final class MacSession {
             MacStore.save(mac)
         }
         self.address = address
+        saidLeaving = nil
+        hasLeft = false
         latency = nil
         sentFrameRate = frameRate
         pointer.reset()
@@ -311,6 +319,8 @@ final class MacSession {
         case .lost, .rejected: break
         default: phase = .lost(since: .now)
         }
+        if let saidLeaving, Date.now.timeIntervalSince(saidLeaving) < 120 { hasLeft = true }
+        saidLeaving = nil
         latency = nil
         failures += 1
         connect(after: Self.retryDelay(failures: failures))
@@ -355,6 +365,8 @@ final class MacSession {
             show(text)
         case .assistant(let new):
             assistant = new
+        case .leaving:
+            saidLeaving = .now
         }
     }
 
@@ -536,6 +548,11 @@ final class MacSession {
     func copyFromMac() { send("clipboard.get") }
     func pasteToMac(_ text: String) { send("clipboard.set", ["text": text, "paste": true]) }
 
+    func reachability() async -> Result<Reachability, MacFinder.ReachabilityError> {
+        guard let mac, let address else { return .failure(.unreachable) }
+        return await MacFinder.reachability(of: mac, at: address)
+    }
+
     func icon(for app: MacState.App) async -> UIImage? {
         await icon(key: app.id) { await MacFinder.icon(for: app, mac: $0, at: $1) }
     }
@@ -564,6 +581,7 @@ private enum IncomingMessage {
     case clipboard(String)
     case notice(String)
     case assistant(AssistantStatus)
+    case leaving
 
     private struct Envelope<Content: Decodable>: Decodable { let data: Content }
 
@@ -595,6 +613,8 @@ private enum IncomingMessage {
             self = .route(.init(isDirect: json["direct"] as? Bool ?? false, relay: json["relay"] as? String ?? ""))
         case "focus":
             self = .textFocus(json["text"] as? Bool ?? false)
+        case "leaving":
+            self = .leaving
         case "clipboard":
             self = .clipboard(json["text"] as? String ?? "")
         case "toast", "error":

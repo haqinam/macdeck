@@ -42,7 +42,7 @@ echo "[2/4] Bundling $APP_DIR..."
 INSTALLED_APP="$APP_DIR"
 APP_DIR="$HOME/Applications/.MacDeck-new.app"
 rm -rf "$APP_DIR"
-mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources/web-client"
+mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources/web-client" "$APP_DIR/Contents/Library/LaunchAgents"
 cp "$BIN_PATH" "$APP_DIR/Contents/MacOS/MacDeckAgent"
 cp -R "$WEB_DIR/." "$APP_DIR/Contents/Resources/web-client/"
 cp "$AGENT_DIR/MacDeck.icns" "$APP_DIR/Contents/Resources/MacDeck.icns"
@@ -80,6 +80,29 @@ cat > "$APP_DIR/Contents/Info.plist" << 'EOF'
   <string>MacDeck streams your Mac screen and system audio privately to the devices you pair.</string>
   <key>NSAppleEventsUsageDescription</key>
   <string>MacDeck uses System Events to adjust volume, dark mode, and power actions when requested from your paired mobile device.</string>
+</dict>
+</plist>
+EOF
+
+# Opens MacDeck again after a crash. The app turns this on together with "Open at login".
+cat > "$APP_DIR/Contents/Library/LaunchAgents/com.macdeck.host.keeper.plist" << 'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.macdeck.host.keeper</string>
+  <key>BundleProgram</key>
+  <string>Contents/MacOS/MacDeckAgent</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>MacDeckAgent</string>
+    <string>--check</string>
+  </array>
+  <key>StartInterval</key>
+  <integer>15</integer>
+  <key>ProcessType</key>
+  <string>Background</string>
 </dict>
 </plist>
 EOF
