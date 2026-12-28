@@ -121,6 +121,17 @@ enum MacFinder {
         return hasTailscale || known.isEmpty ? addresses(from: health, pairedAt: known.last ?? winner) : known
     }
 
+    static func request(_ path: String, mac: SavedMac, at address: URL) -> URLRequest {
+        var request = URLRequest(url: address.appending(path: path))
+        request.setValue("Bearer \(mac.token)", forHTTPHeaderField: "Authorization")
+        return request
+    }
+
+    static func ask(_ request: URLRequest) async -> (data: Data, status: Int)? {
+        guard let (data, response) = try? await session.data(for: request), let response = response as? HTTPURLResponse else { return nil }
+        return (data, response.statusCode)
+    }
+
     static func isTokenRejected(_ mac: SavedMac, at address: URL) async -> Bool {
         var request = URLRequest(url: address.appending(path: "api/state"))
         request.setValue("Bearer \(mac.token)", forHTTPHeaderField: "Authorization")

@@ -523,6 +523,11 @@ final class WebServer {
                 return
             }
 
+            if method == "GET" && path == "/api/push" {
+                sendJSONObject(connection, status: "200 OK", object: ["ready": push.isReady])
+                return
+            }
+
             if method == "POST" && path == "/api/push" {
                 guard let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any], let token else {
                     sendJSONObject(connection, status: "400 Bad Request", object: ["error": "Invalid JSON"])

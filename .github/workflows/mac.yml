@@ -2,6 +2,10 @@ name: Mac app
 on:
   push:
     branches: [answer-dialogs]
+    paths: ["mac-agent/**", "scripts/test-dialogs.sh"]
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:

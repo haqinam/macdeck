@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct MacDeckApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var preferences: Preferences
     @State private var session: MacSession
     @State private var store = Store(connects: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil)

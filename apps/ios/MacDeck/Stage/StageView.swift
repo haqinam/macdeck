@@ -64,6 +64,7 @@ struct StageView: View {
             // Under the controls, so Settings can be reached while the Mac can't.
             ConnectionCard()
                 .placed(in: plan.screen)
+            if !isShut { DialogCard().placed(in: plan.screen) }
             LightLine()
                 .placed(in: plan.light)
                 .opacity(plan.style == .immersive ? 0 : 1)
