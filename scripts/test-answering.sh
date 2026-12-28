@@ -12,6 +12,8 @@ say() { echo "::notice::$(tr '\n' ' ' <<< "$*" | cut -c1-900)"; }
 fail() {
   say "agent: $(tail -5 "$WORK/agent.log" 2>/dev/null)"
   grep -E "error:|XCTAssert|Failing|failed" "$WORK/ui.log" | sort -u | head -5 | while read -r line; do echo "::error::$line"; done
+  grep -A60 "SCREEN" "$WORK/ui.log" | grep -oE "(Alert|StaticText|Button|SCREEN)[^{]*(label|identifier): '[^']*'|SCREEN.*" | head -40 | cut -c1-120 | tr '\n' ';' | sed 's/^/::notice::/'
+  echo
   echo "::error::$*"
   exit 1
 }
@@ -31,7 +33,7 @@ say "$RUNTIME $TYPE"
 xcrun simctl boot "$PHONE"
 cd "$ROOT_DIR/apps/ios"
 xcodebuild build-for-testing -project MacDeck.xcodeproj -scheme MacDeckUITests -destination "id=$PHONE" -derivedDataPath "$WORK/dd" > "$WORK/ui.log" 2>&1 || fail "the app didn't build"
-xcodebuild test-without-building -project MacDeck.xcodeproj -scheme MacDeckUITests -destination "id=$PHONE" -derivedDataPath "$WORK/dd" > "$WORK/ui.log" 2>&1 &
+TEST_RUNNER_MACDECK_ADDRESS=localhost:9455 xcodebuild test-without-building -project MacDeck.xcodeproj -scheme MacDeckUITests -destination "id=$PHONE" -derivedDataPath "$WORK/dd" > "$WORK/ui.log" 2>&1 &
 TEST=$!
 
 for _ in {1..240}; do grep -q '"token"' "$FOLDER/sessions.json" 2>/dev/null && break; sleep 1; kill -0 $TEST 2>/dev/null || break; done

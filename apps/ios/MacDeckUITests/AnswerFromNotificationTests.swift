@@ -8,13 +8,15 @@ final class AnswerFromNotificationTests: XCTestCase {
 
     override func setUp() { continueAfterFailure = false }
 
-    func testAllowsFromANotification() {
+    /// Only against a Mac app started for testing. The usual port may belong to someone's own MacDeck.
+    func testAllowsFromANotification() throws {
+        guard let mac = ProcessInfo.processInfo.environment["MACDECK_ADDRESS"] else { throw XCTSkip("Run scripts/test-answering.sh") }
         app.launch()
         app.buttons["Enter Address Instead"].tap()
         let address = app.textFields["Tailscale name or address"]
         XCTAssertTrue(address.waitForExistence(timeout: 10))
         address.tap()
-        address.typeText("localhost:9455")
+        address.typeText(mac)
         let code = app.textFields["6-digit code"]
         code.tap()
         code.typeText("424242")
@@ -22,7 +24,11 @@ final class AnswerFromNotificationTests: XCTestCase {
 
         // MacDeck asks for notifications once it is connected to a Mac that can send them.
         let permission = springboard.alerts.buttons["Allow"]
-        XCTAssertTrue(permission.waitForExistence(timeout: 40), "MacDeck didn't ask to send notifications")
+        if !permission.waitForExistence(timeout: 40) {
+            print("SCREEN app: \(app.debugDescription)")
+            print("SCREEN springboard alerts: \(springboard.alerts.debugDescription)")
+            XCTFail("MacDeck didn't ask to send notifications")
+        }
         permission.tap()
         sleep(2)
         app.terminate()

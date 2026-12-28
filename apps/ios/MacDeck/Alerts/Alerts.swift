@@ -50,12 +50,10 @@ final class Alerts: NSObject {
             return
         }
         // Don't ask for permission to send notifications that would never come.
-        switch await isMacReady(mac, address) {
-        case nil: return
-        case .some(let answer) where answer != .on:
+        guard let answer = await isMacReady(mac, address) else { return }
+        guard answer == .on else {
             status = answer
             return
-        default: break
         }
         guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else {
             await register(nil)
@@ -66,11 +64,29 @@ final class Alerts: NSObject {
     }
 
     func received(token: Data) {
-        Task { if await register(token.map { String(format: "%02x", $0) }.joined()) { status = .on } }
+        let token = token.map { String(format: "%02x", $0) }.joined()
+        Task {
+            for wait in [0.0, 2, 5, 15] {
+                try? await Task.sleep(for: .seconds(wait))
+                if await register(token) {
+                    status = .on
+                    return
+                }
+            }
+        }
     }
 
     /// `on` means that it can send. Nil when it couldn't be asked.
     private func isMacReady(_ mac: SavedMac, _ address: URL) async -> Status? {
+        // It is asked right after connecting, while the first picture fills a slow link.
+        for wait in [0.0, 2, 5, 15] {
+            try? await Task.sleep(for: .seconds(wait))
+            if let answer = await askMac(mac, address) { return answer }
+        }
+        return nil
+    }
+
+    private func askMac(_ mac: SavedMac, _ address: URL) async -> Status? {
         guard let (data, status) = await MacFinder.ask(MacFinder.request("api/push", mac: mac, at: address)) else { return nil }
         if status == 404 { return .macTooOld }
         guard status == 200 else { return nil }
