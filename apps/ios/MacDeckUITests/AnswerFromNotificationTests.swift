@@ -24,7 +24,8 @@ final class AnswerFromNotificationTests: XCTestCase {
 
         // MacDeck asks for notifications once it is connected to a Mac that can send them.
         let permission = springboard.alerts.buttons["Allow"]
-        if !permission.waitForExistence(timeout: 40) {
+        // A simulator that was just started can take a minute and a half before it handles notifications at all.
+        if !permission.waitForExistence(timeout: 120) {
             print("SCREEN app: \(app.debugDescription)")
             print("SCREEN springboard alerts: \(springboard.alerts.debugDescription)")
             XCTFail("MacDeck didn't ask to send notifications")
@@ -33,9 +34,11 @@ final class AnswerFromNotificationTests: XCTestCase {
         sleep(2)
         app.terminate()
 
-        // The script sends it now.
-        let notification = springboard.otherElements["NotificationShortLookView"].firstMatch
-        XCTAssertTrue(notification.waitForExistence(timeout: 90), "No notification")
+        // The script waits for this line, and sends it now.
+        print("READY FOR A NOTIFICATION")
+        let notification = springboard.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'NotificationShortLookView' OR label CONTAINS 'microphone'")).firstMatch
+        XCTAssertTrue(notification.waitForExistence(timeout: 180), "No notification")
         notification.press(forDuration: 1.5)
         let allow = springboard.buttons["Allow"].firstMatch
         XCTAssertTrue(allow.waitForExistence(timeout: 10), "The notification has no Allow button")

@@ -123,16 +123,24 @@ final class Alerts: NSObject {
 }
 
 extension Alerts: UNUserNotificationCenterDelegate {
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    // Not the async versions: those tell iOS they're done from a background thread, and UIKit then aborts the app.
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
         let content = response.notification.request.content
-        guard let id = content.userInfo["dialog"] as? String,
-              response.actionIdentifier == Self.allow || response.actionIdentifier == Self.deny else { return }
-        await answer(id, allow: response.actionIdentifier == Self.allow, asked: content.body)
+        let id = content.userInfo["dialog"] as? String, question = content.body, action = response.actionIdentifier
+        Task { @MainActor in
+            if let id, action == Self.allow || action == Self.deny {
+                await answer(id, allow: action == Self.allow, asked: question)
+            }
+            completionHandler()
+        }
     }
 
     /// While MacDeck is open, the question is already on the screen in front of them.
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        notification.request.content.userInfo["dialog"] == nil ? [.banner, .sound] : [.list]
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler(notification.request.content.userInfo["dialog"] == nil ? [.banner, .sound] : [.list])
     }
 }
 
@@ -146,8 +154,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         Alerts.shared.received(token: token)
     }
 
-    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+                     fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
         Alerts.shared.withdraw(userInfo)
-        return .noData
+        completionHandler(.newData)
     }
 }

@@ -38,7 +38,8 @@ TEST=$!
 
 for _ in {1..240}; do grep -q '"token"' "$FOLDER/sessions.json" 2>/dev/null && break; sleep 1; kill -0 $TEST 2>/dev/null || break; done
 TOKEN="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[-1]["token"])' "$FOLDER/sessions.json")" || fail "it didn't pair"
-sleep 25
+for _ in {1..150}; do grep -q "READY FOR A NOTIFICATION" "$WORK/ui.log" && break; sleep 1; kill -0 $TEST 2>/dev/null || break; done
+kill -0 $TEST 2>/dev/null || fail "the iPhone side stopped early"
 
 # Something on this Mac wants the microphone.
 cat > "$WORK/Voice.swift" <<'SWIFT'
