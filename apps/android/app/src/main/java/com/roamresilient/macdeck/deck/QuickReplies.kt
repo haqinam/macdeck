@@ -84,7 +84,7 @@ fun RepliesSheet(onDismiss: () -> Unit) {
     GlassSheet("Quick Replies", onDismiss) {
         SheetBody(14.dp) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                GlassField(draft, { draft = it }, "New reply", Modifier.weight(1f), onDone = ::add)
+                GlassField(draft, { draft = it }, "New reply", Modifier.weight(1f), capitalizes = false, onDone = ::add)
                 RoundButton("Add", Icons.Rounded.Add, reply.isNotEmpty(), ::add)
             }
             Text(

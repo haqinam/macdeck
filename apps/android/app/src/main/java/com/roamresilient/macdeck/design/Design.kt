@@ -591,7 +591,7 @@ fun <T> GlassPicker(options: List<Pair<T, String>>, selected: T, onSelect: (T) -
 
 /** One line of text to type in, on glass. */
 @Composable
-fun GlassField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, isNumber: Boolean = false, isAddress: Boolean = false, singleLine: Boolean = true, onDone: (() -> Unit)? = null) {
+fun GlassField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, isNumber: Boolean = false, isAddress: Boolean = false, singleLine: Boolean = true, capitalizes: Boolean = true, onDone: (() -> Unit)? = null) {
     var isFocused by remember { mutableStateOf(false) }
     val focus by animateFloatAsState(if (isFocused) 1f else 0f, tween(180))
     val style = MaterialTheme.typography.bodyLarge.copy(color = Color.White)
@@ -611,7 +611,7 @@ fun GlassField(value: String, onChange: (String) -> Unit, placeholder: String, m
         singleLine = singleLine,
         cursorBrush = SolidColor(Color.White),
         keyboardOptions = KeyboardOptions(
-            if (isPlain) KeyboardCapitalization.None else KeyboardCapitalization.Sentences, !isPlain, keyboard,
+            if (isPlain || !capitalizes) KeyboardCapitalization.None else KeyboardCapitalization.Sentences, !isPlain, keyboard,
             if (onDone != null) ImeAction.Done else ImeAction.Default,
         ),
         keyboardActions = KeyboardActions(onDone = onDone?.let { done -> { done() } }),
