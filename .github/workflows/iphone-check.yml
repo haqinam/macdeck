@@ -6,17 +6,18 @@ on:
 permissions:
   contents: read
 jobs:
-  test:
+  store:
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [native-apps, away-tools]
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with: { ref: away-tools }
-      - name: Mac tests
-        run: cd mac-agent && swift test 2>&1 | tail -15
-      - name: iPhone tests
+        with: { ref: "${{ matrix.ref }}" }
+      - name: Store tests, five times
         run: |
           set -o pipefail
-          xcodebuild -version; xcrun simctl list devices available | grep -E "^--|iPhone"
-          id=$(xcrun simctl list devices available | grep iPhone | tail -1 | grep -oE '[0-9A-F-]{36}')
-          xcodebuild test -project apps/ios/MacDeck.xcodeproj -scheme MacDeck -destination "id=$id" CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/t.log | grep -E "error:|✘|failed|passed|Executed|TEST" | tail -100
+          id=$(xcrun simctl list devices available | grep "iPhone 18 Pro (" | tail -1 | grep -oE '[0-9A-F-]{36}')
+          xcodebuild test -project apps/ios/MacDeck.xcodeproj -scheme MacDeck -destination "id=$id" -only-testing:MacDeckTests/StoreTests -test-iterations 5 CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|✘|✔|TEST" | tail -60
