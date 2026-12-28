@@ -51,7 +51,13 @@ final class Wakefulness {
         IOPMAssertionDeclareUserActivity("MacDeck connected" as CFString, kIOPMUserActiveLocal, &id)
     }
 
-    private static var isOnPower: Bool {
+    static var hasBattery: Bool {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return false }
+        return !sources.isEmpty
+    }
+
+    static var isOnPower: Bool {
         guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let source = IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue() as String? else { return true }
         return source == kIOPSACPowerValue

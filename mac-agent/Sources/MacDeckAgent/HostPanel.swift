@@ -314,7 +314,7 @@ struct HostPanel: View {
 
     private var settings: some View {
         VStack(alignment: .leading, spacing: 12) {
-            option("Open at login", isOn: Binding(get: { opensAtLogin }, set: {
+            option("Open at login", detail: "Also reopens MacDeck if it crashes.", isOn: Binding(get: { opensAtLogin }, set: {
                 HostSettings.opensAtLogin = $0
                 // macOS has the last word on this.
                 opensAtLogin = HostSettings.opensAtLogin
@@ -357,7 +357,10 @@ struct HostPanel: View {
             Button(showsSettings ? "Done" : "Settings") {
                 withAnimation(reduceMotion ? nil : .smoothPanel) { showsSettings.toggle() }
             }
-            Button("Quit") { NSApp.terminate(nil) }
+            Button("Quit") {
+                Keeper.appWasQuit()
+                NSApp.terminate(nil)
+            }
         }
         .glassButton()
     }

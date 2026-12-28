@@ -13,6 +13,7 @@ Requests need `Authorization: Bearer <token>`, or `?token=` where a header can't
 | `GET /api/health` | `ok`, `app` (always `MacDeck`), `version`, `mode`, `protocol` (2), `hostname`, `port`, `requiresPairing`, `tailscaleIP`, `tailscaleDNS`, `tailscaleUrl`, `lanIP`, `lanUrl`. Unknown addresses are empty strings. |
 | `POST /api/pair` with `{ pin, deviceName? }` | `{ token, sessionId, deviceName, hostname }`. 401 for a wrong code, 429 after eight in five minutes. |
 | `GET /api/state` | The [state](#state) object. |
+| `GET /api/reachability` | `{ items: [{ id, level, title, detail }] }`: what could cut the Mac off, worded for people. `level` is `good`, `note` or `warning`. Takes a few seconds, and works while paused. |
 | `GET /api/icon?bundle=<id>` or `?path=<app path>` | PNG, or 404. |
 | `GET /api/files?path=` | `{ path, parent, home, entries: [{ name, path, isDirectory, size, modifiedAt }] }`. Hidden files are left out. No path means the home folder. |
 | `GET /api/files/download?path=` | The file's bytes. |
@@ -125,6 +126,7 @@ When a client disconnects, the Mac releases any keys and buttons still held.
 | `glow` | `c`, eight `0xRRGGBB` numbers: the screen's average colors, four across the top half then four across the bottom. At most five times a second. |
 | `route` | `direct`, and `relay`, the Tailscale relay's name. Sent about every 12 seconds. |
 | `assistant` | `data`, the [Ask Your Mac](#ask-your-mac) status. Sent to native clients on connect and on changes. |
+| `leaving` | None. The Mac is about to restart, shut down or log out. Someone can still cancel that. |
 | `focus` | `text`: whether the last left click landed in a text field |
 
 ### State

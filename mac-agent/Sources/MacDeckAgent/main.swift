@@ -55,6 +55,9 @@ func replaceOlderCopies() {
     older.filter(isRunning).forEach { $0.forceTerminate() }
 }
 
+// Before anything else: this copy only looks after the one that is already running.
+if CommandLine.arguments.contains(Keeper.argument) { Keeper.runCheck() }
+
 replaceOlderCopies()
 let opts = parseArgs()
 let controller = AppController(port: opts.port, webRoot: opts.webRoot, customPin: opts.pin)

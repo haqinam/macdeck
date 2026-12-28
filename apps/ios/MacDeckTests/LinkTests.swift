@@ -166,3 +166,12 @@ struct TypingTests {
         #expect(AssistantStatus.Ask(id: "r", question: "", actions: [command]).lastingPermission == nil)
     }
 }
+
+struct ReachabilityTests {
+    @Test func readsTheMacsReportEvenWithALevelItDoesNotKnow() throws {
+        let json = #"{"items":[{"id":"a","level":"warning","title":"T","detail":"D"},{"id":"b","level":"new","title":"T","detail":"D"}]}"#
+        let items = try JSONDecoder().decode(Reachability.self, from: Data(json.utf8)).items
+        #expect(items.map(\.id) == ["a", "b"])
+        #expect(items[1].spokenLevel == "Good to know")
+    }
+}

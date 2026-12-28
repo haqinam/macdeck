@@ -137,6 +137,8 @@ final class MenuBarDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate,
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         HostSettings.enableLoginItemOnFirstLaunch()
+        Keeper.appOpened()
+        Keeper.follow(opensAtLogin: HostSettings.opensAtLogin)
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let btn = item.button {
             btn.action = #selector(togglePopover(_:))

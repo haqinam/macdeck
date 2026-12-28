@@ -128,6 +128,31 @@ enum MacFinder {
         return (response as? HTTPURLResponse)?.statusCode == 401
     }
 
+    enum ReachabilityError: LocalizedError {
+        case unreachable, olderMac
+
+        var errorDescription: String? {
+            switch self {
+            case .unreachable: "Your Mac didn't answer."
+            case .olderMac: "Update MacDeck on your Mac to see this."
+            }
+        }
+    }
+
+    static func reachability(of mac: SavedMac, at address: URL) async -> Result<Reachability, ReachabilityError> {
+        var request = URLRequest(url: address.appending(path: "api/reachability"))
+        request.setValue("Bearer \(mac.token)", forHTTPHeaderField: "Authorization")
+        // The Mac asks several of its own tools first.
+        request.timeoutInterval = 25
+        guard let (data, response) = try? await session.data(for: request) else { return .failure(.unreachable) }
+        switch (response as? HTTPURLResponse)?.statusCode {
+        case 200: return (try? JSONDecoder().decode(Reachability.self, from: data)).map { .success($0) } ?? .failure(.olderMac)
+        // An older MacDeck doesn't know the question, and says so only while it isn't paused.
+        case 404, 423: return .failure(.olderMac)
+        default: return .failure(.unreachable)
+        }
+    }
+
     static func icon(for app: MacState.App, mac: SavedMac, at address: URL) async -> Data? {
         await icon([URLQueryItem(name: "bundle", value: app.bundleId)], mac: mac, at: address)
     }
