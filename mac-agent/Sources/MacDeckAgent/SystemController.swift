@@ -394,7 +394,9 @@ final class SystemController {
         let iso = ISO8601DateFormatter()
 
         var entries: [FileEntry] = []
-        if let items = try? fm.contentsOfDirectory(at: resolved, includingPropertiesForKeys: [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey], options: [.skipsHiddenFiles]) {
+        var problem: String?
+        do {
+            let items = try fm.contentsOfDirectory(at: resolved, includingPropertiesForKeys: [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey], options: [.skipsHiddenFiles])
             for item in items {
                 let vals = try? item.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey])
                 entries.append(FileEntry(
@@ -405,6 +407,8 @@ final class SystemController {
                     modifiedAt: iso.string(from: vals?.contentModificationDate ?? Date())
                 ))
             }
+        } catch {
+            problem = error.localizedDescription
         }
 
         entries.sort {
@@ -413,7 +417,7 @@ final class SystemController {
         }
 
         let parent = resolved.path == "/" ? nil : resolved.deletingLastPathComponent().path
-        return DirectoryListing(path: resolved.path, parent: parent, home: home, entries: entries)
+        return DirectoryListing(path: resolved.path, parent: parent, home: home, entries: entries, problem: problem)
     }
 
     func saveUploadedFile(data: Data, directory: String?, fileName: String) throws -> URL {

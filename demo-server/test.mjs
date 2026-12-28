@@ -142,6 +142,15 @@ async function runTests() {
   assert.equal(term.exitCode, 0);
   assert.match(term.stdout, /galaxy-z-fold-7/);
 
+  // The replies and commands that devices share
+  const listsURL = `${BASE}/api/lists`, asDevice = { Authorization: `Bearer ${token}` };
+  assert.equal((await fetch(listsURL)).status, 401);
+  assert.deepEqual(await (await fetch(listsURL, { headers: asDevice })).json(), {});
+  const lists = { replies: ['continue'], commands: [{ name: 'Disk', command: 'df -h /' }] };
+  assert.equal((await fetch(listsURL, { method: 'POST', headers: asDevice, body: JSON.stringify(lists) })).status, 200);
+  assert.deepEqual(await (await fetch(listsURL, { headers: asDevice })).json(), { lists });
+  assert.equal((await fetch(listsURL, { method: 'POST', headers: asDevice, body: '{}' })).status, 400);
+
   // 9. Native client: header token, its own pointer, and the pointer's position echoed back
   await new Promise((resolve, reject) => {
     const ws = new WebSocket(`ws://127.0.0.1:${TEST_PORT}/ws?device=iPhone+Duo&cursor=client`, {

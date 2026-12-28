@@ -63,6 +63,10 @@ private struct MacItems: View {
         Group {
             Button("Ask Your Mac…", systemImage: "sparkles") { controls.toggleAssistant(hasTask: session.assistant?.task != nil) }
                 .deckShortcut("a")
+            Button("Files…", systemImage: "folder") { controls.tool = .files }
+                .deckShortcut("f")
+            Button("Commands…", systemImage: "apple.terminal") { controls.tool = .commands }
+                .deckShortcut("t")
             Divider()
             Button("Spotlight", systemImage: "magnifyingglass") { session.shortcut("spotlight") }
             Button("Mission Control", systemImage: "rectangle.3.group") { session.gesture("mission_control") }

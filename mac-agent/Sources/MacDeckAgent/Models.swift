@@ -146,6 +146,8 @@ struct DirectoryListing: Codable {
     let parent: String?
     let home: String
     let entries: [FileEntry]
+    /// Why the folder couldn't be read. An empty list would look like an empty folder.
+    var problem: String?
 }
 
 struct PairRequest: Codable {

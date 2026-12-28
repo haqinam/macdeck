@@ -49,7 +49,7 @@ struct AskSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .writingSheet()
     }
 
     private var title: String {

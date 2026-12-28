@@ -28,6 +28,7 @@ final class WebServer {
     private let push = PushSender()
     /// Devices holding a request open until there is something to say about a dialog. Used on the server queue.
     private var dialogWaits: [UUID: DialogWait] = [:]
+    private let lists = SavedLists()
     /// State snapshots and system controls run AppleScript and command line tools.
     /// Off the server queue, they can't hold up a pointer move.
     private let systemQueue = DispatchQueue(label: "com.macdeck.system", qos: .userInitiated)
@@ -551,6 +552,25 @@ final class WebServer {
             if method == "GET" && path == "/api/reachability" {
                 networkQueue.async {
                     self.sendEncodable(connection, status: "200 OK", value: Reachability.check(port: Int(self.port)))
+                }
+                return
+            }
+
+            if path == "/api/lists" && method == "GET" {
+                sendEncodable(connection, status: "200 OK", value: SavedLists.Answer(lists: lists.load()))
+                return
+            }
+
+            if path == "/api/lists" && method == "POST" {
+                guard let new = try? JSONDecoder().decode(SavedLists.Content.self, from: body) else {
+                    sendJSONObject(connection, status: "400 Bad Request", object: ["error": "Invalid JSON"])
+                    return
+                }
+                do {
+                    try lists.save(new)
+                    sendJSONObject(connection, status: "200 OK", object: ["ok": true])
+                } catch {
+                    sendJSONObject(connection, status: "500 Internal Server Error", object: ["error": error.localizedDescription])
                 }
                 return
             }

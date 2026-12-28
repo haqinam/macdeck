@@ -48,6 +48,7 @@ final class MacSession {
 
     let video = VideoFeed()
     let preferences: Preferences
+    let lists = SavedLists()
 
     /// Called on every pointer change, outside observation, so a move doesn't rebuild any views.
     @ObservationIgnored var onPointer: ((CGPoint) -> Void)?
@@ -89,6 +90,7 @@ final class MacSession {
         let mac = try await MacFinder.pair(address: address, pin: pin, deviceName: UIDevice.current.model)
         MacStore.save(mac)
         self.mac = mac
+        lists.meetNewMac()
         // It may be a different Mac, and after a rejection the old phase would keep the pairing screen up.
         state = nil
         assistant = nil
@@ -282,6 +284,7 @@ final class MacSession {
         route = nil
         dialogs = []
         phase = .live
+        refreshLists()
         if playsSound { send("stream.config", ["audio": true]) }
         heartbeat = Task {
             while !Task.isCancelled {
@@ -519,6 +522,31 @@ final class MacSession {
         }
     }
 
+    /// Types into whatever the Mac has in front, then presses Return.
+    func reply(_ text: String) {
+        guard typeAsIs(text) else { return }
+        let socket = socket
+        Task {
+            // Terminal apps take text and Return that arrive together for something pasted, and don't send it.
+            try? await Task.sleep(for: .milliseconds(200))
+            if self.socket === socket { send("key.tap", ["code": "Enter", "modifiers": [String]()]) }
+        }
+    }
+
+    func typePath(_ path: String) {
+        guard let text = MacRemote.typedPath(path), typeAsIs(text + " ") else { return }
+        show("Typed into \(state?.activeApp ?? "your Mac")")
+    }
+
+    /// Leaves out held modifiers, which would turn a short reply into a shortcut.
+    private func typeAsIs(_ text: String) -> Bool {
+        guard canPoint else { return false }
+        latched = []
+        locked = []
+        send("key.text", ["text": text])
+        return true
+    }
+
     // MARK: - Ask Your Mac
 
     func startTask(_ text: String, on place: AssistantStatus.Place?) {
@@ -539,6 +567,21 @@ final class MacSession {
     func answer(_ dialog: MacDialog, with button: MacDialog.Button) {
         send("dialog.answer", ["id": dialog.id, "button": button.id])
     }
+
+    // MARK: - Files, commands and saved lists
+
+    /// Nil while there's no connection.
+    var remote: MacRemote? {
+        guard phase == .live, let mac, let address else { return nil }
+        return MacRemote(address: address, token: mac.token)
+    }
+
+    func refreshLists() {
+        guard let remote else { return }
+        Task { await lists.sync(with: remote) }
+    }
+
+    func changeLists(_ edit: (inout SavedLists.Content) -> Void) { lists.change(on: remote, edit) }
 
     // MARK: - The Mac itself
 

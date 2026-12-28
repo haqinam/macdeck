@@ -28,6 +28,13 @@ struct StageView: View {
         .followsHinge(hinge)
         .sheet(isPresented: $controls.showsSettings) { SettingsView() }
         .sheet(item: $controls.composing) { AskSheet(purpose: $0) }
+        .sheet(item: $controls.tool) { tool in
+            switch tool {
+            case .files: FilesView()
+            case .commands: CommandsView()
+            case .replies: RepliesView()
+            }
+        }
         .onChange(of: session.assistant?.task?.ask?.id, initial: true) { _, asked in
             // It can't go on without an answer, so it doesn't wait to be found.
             if asked != nil, !isShut { self.controls.showsAssistant = true }
