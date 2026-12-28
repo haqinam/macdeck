@@ -10,7 +10,12 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: macos-latest
+    # Whichever is free first: Apple silicon machines can be hard to get.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
