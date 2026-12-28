@@ -56,7 +56,7 @@ final class ReachabilityTests: XCTestCase {
         facts.installsUpdates = true
         facts.isOnPower = false
         facts.keyExpiry = now + 86_400 * 10
-        XCTAssertEqual(levels(facts), ["login": .good, "restart": .note, "updates": .warning, "tailscale": .warning, "power": .warning])
+        XCTAssertEqual(levels(facts), ["login": .good, "restart": .warning, "updates": .warning, "tailscale": .warning, "power": .warning])
     }
 
     func testIsCalmWhenAllIsWell() {

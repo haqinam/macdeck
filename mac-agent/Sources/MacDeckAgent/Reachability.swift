@@ -44,11 +44,11 @@ struct Reachability: Encodable, Equatable {
         }
 
         if facts.hasFileVault == true {
-            add("restart", .note, "A restart needs you at the Mac", "FileVault keeps your Mac locked, and off Tailscale, until someone enters the password on it.")
+            add("restart", .warning, "A restart needs you at the Mac", "FileVault keeps your Mac locked, and off Tailscale, until someone enters the password on it.")
         } else if facts.logsInByItself {
             add("restart", .good, "Comes back after a restart", "Your Mac logs in by itself.")
         } else {
-            add("restart", .note, "A restart needs you at the Mac", "MacDeck opens once someone logs in on it.")
+            add("restart", .warning, "A restart needs you at the Mac", "MacDeck opens once someone logs in on it.")
         }
 
         if facts.installsUpdates == true {
