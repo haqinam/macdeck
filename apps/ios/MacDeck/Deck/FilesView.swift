@@ -87,7 +87,7 @@ private struct FolderView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                Menu("Send to Mac", systemImage: "square.and.arrow.up") {
+                Menu("Send to Mac", systemImage: "arrow.up.doc") {
                     Button("Photos", systemImage: "photo.on.rectangle") { picksPhotos = true }
                     Button("Files", systemImage: "folder") { picksFiles = true }
                 }

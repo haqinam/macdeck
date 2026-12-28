@@ -39,9 +39,11 @@ struct QuickReplies: View {
             }
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
+            // Back to the start after a change, where a new reply is.
+            .id(session.lists.content.replies)
             Text("Types into \(session.state?.activeApp ?? "the front app") and presses Return")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.white.opacity(0.75))
                 .lineLimit(1)
         }
         .disabled(session.phase != .live || session.state?.paused == true)
@@ -95,7 +97,7 @@ struct RepliesView: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .writingSheet()
         .onAppear { session.refreshLists() }
     }
 

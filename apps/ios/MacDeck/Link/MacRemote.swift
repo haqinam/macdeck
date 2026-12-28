@@ -84,8 +84,13 @@ struct MacRemote {
     func upload(_ file: URL, named name: String, to folder: String, watching: @escaping (Progress) -> Void) async throws -> String {
         let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
         guard size <= Self.largestUpload else { throw Failure.tooLarge }
+        // The Mac doesn't list hidden files, so it can't be known whether this would replace one.
+        guard !name.hasPrefix(".") else { throw Failure.refused("Files whose names start with a dot can't be sent.") }
         // Ask again, because the Mac replaces a file that has the same name.
-        let taken = try await self.folder(at: folder).entries.map(\.name)
+        let target = try await self.folder(at: folder)
+        // A folder that can't be read looks empty, and then nothing would keep a file from being replaced.
+        if let problem = target.problem { throw Failure.refused(problem) }
+        let taken = target.entries.map(\.name)
         var request = request("api/files/upload", [
             URLQueryItem(name: "dir", value: folder),
             URLQueryItem(name: "name", value: Self.freeName(for: name, among: taken))

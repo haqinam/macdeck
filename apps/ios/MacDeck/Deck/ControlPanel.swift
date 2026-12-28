@@ -340,6 +340,6 @@ private struct AllAppsView: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .writingSheet()
     }
 }

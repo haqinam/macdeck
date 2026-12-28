@@ -18,7 +18,7 @@ final class SavedLists {
             replies: ["continue", "yes", "no", "run the tests and fix what fails"],
             commands: [
                 Command(name: "Coding agents", command: #"ps -axo pid,etime,%cpu,comm | awk 'NR==1 || /[ \/](claude|codex|gemini|opencode)$/'"#),
-                Command(name: "Busiest processes", command: "ps -Aro pid,%cpu,%mem,comm | head -12"),
+                Command(name: "Busiest processes", command: "ps -Acro pid,%cpu,%mem,comm | head -12"),
                 Command(name: "Free disk space", command: "df -h /"),
                 Command(name: "Uptime and load", command: "uptime")
             ]

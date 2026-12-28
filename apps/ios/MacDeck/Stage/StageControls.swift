@@ -43,6 +43,12 @@ extension Animation {
 }
 
 extension View {
+    /// The size of a sheet with a text field. On iPad, iOS 27.3 never stops laying out one that can also be
+    /// half as tall once its field is tapped, and the app freezes.
+    func writingSheet() -> some View {
+        presentationDetents(UIDevice.current.userInterfaceIdiom == .pad ? [.large] : [.medium, .large])
+    }
+
     /// Glass with a little smoke in it, so white legends stay readable over a bright Mac.
     func smokedGlass(_ glass: Glass = .regular, in shape: some Shape) -> some View {
         modifier(SmokedGlass(glass: glass, shape: shape))

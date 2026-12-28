@@ -133,7 +133,7 @@ private struct CommandEditor: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .writingSheet()
     }
 
     private func save() {
