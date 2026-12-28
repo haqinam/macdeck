@@ -48,12 +48,13 @@ try() { # try <name> <button> <expected result> <swift source writing its result
   pkill -x "$name" || true
 }
 
-touch "$HOME/Documents/probe.txt"
-FILES='import Foundation
-let ok = (try? FileManager.default.contentsOfDirectory(atPath: NSHomeDirectory() + "/Documents")) != nil
-try! (ok ? "allowed" : "denied").write(toFile: CommandLine.arguments[1], atomically: true, encoding: .utf8)'
-try FilesYes "Allow" allowed "$FILES"
-try FilesNo "Don’t Allow" denied "$FILES"
+try Contacts "Don’t Allow" denied 'import Contacts
+let done = DispatchSemaphore(value: 0)
+CNContactStore().requestAccess(for: .contacts) { ok, _ in
+    try! (ok ? "allowed" : "denied").write(toFile: CommandLine.arguments[1], atomically: true, encoding: .utf8)
+    done.signal()
+}
+done.wait()'
 try Automation "Allow" allowed 'import Foundation
 var error: NSDictionary?
 NSAppleScript(source: "tell application \"Finder\" to get name of startup disk")!.executeAndReturnError(&error)
@@ -65,4 +66,24 @@ AVCaptureDevice.requestAccess(for: .audio) { ok in
     done.signal()
 }
 done.wait()'
+
+# These have no yes to press. They must be noticed, and never offered as a plain question.
+look() { # look <name>
+  local seen
+  seen="$("$AGENT" --dialogs 2>&1)"
+  say "$1: $seen"
+  grep -q '"title"' <<< "$seen" || FAILED=1
+  ! grep -q '"allow":' <<< "$seen" || FAILED=1
+}
+make_app Control 'import AppKit
+_ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
+sleep(40)'
+open -n "$WORK/Control.app"
+look Control
+ps -axo comm | grep -i "accessAuthWarn" | head -1 | while read -r line; do say "shown by $line"; done
+pkill -x Control; pkill -x universalAccessAuthWarn; sleep 2
+osascript -e 'do shell script "true" with administrator privileges' >/dev/null 2>&1 &
+look Password
+ps -axo comm | grep -i SecurityAgent | while read -r line; do say "shown by $line"; done
+kill %1 2>/dev/null
 exit $FAILED

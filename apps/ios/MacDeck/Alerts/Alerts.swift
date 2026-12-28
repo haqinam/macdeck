@@ -116,7 +116,7 @@ extension Alerts: UNUserNotificationCenterDelegate {
 
     /// While MacDeck is open, the question is already on the screen in front of them.
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        notification.request.content.userInfo["dialog"] == nil ? [.banner, .sound] : []
+        notification.request.content.userInfo["dialog"] == nil ? [.banner, .sound] : [.list]
     }
 }
 
