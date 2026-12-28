@@ -180,4 +180,6 @@ struct ConnectedSession: Codable, Identifiable {
     var lastSeenAt: Date
     var remoteAddress: String
     var isConnected: Bool
+    /// Where Apple delivers this device's notifications. Missing on devices that don't want any.
+    var pushToken: String?
 }

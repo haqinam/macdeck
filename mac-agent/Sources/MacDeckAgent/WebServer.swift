@@ -24,6 +24,10 @@ final class WebServer {
     private let pathMonitor = NWPathMonitor()
     let wakefulness = Wakefulness()
     let assistant = Assistant()
+    let dialogs = DialogWatcher()
+    private let push = PushSender()
+    /// Devices holding a request open until there is something to say about a dialog. Used on the server queue.
+    private var dialogWaits: [UUID: DialogWait] = [:]
     /// State snapshots and system controls run AppleScript and command line tools.
     /// Off the server queue, they can't hold up a pointer move.
     private let systemQueue = DispatchQueue(label: "com.macdeck.system", qos: .userInitiated)
@@ -82,6 +86,14 @@ final class WebServer {
             }
         }
 
+        self.dialogs.onChange = { [weak self] _ in self?.broadcastDialogs() }
+        self.dialogs.onAlert = { [weak self] send, withdraw in
+            guard let self else { return }
+            self.queue.async {
+                self.answerDialogWaits()
+                self.notify(send, withdraw: withdraw)
+            }
+        }
         self.assistant.isWatched = { [weak self] in self?.activeClients().isEmpty == false }
 
         let wsNC = NSWorkspace.shared.notificationCenter
@@ -131,6 +143,7 @@ final class WebServer {
             } else if !self.activeClients().isEmpty {
                 self.streamer.start()
             }
+            self.broadcastDialogs()
             self.broadcastState()
         }
     }
@@ -140,6 +153,7 @@ final class WebServer {
         startStateTimer()
         refreshNetworkInfo()
         assistant.start()
+        dialogs.start()
         // Tailscale can come up, move or go away long after launch.
         pathMonitor.pathUpdateHandler = { [weak self] _ in self?.refreshNetworkInfo(after: 1) }
         pathMonitor.start(queue: networkQueue)
@@ -304,6 +318,7 @@ final class WebServer {
             pointerTimer?.cancel()
             pointerTimer = nil
             pathMonitor.cancel()
+            dialogs.stop()
             cursor.stop()
             listener?.cancel()
             listener = nil
@@ -508,8 +523,51 @@ final class WebServer {
                 return
             }
 
+            if method == "POST" && path == "/api/push" {
+                guard let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any], let token else {
+                    sendJSONObject(connection, status: "400 Bad Request", object: ["error": "Invalid JSON"])
+                    return
+                }
+                // Hex only, because it becomes part of an address.
+                let device = (json["device"] as? String).flatMap { $0.count <= 200 && !$0.isEmpty && $0.allSatisfy(\.isHexDigit) ? $0 : nil }
+                auth.setPushToken(device, for: token)
+                sendJSONObject(connection, status: "200 OK", object: ["ok": true, "ready": push.isReady])
+                return
+            }
+
             guard !isPaused else {
                 sendJSONObject(connection, status: "423 Locked", object: ["error": "MacDeck is paused on your Mac"])
+                return
+            }
+
+            if method == "GET" && path == "/api/dialogs" {
+                let wait = min(max(query["wait"].flatMap(Double.init) ?? 0, 0), 50)
+                let known = query["known"] ?? ""
+                guard wait > 0, known == dialogs.alertedIDs.joined(separator: ",") else {
+                    sendDialogs(on: connection)
+                    return
+                }
+                let id = UUID()
+                dialogWaits[id] = DialogWait(connection: connection, known: known)
+                queue.asyncAfter(deadline: .now() + wait) { [weak self] in
+                    guard let self, let over = self.dialogWaits.removeValue(forKey: id) else { return }
+                    self.sendDialogs(on: over.connection)
+                }
+                return
+            }
+
+            if method == "POST" && path == "/api/dialogs/answer" {
+                guard let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any], let id = json["id"] as? String else {
+                    sendJSONObject(connection, status: "400 Bad Request", object: ["error": "Invalid JSON"])
+                    return
+                }
+                answerDialog(id, json) { [weak self] outcome in
+                    switch outcome {
+                    case .done: self?.sendJSONObject(connection, status: "200 OK", object: ["ok": true])
+                    case .gone: self?.sendJSONObject(connection, status: "410 Gone", object: ["error": "Your Mac isn't asking this anymore"])
+                    case .refused: self?.sendJSONObject(connection, status: "409 Conflict", object: ["error": "macOS didn't accept the answer"])
+                    }
+                }
                 return
             }
 
@@ -658,6 +716,7 @@ final class WebServer {
         if client.drawsCursor {
             sendAssistant(assistant.status, to: [client])
             assistant.findPlaces()
+            sendDialogs(to: [client])
         }
 
         // What the last device asked for, such as sound, isn't meant for this one.
@@ -803,6 +862,13 @@ final class WebServer {
         case "assistant.decide":
             // Anything but a clear yes is a no.
             assistant.decide(json["id"] as? String ?? "", allows: json["allow"] as? Bool ?? false, forWholeTask: json["always"] as? Bool ?? false)
+        case "dialog.answer":
+            guard let id = json["id"] as? String else { return }
+            answerDialog(id, json) { [weak client] outcome in
+                guard outcome != .done else { return }
+                client?.sendJSON(["t": "toast", "level": "warn", "message": outcome == .gone
+                    ? "Your Mac isn't asking this anymore" : "macOS didn't accept that. Click the button on your Mac's screen."])
+            }
         case "assistant.clear":
             assistant.clear()
         case "mouse.move":
@@ -1007,6 +1073,74 @@ final class WebServer {
             guard let self else { return }
             self.stateIsQueued = false
             self.sendState(to: self.activeClients())
+        }
+    }
+
+    // MARK: - Dialogs
+
+    private struct DialogWait {
+        let connection: NWConnection
+        let known: String
+    }
+
+    /// `button` names one of the dialog's buttons. `allow` picks the yes or no of a plain question.
+    private func answerDialog(_ id: String, _ json: [String: Any], completion: @escaping (DialogWatcher.Outcome) -> Void) {
+        let dialog = dialogs.dialogs.first { $0.id == id }
+        let button = json["button"] as? Int ?? (json["allow"] as? Bool).flatMap { $0 ? dialog?.allow : dialog?.deny }
+        guard dialog != nil, let button else {
+            completion(.gone)
+            return
+        }
+        dialogs.answer(id, button: button, completion: completion)
+    }
+
+    /// While paused, nothing on this Mac's screen may be seen.
+    private var visibleDialogs: [MacDialog] { isPaused ? [] : dialogs.dialogs }
+
+    private func broadcastDialogs() { sendDialogs(to: activeClients().filter(\.drawsCursor)) }
+
+    private func sendDialogs(to targets: [WSClient]) {
+        guard !targets.isEmpty, let data = try? JSONEncoder().encode(visibleDialogs),
+              let object = try? JSONSerialization.jsonObject(with: data) else { return }
+        targets.forEach { $0.sendJSON(["t": "dialogs", "data": object]) }
+    }
+
+    private func sendDialogs(on connection: NWConnection) {
+        struct Answer: Encodable {
+            let dialogs: [MacDialog]
+            let alerts: [String]
+        }
+        sendEncodable(connection, status: "200 OK", value: Answer(dialogs: visibleDialogs, alerts: isPaused ? [] : dialogs.alertedIDs))
+    }
+
+    private func answerDialogWaits() {
+        let current = dialogs.alertedIDs.joined(separator: ",")
+        for (id, wait) in dialogWaits where wait.known != current {
+            dialogWaits[id] = nil
+            sendDialogs(on: wait.connection)
+        }
+    }
+
+    private func notify(_ new: [MacDialog], withdraw: [String]) {
+        guard push.isReady else { return }
+        let mac = networkInfo.hostname
+        for device in auth.pushTokens {
+            if !isPaused {
+                // An old question is worse than none, so Apple drops it if the phone stays off for ten minutes.
+                for dialog in new { send(PushSender.alert(for: dialog, on: mac), to: device, id: dialog.id, lifetime: 600) }
+            }
+            if !withdraw.isEmpty { send(PushSender.withdrawal(of: withdraw), to: device, id: nil, lifetime: 600) }
+        }
+    }
+
+    private func send(_ payload: [String: Any], to device: (token: String, pushToken: String), id: String?, lifetime: TimeInterval) {
+        push.send(payload, to: device.pushToken, id: id, expiresIn: lifetime) { [weak self] result in
+            switch result {
+            case .sent: break
+            // Unless the phone has registered a newer one meanwhile.
+            case .tokenIsDead: self?.auth.removePushToken(device.pushToken, for: device.token)
+            case .failed(let reason): print("[MacDeck] Notification not sent: \(reason)")
+            }
         }
     }
 

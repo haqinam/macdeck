@@ -156,6 +156,33 @@ final class AuthManager: ObservableObject {
         notifyPublishedLocked()
     }
 
+    /// Devices to notify, by their pairing token.
+    var pushTokens: [(token: String, pushToken: String)] {
+        lock.lock()
+        defer { lock.unlock() }
+        return records.compactMap { record in record.pushToken.map { (record.token, $0) } }
+    }
+
+    func setPushToken(_ pushToken: String?, for token: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let idx = records.firstIndex(where: { $0.token == token }), records[idx].pushToken != pushToken else { return }
+        if let pushToken {
+            // A phone that was paired again would otherwise be told everything twice.
+            for other in records.indices where records[other].pushToken == pushToken { records[other].pushToken = nil }
+        }
+        records[idx].pushToken = pushToken
+        persistSessionsLocked()
+    }
+
+    func removePushToken(_ pushToken: String, for token: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let idx = records.firstIndex(where: { $0.token == token && $0.pushToken == pushToken }) else { return }
+        records[idx].pushToken = nil
+        persistSessionsLocked()
+    }
+
     func revoke(sessionId: String) -> String? {
         lock.lock()
         defer { lock.unlock() }
