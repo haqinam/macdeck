@@ -1,6 +1,10 @@
 package com.roamresilient.macdeck.app
 
+import android.Manifest
+import android.os.Build
 import android.view.HapticFeedbackConstants
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -22,9 +26,11 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.roamresilient.macdeck.alerts.AlertService
 import com.roamresilient.macdeck.design.dawn
 import com.roamresilient.macdeck.design.reducesMotion
 import com.roamresilient.macdeck.link.MacSession
@@ -49,6 +55,8 @@ fun RootView(isLocked: Boolean, onUnlock: () -> Unit) {
         session.show(if (left == 1) "Last day of your trial. Unlock in Settings." else "2 days left in your trial", seconds = 6.0)
     }
 
+    KeepAlerts(isShut)
+
     val view = LocalView.current
     val unfolding = rememberUnfolding(onOpen = {
         // The click of the phone opening all the way.
@@ -59,6 +67,25 @@ fun RootView(isLocked: Boolean, onUnlock: () -> Unit) {
             Screens(isLocked, isShut, onUnlock)
             val glow = session.glow.takeUnless { colors -> colors.all { it == Color.Black } } ?: dawn
             UnfoldReveal(unfolding, crease(evenFlat = true), glow)
+        }
+    }
+}
+
+/** Starts and stops waiting for the Mac's questions in the background, and asks Android for permission the first time. */
+@Composable
+private fun KeepAlerts(isShut: Boolean) {
+    val session = LocalSession.current
+    val context = LocalContext.current
+    val wants = session.preferences.wantsAlerts && session.isPaired && !isShut
+    val isLive = session.phase == MacSession.Phase.Live
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { AlertService.set(context, it) }
+    LaunchedEffect(wants, isLive) {
+        when {
+            !wants -> AlertService.set(context, false)
+            // Once the Mac is there, so the question makes sense. Android itself stops asking after two refusals.
+            !isLive -> Unit
+            AlertService.mayNotify(context) -> AlertService.set(context, true)
+            Build.VERSION.SDK_INT >= 33 -> ask.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 }

@@ -42,6 +42,8 @@ interface MacSession {
     val notice: String?
     /** Null until the Mac has said, and on Macs with an older MacDeck. */
     val assistant: AssistantStatus?
+    /** What macOS is asking on the Mac's screen right now. */
+    val dialogs: List<MacDialog>
     /** Goes up each time a click lands in a text field on the Mac. */
     val textFocusCount: Int
     var playsSound: Boolean
@@ -88,6 +90,7 @@ interface MacSession {
     fun clearTask()
     fun answer(ask: AssistantStatus.Ask, text: String)
     fun decide(ask: AssistantStatus.Ask, allows: Boolean, forWholeTask: Boolean = false)
+    fun answer(dialog: MacDialog, button: MacDialog.Button)
 
     fun activate(app: MacState.App)
     fun hide(app: MacState.App)
