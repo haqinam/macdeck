@@ -59,6 +59,8 @@ func replaceOlderCopies() {
 if let flag = CommandLine.arguments.firstIndex(of: "--dialogs") {
     DialogWatcher.runFromCommandLine(pressing: CommandLine.arguments.dropFirst(flag + 1).first)
 }
+// Before anything else: this copy only looks after the one that is already running.
+if CommandLine.arguments.contains(Keeper.argument) { Keeper.runCheck() }
 
 replaceOlderCopies()
 let opts = parseArgs()

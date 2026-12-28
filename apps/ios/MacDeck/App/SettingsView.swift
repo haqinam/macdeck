@@ -40,6 +40,7 @@ struct SettingsView: View {
                 }
                 Section {
                     Toggle("Extra smooth motion", isOn: $preferences.smoothMotion)
+                    NavigationLink("Staying Connected") { StayingConnectedView() }
                     LabeledContent("Speed", value: quality.summary)
                     LabeledContent("Picture", value: "\(Int(session.pictureSize.width)) × \(Int(session.pictureSize.height))")
                 } header: {

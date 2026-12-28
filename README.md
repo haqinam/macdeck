@@ -22,7 +22,7 @@ The script builds the app, puts it in `~/Applications/MacDeck.app`, asks Tailsca
 
 When MacDeck opens, allow **Screen Recording** and **Accessibility**. macOS may ask you to quit and reopen it.
 
-The app opens at login and keeps a plugged-in Mac from sleeping. Both can be turned off under **Settings** in its menu. **Update MacDeck** there pulls `main` into `~/macdeck`, rebuilds and reopens.
+The app opens at login and keeps a plugged-in Mac from sleeping. It also reopens itself after a crash. All of this can be turned off under **Settings** in its menu. [docs/STAYING_CONNECTED.md](docs/STAYING_CONNECTED.md) covers restarts and a second way in. **Update MacDeck** there pulls `main` into `~/macdeck`, rebuilds and reopens.
 
 ## Pair a device
 

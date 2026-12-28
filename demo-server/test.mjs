@@ -37,6 +37,7 @@ async function runTests() {
   const health = await (await fetch(`${BASE}/api/health`)).json();
   assert.equal(health.ok, true);
   assert.equal(health.app, 'MacDeck');
+  assert.equal((await fetch(`${BASE}/api/reachability`)).status, 401);
 
   // 2. Unauthorized guard
   const unauth = await fetch(`${BASE}/api/state`);

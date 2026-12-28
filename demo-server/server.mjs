@@ -732,6 +732,16 @@ const server = http.createServer(async (req, res) => {
       return sendJSON(res, 401, { error: 'Unauthorized' });
     }
 
+    if (req.method === 'GET' && pathname === '/api/reachability') {
+      return sendJSON(res, 200, { items: [
+        { id: 'login', level: 'good', title: 'Opens by itself', detail: 'At login, and again if it ever crashes or freezes.' },
+        { id: 'restart', level: 'warning', title: 'A restart needs you at the Mac', detail: 'FileVault keeps your Mac locked, and off Tailscale, until someone enters the password on it.' },
+        { id: 'updates', level: 'warning', title: 'macOS can restart to update', detail: 'On your Mac, open System Settings, then General, Software Update, Automatic Updates, and turn off installing macOS updates.' },
+        { id: 'tailscale', level: 'good', title: 'Tailscale is on', detail: 'Signed in until Jun 11, 2027.' },
+        { id: 'power', level: 'good', title: 'Stays awake', detail: "While it's plugged in and the lid is open." }
+      ] });
+    }
+
     if (req.method === 'GET' && pathname === '/api/state') {
       return sendJSON(res, 200, buildStateSnapshot());
     }
