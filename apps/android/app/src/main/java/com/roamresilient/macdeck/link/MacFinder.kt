@@ -143,20 +143,38 @@ object MacFinder {
     suspend fun isTokenRejected(mac: SavedMac, address: String): Boolean =
         ask(address, "api/state") { signed(mac) }?.status == 401
 
+    suspend fun reachability(mac: SavedMac, address: String): Reachability.Answer {
+        val answer = ask(address, "api/reachability", patience = 25) { signed(mac) } ?: return Reachability.Answer.Unreachable
+        return when (answer.status) {
+            200 -> try {
+                Reachability.Answer.Report(Reachability.read(JSONObject(String(answer.body))))
+            } catch (error: JSONException) {
+                Reachability.Answer.OlderMac
+            }
+            // An older MacDeck doesn't know the question, and says so only while it isn't paused.
+            404, 423 -> Reachability.Answer.OlderMac
+            else -> Reachability.Answer.Unreachable
+        }
+    }
+
     /** An app's icon, found by its `bundle` or its `path`. */
     suspend fun icon(name: String, value: String, mac: SavedMac, address: String): ByteArray? =
         ask(address, "api/icon", { addQueryParameter(name, value) }) { signed(mac) }?.takeIf { it.status == 200 }?.body
 
     private fun Request.Builder.signed(mac: SavedMac) = header("Authorization", "Bearer ${mac.token}")
 
-    /** Null if there was no complete answer. */
+    /** Null if there was no complete answer within [patience] seconds. */
     private suspend fun ask(
         address: String,
         path: String,
         query: HttpUrl.Builder.() -> Unit = {},
+        patience: Long = 10,
         request: Request.Builder.() -> Unit = {},
     ): Answer? {
         val url = address.toHttpUrlOrNull()?.newBuilder()?.addPathSegments(path)?.apply(query)?.build() ?: return null
+        val client = if (patience == 10L) client else {
+            client.newBuilder().callTimeout(patience, TimeUnit.SECONDS).readTimeout(patience, TimeUnit.SECONDS).build()
+        }
         val call = client.newCall(Request.Builder().url(url).apply(request).build())
         return suspendCancellableCoroutine { waiting ->
             waiting.invokeOnCancellation { call.cancel() }

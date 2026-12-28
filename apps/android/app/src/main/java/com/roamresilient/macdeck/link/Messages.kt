@@ -27,6 +27,8 @@ sealed interface IncomingMessage {
     data class Clipboard(val text: String) : IncomingMessage
     data class Notice(val text: String) : IncomingMessage
     data class Assistant(val status: AssistantStatus) : IncomingMessage
+    /** The Mac is about to restart, shut down or log out. Someone can still cancel that. */
+    data object Leaving : IncomingMessage
 
     companion object {
         /** Null for anything unknown or broken, which is ignored. */
@@ -51,6 +53,7 @@ sealed interface IncomingMessage {
                     ?.let { colors -> Glow(List(8) { Color(colors.getInt(it) or (0xFF shl 24)) }) }
                 "route" -> Route(MacSession.Route(json.optBoolean("direct"), json.text("relay")))
                 "focus" -> TextFocus(json.optBoolean("text"))
+                "leaving" -> Leaving
                 "clipboard" -> Clipboard(json.text("text"))
                 "toast", "error" -> json.text("message").ifEmpty { null }?.let(::Notice)
                 else -> null
