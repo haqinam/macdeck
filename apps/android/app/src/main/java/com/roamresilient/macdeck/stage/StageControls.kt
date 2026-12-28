@@ -22,6 +22,8 @@ interface TouchPadTarget {
 
 /** What's open on the stage. */
 class StageControls {
+    enum class Tool { FILES, COMMANDS, REPLIES }
+
     private enum class Open { NOTHING, KEYBOARD, DECK, ASSISTANT }
 
     /** The keyboard, the controls and the assistant take turns in the same place. */
@@ -38,6 +40,8 @@ class StageControls {
     val showsPanel get() = showsDeck || showsAssistant
     var composing by mutableStateOf<AskPurpose?>(null)
     var showsSettings by mutableStateOf(false)
+    /** The sheet that is open over the stage, if it's one of these. */
+    var tool by mutableStateOf<Tool?>(null)
     val screen = ScreenController()
 
     private fun set(what: Open, isOpen: Boolean) {
@@ -48,6 +52,7 @@ class StageControls {
         open = Open.NOTHING
         composing = null
         showsSettings = false
+        tool = null
     }
 
     /** Shows the task there is, or asks for one. */

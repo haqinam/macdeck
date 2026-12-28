@@ -34,6 +34,9 @@ data class MacState(
 
     val activeDisplay get() = displays.firstOrNull { it.index == activeDisplayIndex } ?: displays.firstOrNull()
 
+    /** The one that typing goes to. */
+    val activeApp get() = runningApps.firstOrNull { it.isActive }
+
     companion object {
         /** Anything missing gets a harmless value, so a newer or older Mac app still works. */
         fun read(json: JSONObject): MacState {
