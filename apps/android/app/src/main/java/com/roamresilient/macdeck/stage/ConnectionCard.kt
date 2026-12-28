@@ -144,9 +144,9 @@ internal fun ConnectionCard(openTailscale: () -> Unit, modifier: Modifier = Modi
                         Text(trouble.text, style = MaterialTheme.typography.titleSmall)
                     }
                     is Trouble.Unreachable -> Card(
-                        if (trouble.hasLeft) "${trouble.name} is restarting or off" else "Can't reach ${trouble.name}",
+                        if (trouble.hasLeft) "Your Mac is restarting or off" else "Can't reach ${trouble.name}",
                         if (trouble.hasLeft) "After a restart, someone has to log in on the Mac. Then MacDeck reconnects by itself."
-                        else "It may be asleep, waiting for its password after a restart, or Tailscale may be off here or on the Mac. MacDeck keeps trying.",
+                        else "It may be asleep, waiting for its password after a restart, or Tailscale may be off. MacDeck keeps trying.",
                     ) {
                         Actions(openTailscale, tryNow = session::retryNow)
                     }
