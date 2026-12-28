@@ -5,7 +5,7 @@ import XCTest
 final class DialogTests: XCTestCase {
     private let start = Date(timeIntervalSince1970: 1_000_000)
 
-    private func dialog(_ id: String = "1", _ buttons: [String], source: DialogSource = .permissions,
+    private func dialog(id: String = "1", _ buttons: [String], source: DialogSource = .permissions,
                         texts: [String] = ["“Terminal” would like to access files in your Documents folder."]) -> MacDialog {
         MacDialog(id: id, texts: texts, buttons: buttons, source: source, askedAt: start)
     }
@@ -61,10 +61,10 @@ final class DialogTests: XCTestCase {
 
     func testTakesBackOnlyWhatItSent() {
         var alerts = DialogAlerts()
-        _ = alerts.update([dialog("a", ["Deny", "Allow"])], idle: 600, now: start + 2)
+        _ = alerts.update([dialog(id: "a", ["Deny", "Allow"])], idle: 600, now: start + 2)
         XCTAssertEqual(alerts.update([], idle: 600, now: start + 3).withdraw, ["a"])
         XCTAssertTrue(alerts.update([], idle: 600, now: start + 4).withdraw.isEmpty)
-        _ = alerts.update([dialog("b", ["Deny", "Allow"])], idle: 600, now: start)
+        _ = alerts.update([dialog(id: "b", ["Deny", "Allow"])], idle: 600, now: start)
         XCTAssertTrue(alerts.update([], idle: 600, now: start + 1).withdraw.isEmpty)
     }
 }
