@@ -186,6 +186,7 @@ function renderFrameAsync() {
   });
 }
 
+let savedLists = null;
 let frameSeq = 0;
 function encodePacket(type, flags, displayId, width, height, seq, payload) {
   const header = Buffer.alloc(16);
@@ -738,6 +739,21 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'GET' && pathname === '/api/icon') {
       return sendJSON(res, 404, { error: 'No icon' });
+    }
+
+    if (pathname === '/api/lists' && req.method === 'GET') {
+      return sendJSON(res, 200, savedLists ? { lists: savedLists } : {});
+    }
+
+    if (pathname === '/api/lists' && req.method === 'POST') {
+      try {
+        const { replies, commands } = JSON.parse((await readBody(req)).toString('utf8'));
+        savedLists = {
+          replies: replies.map(String),
+          commands: commands.map((c) => ({ name: String(c.name), command: String(c.command) }))
+        };
+      } catch { return sendJSON(res, 400, { error: 'Invalid JSON' }); }
+      return sendJSON(res, 200, { ok: true });
     }
 
     if (req.method === 'GET' && pathname === '/api/files') {

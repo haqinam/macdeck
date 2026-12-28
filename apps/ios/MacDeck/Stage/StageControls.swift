@@ -3,6 +3,11 @@ import SwiftUI
 /// What's open on the stage. Shared, so the iPad's menu bar and the glass controls do the same things.
 @MainActor @Observable
 final class StageControls {
+    enum Tool: Identifiable {
+        case files, commands, replies
+        var id: Self { self }
+    }
+
     /// The keyboard, the controls and the assistant take turns in the same place.
     var typing = false { didSet { if typing { showsDeck = false; showsAssistant = false } } }
     var showsDeck = false { didSet { if showsDeck { typing = false; showsAssistant = false } } }
@@ -11,6 +16,8 @@ final class StageControls {
     /// What is being written to the assistant.
     var composing: AskSheet.Purpose?
     var showsSettings = false
+    /// The sheet that is open over the stage, if it's one of these.
+    var tool: Tool?
     let screen = ScreenController()
 
     func closeAll() {
@@ -19,6 +26,7 @@ final class StageControls {
         showsAssistant = false
         composing = nil
         showsSettings = false
+        tool = nil
     }
 
     /// Shows the task there is, or asks for one.

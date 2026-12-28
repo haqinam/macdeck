@@ -17,6 +17,7 @@ struct ControlPanel: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 dock
+                QuickReplies()
                 HStack(spacing: 10) {
                     LevelSlider(symbol: session.state?.muted == true ? "speaker.slash.fill" : "speaker.wave.2.fill", label: "Volume",
                                 value: session.state?.volume ?? 50) { session.setVolume($0) }
@@ -90,6 +91,8 @@ struct ControlPanel: View {
     }
 
     @ViewBuilder private var actions: some View {
+        Tile("Files", "folder.fill") { controls.tool = .files }
+        Tile("Commands", "apple.terminal.fill") { controls.tool = .commands }
         Tile("Spotlight", "magnifyingglass") { session.shortcut("spotlight") }
         Tile("Mission Control", "rectangle.3.group") { session.gesture("mission_control") }
         Tile("Screenshot", "camera.viewfinder") { session.shortcut("screenshot_ui") }
