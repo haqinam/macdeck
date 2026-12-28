@@ -39,6 +39,12 @@ final class DialogTests: XCTestCase {
         XCTAssertFalse(asked.isYesOrNo)
     }
 
+    func testLeavesOutAHeadingThatIsSaidAgain() {
+        let asked = dialog(["Cancel", "OK"], source: .password, texts: ["osascript", "osascript wants to make changes."])
+        XCTAssertEqual(asked.title, "osascript wants to make changes.")
+        XCTAssertEqual(asked.detail, "")
+    }
+
     func testOnlySystemProgramsAreBelieved() {
         XCTAssertEqual(DialogSource(path: "/System/Library/CoreServices/UserNotificationCenter.app/Contents/MacOS/UserNotificationCenter"), .permissions)
         XCTAssertNil(DialogSource(path: "/Applications/UserNotificationCenter.app/Contents/MacOS/UserNotificationCenter"))

@@ -51,7 +51,9 @@ extension MacDialog {
     private static let no: Set<String> = ["Don't Allow", "Deny"]
 
     init(id: String, texts: [String], buttons titles: [String], source: DialogSource, askedAt: Date) {
-        let texts = texts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        var texts = texts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        // Some dialogs have the app's name alone as a heading, and then a sentence that says it again.
+        if texts.count > 1, texts[1].hasPrefix(texts[0] + " ") { texts.removeFirst() }
         self.id = id
         title = texts.first ?? "Your Mac is asking something"
         detail = texts.dropFirst().joined(separator: "\n")

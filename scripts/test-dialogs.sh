@@ -48,7 +48,7 @@ try() { # try <name> <button> <expected result> <swift source writing its result
   pkill -x "$name" || true
 }
 
-try Contacts "Don’t Allow" denied 'import Contacts
+try Friends "Don’t Allow" denied 'import Contacts
 let done = DispatchSemaphore(value: 0)
 CNContactStore().requestAccess(for: .contacts) { ok, _ in
     try! (ok ? "allowed" : "denied").write(toFile: CommandLine.arguments[1], atomically: true, encoding: .utf8)
