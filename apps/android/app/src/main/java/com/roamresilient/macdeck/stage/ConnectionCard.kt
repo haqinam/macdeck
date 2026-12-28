@@ -76,7 +76,7 @@ import kotlinx.coroutines.delay
 private sealed interface Trouble {
     data object None : Trouble
     data class Connecting(val text: String) : Trouble
-    data class Unreachable(val name: String) : Trouble
+    data class Unreachable(val name: String, val hasLeft: Boolean) : Trouble
     data class Message(val title: String, val detail: String, val icon: ImageVector) : Trouble
 }
 
@@ -84,7 +84,7 @@ private fun trouble(session: MacSession, isTakingLong: Boolean): Trouble {
     val state = session.state
     val name = session.mac?.name ?: "your Mac"
     return when {
-        session.phase != MacSession.Phase.Live && isTakingLong -> Trouble.Unreachable(name)
+        session.phase != MacSession.Phase.Live && isTakingLong -> Trouble.Unreachable(name, session.hasLeft)
         session.phase != MacSession.Phase.Live -> Trouble.Connecting(if (state == null) "Connecting to $name" else "Reconnecting")
         state == null -> Trouble.None
         !state.permissions.screenRecording || !state.permissions.accessibility -> Trouble.Message(
@@ -143,7 +143,11 @@ internal fun ConnectionCard(openTailscale: () -> Unit, modifier: Modifier = Modi
                         Spinner(Modifier.size(20.dp))
                         Text(trouble.text, style = MaterialTheme.typography.titleSmall)
                     }
-                    is Trouble.Unreachable -> Card("Can't reach ${trouble.name}", "It may be asleep, or Tailscale may be off here or on the Mac. MacDeck keeps trying.") {
+                    is Trouble.Unreachable -> Card(
+                        if (trouble.hasLeft) "${trouble.name} is restarting or off" else "Can't reach ${trouble.name}",
+                        if (trouble.hasLeft) "After a restart, someone has to log in on the Mac. Then MacDeck reconnects by itself."
+                        else "It may be asleep, waiting for its password after a restart, or Tailscale may be off here or on the Mac. MacDeck keeps trying.",
+                    ) {
                         Actions(openTailscale, tryNow = session::retryNow)
                     }
                     is Trouble.Message -> Card(trouble.title, trouble.detail, trouble.icon)

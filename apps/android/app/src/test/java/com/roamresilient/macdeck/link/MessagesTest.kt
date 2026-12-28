@@ -30,6 +30,14 @@ class MessagesTest {
         assertEquals(listOf(17f, 23f, 4f, 5f), listOf(image.width, image.height, image.hotX, image.hotY))
     }
 
+    @Test fun readsThatTheMacIsLeavingAndWhatCouldCutItOff() {
+        assertEquals(IncomingMessage.Leaving, IncomingMessage.read("""{"t":"leaving"}"""))
+        val items = Reachability.read(
+            JSONObject("""{"items":[{"id":"a","level":"warning","title":"T","detail":"D"},{"id":"b","level":"new","title":"T","detail":"D"}]}""")
+        ).items
+        assertEquals(listOf(Reachability.Level.WARNING, Reachability.Level.NOTE), items.map { it.level })
+    }
+
     @Test fun ignoresWhatItCannotRead() {
         for (text in listOf(
             "", "[]", "{}", """{"t":"new"}""", """{"t":"state"}""", """{"t":"cursor","x":"left"}""", """{"t":"glow","c":[1,2]}""",
