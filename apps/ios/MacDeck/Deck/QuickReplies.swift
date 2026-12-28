@@ -70,6 +70,7 @@ struct RepliesView: View {
                     HStack {
                         TextField("New reply", text: $draft)
                             .focused($isWriting)
+                            .textInputAutocapitalization(.never)
                             .submitLabel(.done)
                             .onSubmit(add)
                         Button("Add", systemImage: "plus.circle.fill", action: add)
