@@ -16,7 +16,7 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: pip install pillow
       - name: Build
-        run: cd apps/android && ./gradlew --no-daemon testReleaseUnitTest assembleRelease -PincludesEverything=true
+        run: cd apps/android && ./gradlew --no-daemon testDebugUnitTest assembleRelease -PincludesEverything=true
       - name: Emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
