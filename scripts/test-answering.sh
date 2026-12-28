@@ -26,9 +26,18 @@ bash "$ROOT_DIR/scripts/set-up-alerts.sh" "$WORK/key.p8" ABCDE12345
 "$AGENT" --headless --pin 424242 > "$WORK/agent.log" 2>&1 &
 trap 'kill %1 2>/dev/null' EXIT
 
-RUNTIME="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; print([r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and "iOS" in r["name"]][-1]["identifier"])')"
-TYPE="$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; print([t for t in json.load(sys.stdin)["devicetypes"] if t["name"].startswith("iPhone") and t["name"].endswith("Pro")][-1]["identifier"])')"
-PHONE="$(xcrun simctl create Answering "$TYPE" "$RUNTIME")" || fail "no simulator"
+# The simulator service can take a while on a fresh Mac, and a runtime only takes the phones it lists itself.
+for _ in {1..6}; do
+  read -r RUNTIME TYPE < <(xcrun simctl list runtimes -j 2>> "$WORK/sim.log" | python3 -c '
+import json, sys
+ready = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["name"].startswith("iOS")]
+newest = max(ready, key=lambda r: [int(n) for n in r["version"].split(".")])
+phones = [t for t in newest["supportedDeviceTypes"] if t["name"].startswith("iPhone") and t["name"].endswith("Pro")]
+print(newest["identifier"], phones[-1]["identifier"])' 2>> "$WORK/sim.log")
+  PHONE="$(xcrun simctl create Answering "$TYPE" "$RUNTIME" 2>> "$WORK/sim.log")" && break
+  sleep 10
+done
+[[ -n "$PHONE" ]] || fail "no simulator: ${RUNTIME:-no runtime} ${TYPE:-no phone} $(tail -3 "$WORK/sim.log" | tr '\n' ' ') $(xcrun simctl list runtimes | tr '\n' ' ' | cut -c1-400)"
 say "$RUNTIME $TYPE"
 xcrun simctl boot "$PHONE"
 cd "$ROOT_DIR/apps/ios"
