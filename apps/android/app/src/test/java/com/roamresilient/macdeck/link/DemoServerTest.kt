@@ -11,6 +11,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assume.assumeNotNull
 import org.junit.Before
 import org.junit.Test
+import java.io.File
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
@@ -76,5 +77,32 @@ class DemoServerTest {
         val refused = Recorder()
         MacSocket(url, "nope", refused).open(5_000)
         assertEquals("close", refused.events.poll(5, TimeUnit.SECONDS))
+    }
+
+    @Test fun sendsFilesAndRunsCommands() = runBlocking {
+        val address = address!!
+        val remote = MacRemote(address, MacFinder.pair(address, "246810", "Test Phone").token)
+        val folder = remote.folder("~/Downloads").path
+        val name = "away + tools ${System.nanoTime()}.txt"
+        val file = File.createTempFile("away", null).apply { writeText("hello") }
+        val first = remote.upload(file, name, folder) {}
+        val second = remote.upload(file, name, folder) {}
+        assertEquals("$folder/$name", first)
+        assertEquals("$folder/${name.removeSuffix(".txt")} 2.txt", second)
+
+        val entry = remote.folder(folder).entries.first { it.path == second }
+        val copy = File.createTempFile("copy", null)
+        remote.download(entry, copy) {}
+        assertEquals("hello", copy.readText())
+
+        assertEquals(MacRemote.Output(0, "hi\n", ""), remote.run("echo hi"))
+        listOf(first, second).forEach { File(it).delete() }
+
+        val lists = SavedLists.Content(listOf("continue"), listOf(SavedLists.Command("Disk", "df -h /")))
+        remote.save(lists)
+        assertEquals(lists, remote.savedLists())
+
+        val stranger = assertThrows(MacRemote.Failure::class.java) { runBlocking { MacRemote(address, "nope").folder(null) } }
+        assertFalse(stranger.isUnreachable)
     }
 }

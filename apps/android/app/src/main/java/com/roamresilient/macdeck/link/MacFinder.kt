@@ -43,8 +43,6 @@ object MacFinder {
         .proxy(Proxy.NO_PROXY)
         .build()
 
-    /** For the one request that is meant to take long. */
-
     /** Reads what the Mac's code or the person typed: a link with a PIN, or a bare name or address. */
     fun parse(text: String): Pair<String, String?>? {
         var link = text.trim()

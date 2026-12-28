@@ -56,8 +56,11 @@ import com.roamresilient.macdeck.app.LocalControls
 import com.roamresilient.macdeck.app.LocalSession
 import com.roamresilient.macdeck.app.SettingsSheet
 import com.roamresilient.macdeck.deck.AskSheet
+import com.roamresilient.macdeck.deck.CommandsSheet
 import com.roamresilient.macdeck.deck.DeckView
+import com.roamresilient.macdeck.deck.FilesSheet
 import com.roamresilient.macdeck.deck.FloatingControls
+import com.roamresilient.macdeck.deck.RepliesSheet
 import com.roamresilient.macdeck.design.Ambience
 import com.roamresilient.macdeck.design.LightLine
 import com.roamresilient.macdeck.design.ProvideLight
@@ -66,6 +69,7 @@ import com.roamresilient.macdeck.design.reducesMotion
 import com.roamresilient.macdeck.design.stageMotion
 import com.roamresilient.macdeck.input.KeyCapture
 import com.roamresilient.macdeck.input.TouchPad
+import com.roamresilient.macdeck.stage.StageControls.Tool
 import com.roamresilient.macdeck.stage.StagePlan.Keyboard
 import com.roamresilient.macdeck.stage.StagePlan.Style
 
@@ -92,7 +96,7 @@ fun StageView(isShut: Boolean = false) {
         view.rootWindowInsets?.displayCutout?.boundingRects.orEmpty()
             .map { Rect(it.left / density, it.top / density, it.right / density, it.bottom / density) }
     }
-    val isBusy = isShut || controls.showsPanel || controls.showsSettings || controls.composing != null
+    val isBusy = isShut || controls.showsPanel || controls.showsSettings || controls.composing != null || controls.tool != null
 
     Stage(
         window = StageWindow(
@@ -201,6 +205,12 @@ internal fun Stage(
 
         if (controls.showsSettings) SettingsSheet(onDismiss = { controls.showsSettings = false })
         controls.composing?.let { AskSheet(it, onDismiss = { controls.composing = null }) }
+        when (controls.tool) {
+            Tool.FILES -> FilesSheet(onDismiss = { controls.tool = null })
+            Tool.COMMANDS -> CommandsSheet(onDismiss = { controls.tool = null })
+            Tool.REPLIES -> RepliesSheet(onDismiss = { controls.tool = null })
+            null -> Unit
+        }
     }
 }
 

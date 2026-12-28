@@ -28,6 +28,9 @@ interface MacSession {
     enum class Button(val wire: String) { LEFT("left"), RIGHT("right"), MIDDLE("middle") }
 
     val preferences: Preferences
+    val lists: SavedLists
+    /** The Mac's files and commands. Null until it has been reached once. */
+    val remote: MacRemote?
 
     val mac: SavedMac?
     val phase: Phase
@@ -83,6 +86,12 @@ interface MacSession {
     fun tapKey(code: String, extra: Set<Key> = emptySet())
     fun hardwareKey(code: String, isDown: Boolean, modifiers: Set<Key>)
     fun type(text: String)
+    /** Types into whatever the Mac has in front, then presses Return. */
+    fun reply(text: String)
+    fun typePath(path: String)
+
+    fun refreshLists()
+    fun changeLists(edit: (SavedLists.Content) -> SavedLists.Content)
 
     fun startTask(text: String, place: AssistantStatus.Place?)
     fun guideTask(text: String)

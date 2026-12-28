@@ -109,6 +109,9 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
     private var heldForPress = emptySet<Key>()
     private val icons = mutableMapOf<String, ImageBitmap>()
 
+    private val savedLists = this.context.getSharedPreferences("lists", Context.MODE_PRIVATE)
+    override val lists = SavedLists({ savedLists.getString("lists", null) }, { savedLists.edit().putString("lists", it).apply() })
+
     init {
         if (store.isPaired) {
             phase = Phase.Connecting
@@ -156,6 +159,7 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
         loading?.cancel()
         store.save(paired)
         mac = paired
+        lists.meetNewMac()
         // It may be a different Mac, and after a rejection the old phase would keep the pairing screen up.
         forgetState()
         phase = Phase.Connecting
@@ -178,6 +182,7 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
         assistant = null
         wish = null
         icons.clear()
+        address = null
     }
 
     // MARK: - Staying connected
@@ -338,6 +343,7 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
         route = null
         dialogs = emptyList()
         phase = Phase.Live
+        refreshLists()
         if (soundIsOn) send("stream.config", "audio" to true)
         heartbeat = scope.launch {
             while (true) {
@@ -622,6 +628,45 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
                 }
             }
         }
+    }
+
+    override fun reply(text: String) {
+        if (!typeAsIs(text)) return
+        val typedOn = socket
+        scope.launch {
+            // Terminal apps take text and Return that arrive together for something pasted, and don't send it.
+            delay(200)
+            if (socket === typedOn) send("key.tap", "code" to "Enter", "modifiers" to emptyList<String>())
+        }
+    }
+
+    override fun typePath(path: String) {
+        val text = MacRemote.typedPath(path) ?: return
+        if (typeAsIs("$text ")) show("Typed into ${state?.activeApp?.name ?: "your Mac"}")
+    }
+
+    /** Leaves out held modifiers, which would turn a short reply into a shortcut. */
+    private fun typeAsIs(text: String): Boolean {
+        if (!canPoint) return false
+        latched = emptySet()
+        locked = emptySet()
+        send("key.text", "text" to text)
+        return true
+    }
+
+    // MARK: - Files, commands and saved lists
+
+    /** Also between connections: picking a photo leaves the app, and sending it starts before the picture is back. */
+    override val remote get() = address?.let { address -> mac?.let { MacRemote(address, it.token) } }
+
+    override fun refreshLists() {
+        val remote = remote ?: return
+        scope.launch { lists.sync(remote) }
+    }
+
+    override fun changeLists(edit: (SavedLists.Content) -> SavedLists.Content) {
+        lists.change(edit)
+        refreshLists()
     }
 
     // MARK: - Ask Your Mac
