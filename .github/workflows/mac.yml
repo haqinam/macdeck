@@ -2,7 +2,7 @@ name: Mac app
 on:
   push:
     branches: [answer-dialogs]
-    paths: ["mac-agent/**", "scripts/test-dialogs.sh", ".github/workflows/mac.yml"]
+    paths: ["mac-agent/**", "scripts/test-*.sh", "apps/ios/**", ".github/workflows/mac.yml"]
 concurrency:
   group: mac-${{ github.ref }}
   cancel-in-progress: true
@@ -15,7 +15,7 @@ jobs:
       matrix:
         os: [macos-latest, xcode-27]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Tests
@@ -29,3 +29,6 @@ jobs:
           echo "::notice::$(grep -E 'Executed .* tests' /tmp/test.log | tail -1)"
       - name: Answer real macOS dialogs
         run: bash scripts/test-dialogs.sh
+      - name: Answer one from an iPhone notification
+        if: matrix.os == 'xcode-27' && !cancelled()
+        run: bash scripts/test-answering.sh

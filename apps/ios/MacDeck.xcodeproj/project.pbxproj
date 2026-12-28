@@ -7,14 +7,17 @@
 	objects = {
 		2C678A30D377331F39224901 /* MacDeck.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacDeck.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F24ECB83695F24FFC4C80E33 /* MacDeckTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MacDeckTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D1A106000000000000000001 /* MacDeckUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MacDeckUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		CAF9B6B99962BF5C22648242 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		9E5412BB89CF959DF3945888 /* MacDeck */ = {isa = PBXFileSystemSynchronizedRootGroup; path = MacDeck; sourceTree = "<group>"; };
 		911286D7337A9D9D20E6409A /* MacDeckTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = MacDeckTests; sourceTree = "<group>"; };
+		D1A106000000000000000002 /* MacDeckUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = MacDeckUITests; sourceTree = "<group>"; };
 		FAD58DE7366495DB4650CFEF = {
 			isa = PBXGroup;
 			children = (
 				9E5412BB89CF959DF3945888 /* MacDeck */,
 				911286D7337A9D9D20E6409A /* MacDeckTests */,
+				D1A106000000000000000002 /* MacDeckUITests */,
 				CAF9B6B99962BF5C22648242 /* Info.plist */,
 				86024CAD1E83101D97359D73 /* Products */,
 			);
@@ -25,6 +28,7 @@
 			children = (
 				2C678A30D377331F39224901 /* MacDeck.app */,
 				F24ECB83695F24FFC4C80E33 /* MacDeckTests.xctest */,
+				D1A106000000000000000001 /* MacDeckUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -118,6 +122,9 @@
 				BuildIndependentTargetsInParallel = 1;
 				LastUpgradeCheck = 2700;
 				TargetAttributes = {
+					D1A106000000000000000003 = {
+						TestTargetID = E2A8966A018C7583B62CFE8C;
+					};
 					BA5C67F1F4C1015A3334AA93 = {
 						TestTargetID = E2A8966A018C7583B62CFE8C;
 					};
@@ -139,6 +146,7 @@
 			targets = (
 				E2A8966A018C7583B62CFE8C /* MacDeck */,
 				BA5C67F1F4C1015A3334AA93 /* MacDeckTests */,
+				D1A106000000000000000003 /* MacDeckUITests */,
 			);
 		};
 		2254342BECCEAFBD04538E0A = {
@@ -277,6 +285,93 @@
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
+		};
+		D1A106000000000000000003 /* MacDeckUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D1A106000000000000000009;
+			buildPhases = (
+				D1A106000000000000000004 /* Sources */,
+				D1A106000000000000000005 /* Frameworks */,
+				D1A106000000000000000006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D1A106000000000000000010,
+			);
+			fileSystemSynchronizedGroups = (
+				D1A106000000000000000002 /* MacDeckUITests */,
+			);
+			name = MacDeckUITests;
+			productName = MacDeckUITests;
+			productReference = D1A106000000000000000001;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		D1A106000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D1A106000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D1A106000000000000000006 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D1A106000000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 446XQ84FJC;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.roamresilient.macdeck.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = MacDeck;
+			};
+			name = Debug;
+		};
+		D1A106000000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 446XQ84FJC;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.roamresilient.macdeck.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = MacDeck;
+			};
+			name = Release;
+		};
+		D1A106000000000000000009 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D1A106000000000000000007 /* Debug */,
+				D1A106000000000000000008 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D1A106000000000000000010 = {
+			isa = PBXTargetDependency;
+			target = E2A8966A018C7583B62CFE8C /* MacDeck */;
+			targetProxy = D1A106000000000000000011;
+		};
+		D1A106000000000000000011 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E2A8966A018C7583B62CFE8C;
+			remoteInfo = MacDeck;
 		};
 	};
 	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;

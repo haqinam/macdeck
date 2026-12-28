@@ -533,8 +533,12 @@ final class WebServer {
                     sendJSONObject(connection, status: "400 Bad Request", object: ["error": "Invalid JSON"])
                     return
                 }
+                let device = json["device"] as? String
                 // Hex only, because it becomes part of an address.
-                let device = (json["device"] as? String).flatMap { $0.count <= 200 && !$0.isEmpty && $0.allSatisfy(\.isHexDigit) ? $0 : nil }
+                guard device.map({ (1...200).contains($0.count) && $0.allSatisfy { $0.isASCII && $0.isHexDigit } }) ?? true else {
+                    sendJSONObject(connection, status: "400 Bad Request", object: ["error": "Not a push token"])
+                    return
+                }
                 auth.setPushToken(device, for: token)
                 sendJSONObject(connection, status: "200 OK", object: ["ok": true, "ready": push.isReady])
                 return
