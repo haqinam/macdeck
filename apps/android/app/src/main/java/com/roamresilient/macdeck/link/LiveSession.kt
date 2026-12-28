@@ -657,8 +657,10 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
         wish?.takeIf { it != it.best }?.let { ask(it.best) }
     }
 
-    override suspend fun reachability(): Reachability.Answer =
-        MacFinder.reachability(mac ?: return Reachability.Answer.Unreachable, address ?: return Reachability.Answer.Unreachable)
+    override suspend fun reachability(): Reachability.Answer {
+        val mac = mac ?: return Reachability.Answer.Unreachable
+        return MacFinder.reachability(mac, address ?: return Reachability.Answer.Unreachable)
+    }
 
     override suspend fun icon(app: MacState.App) = icon(app.id, "bundle", app.bundleId)
     override suspend fun icon(app: MacState.InstalledApp) = icon(app.path, "path", app.path)
