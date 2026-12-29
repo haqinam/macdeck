@@ -81,7 +81,8 @@ final class SampleTourTests: XCTestCase {
 
         if press("Ask Your Mac") {
             sleep(2)
-            let request = app.descendants(matching: .any).matching(NSPredicate(format: "elementType IN %@", [
+            // By its hint, because the view that takes the Mac's typing is a text view too.
+            let request = app.descendants(matching: .any).matching(NSPredicate(format: "elementType IN %@ AND placeholderValue != nil AND placeholderValue != ''", [
                 XCUIElement.ElementType.textView.rawValue, XCUIElement.ElementType.textField.rawValue
             ])).firstMatch
             if request.waitForExistence(timeout: 5) {
