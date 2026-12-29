@@ -11,7 +11,7 @@ android {
         applicationId = "com.roamresilient.macdeck"
         minSdk = 28
         targetSdk = 36
-        versionCode = 3
+        versionCode = 4
         versionName = "1.1"
     }
 
