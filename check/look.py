@@ -1,4 +1,4 @@
-import glob, os, re, subprocess, time, xml.etree.ElementTree as ET
+import glob, os, re, sys, subprocess, time, xml.etree.ElementTree as ET
 SAND = os.path.abspath("mac/demo-server/sandbox-home")
 APP = "com.roamresilient.macdeck"
 def adb(*a, **k): return subprocess.run(["adb", *a], capture_output=True, text=True, timeout=90, **k).stdout
@@ -6,7 +6,11 @@ def sh(c): return adb("shell", c)
 def shot(n):
     time.sleep(1.2)
     open(f"shots/{n}.png", "wb").write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
+def alive():
+    if subprocess.run(["adb", "get-state"], capture_output=True, text=True).stdout.strip() != "device":
+        print("DEVICE GONE", flush=True); os._exit(1)
 def nodes():
+    alive()
     for _ in range(6):
         sh("rm -f /sdcard/u.xml"); sh("uiautomator dump /sdcard/u.xml")
         x = sh("cat /sdcard/u.xml")
@@ -14,13 +18,14 @@ def nodes():
             return [n.attrib for n in ET.fromstring(x[x.index("<?xml"):] if "<?xml" in x else x).iter("node")]
         time.sleep(1)
     return []
+START = time.time()
 def find(t, exact=False):
     for n in nodes():
         for v in (n.get("content-desc", ""), n.get("text", "")):
             if v and (v == t if exact else v.lower().startswith(t.lower())): return n
 def centre(n):
     a, b, c, d = map(int, re.findall(r"\d+", n["bounds"])); return (a + c) // 2, (b + d) // 2
-def tap(t, tries=4, long=False, exact=False):
+def tap(t, tries=2, long=False, exact=False):
     for _ in range(tries):
         n = find(t, exact)
         if n:
@@ -32,11 +37,12 @@ def check(n, ok): print("ok  " if ok else "FAIL", n, flush=True)
 def write(s): sh("input text '" + s.replace(" ", "%s") + "'"); time.sleep(1)
 def back(): sh("input keyevent 4"); time.sleep(1.5)
 def step(f):
+    print(f"-- {time.time() - START:.0f} s", flush=True)
     try: f()
     except Exception as e: print("ERROR", f.__name__, repr(e), flush=True); shot("error-" + f.__name__)
 
-sh("settings put global window_animation_scale 1")
-print(adb("install", "-r", glob.glob("apps/android/app/build/outputs/apk/release/*.apk")[0]))
+sh("settings put secure immersive_mode_confirmations confirmed")
+print(adb("install", "-r", glob.glob("apk/*.apk")[0]))
 from PIL import Image
 Image.new("RGB", (900, 600), (90, 120, 255)).save("/tmp/shot one.jpg")
 adb("push", "/tmp/shot one.jpg", "/sdcard/Pictures/shot one.jpg")
@@ -95,7 +101,7 @@ def replies(tag):
     tap("Edit quick replies"); shot(f"{tag}-replies"); back()
 
 step(pair)
-for tag, size, dens in (("cover", "1080x2520", 420), ("inner", "1968x2184", 374)):
+for tag, size, dens in [x for x in (("cover", "1080x2520", 420), ("inner", "1968x2184", 374)) if x[0] == sys.argv[1]]:
     sh(f"wm size {size}"); sh(f"wm density {dens}"); time.sleep(5)
     if not find("Controls") and not find("Edit quick"): sh(f"am start -n {APP}/.MainActivity"); time.sleep(6)
     for f in (panel, replies, files):
