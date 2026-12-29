@@ -1,7 +1,7 @@
 name: Mac app
 on:
   push:
-    branches: [answer-dialogs, combined]
+    branches: [answer-dialogs, combined, check-xcode-27]
     paths: ["mac-agent/**", "scripts/test-*.sh", "apps/ios/**", ".github/workflows/mac.yml"]
 concurrency:
   group: mac-${{ github.ref }}
@@ -13,7 +13,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [xcode-27, macos-26]
+        # GitHub often has no xcode-27 machine to give and then cancels the job, so that one runs only when asked for:
+        # git push -f origin HEAD:check-xcode-27
+        os: ${{ fromJSON(github.ref_name == 'check-xcode-27' && '["xcode-27"]' || '["macos-26"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
