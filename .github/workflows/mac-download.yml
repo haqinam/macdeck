@@ -1,8 +1,9 @@
 name: Mac download
+# GitHub can run out of Apple silicon machines and then cancels the job, so this runs only when asked for.
+# Run it before publishing a Mac version: git push -f origin HEAD:check-mac-download
 on:
   push:
-    branches: [app-store]
-    paths: ["scripts/*-mac.sh", "scripts/test-update-button.py", "mac-agent/**", "web-client/**", ".github/workflows/mac-download.yml"]
+    branches: [check-mac-download]
 concurrency:
   group: mac-download-${{ github.ref }}
   cancel-in-progress: true
