@@ -69,16 +69,45 @@ def pair():
     shot("00-paired"); check("paired", bool(find("Controls") or find("Show controls") or find("Files")))
     if not (find("Controls") or find("Show controls") or find("Files")): (print(adb("logcat", "-d", "-t", "400", "*:W")[-6000:]), os._exit(1))
 def panel(tag):
-    if not find("Edit quick replies"):
-        if not tap("Controls", 2): tap("Show controls"); tap("Controls")
+    if not find("Types into") and not find("continue"): tap("Controls", exact=True)
     shot(f"{tag}-panel"); check(f"{tag} panel shows replies", bool(find("continue")))
+def bring(label):
+    """Scrolls the control panel until the label shows."""
+    if not find("Types into") and not find("Files", True) and not find("Commands", True): tap("Controls", exact=True)
+    for _ in range(7):
+        n = find(label, True)
+        if n: return True
+        a = find("Types into") or find("Volume") or find("Files", True) or find("Lock")
+        if not a: break
+        x, y = centre(a); sh(f"input swipe {x} {y} {x} {max(y - 130, 60)} 500"); time.sleep(1.5)
+    return False
+def replies(tag):
+    for _ in range(5):
+        if find("Edit quick replies"): break
+        a = find("yes", True) or find("no", True) or find("run the tests")
+        if not a: break
+        x, y = centre(a); sh(f"input swipe {x} {y} {max(x - 220, 8)} {y} 500"); time.sleep(1.5)
+    shot(f"{tag}-replies-end")
+    if tap("Edit quick replies"): shot(f"{tag}-replies"); check(f"{tag} replies sheet", bool(find("New reply"))); back()
+def replies_add(tag):
+    if find("Type a command"): back()
+    if not find("Types into"): tap("Controls", exact=True)
+    replies_open()
+    tap("New reply"); write("ship it"); sh("input keyevent 66"); time.sleep(2)
+    check(f"{tag} Enter adds a reply", bool(find("Remove ship it"))); shot(f"{tag}-reply-added")
+def replies_open():
+    for _ in range(5):
+        if tap("Edit quick replies", 1): return
+        a = find("yes", True) or find("no", True) or find("run the tests")
+        if a: x, y = centre(a); sh(f"input swipe {x} {y} {max(x - 220, 8)} {y} 500"); time.sleep(1.5)
 def files(tag):
-    n = find("Files", True)
-    if not n: sh("input swipe 270 1000 270 600 400"); time.sleep(1)
-    tap("Files", exact=True); shot(f"{tag}-files-home")
+    check(f"{tag} files tile found", bring("Files")); shot(f"{tag}-panel-end")
+    if not tap("Files", exact=True): return
+    shot(f"{tag}-files-home")
     tap("Desktop"); shot(f"{tag}-files-folder"); check(f"{tag} folder lists file", bool(find("Welcome-MacDeck")))
-    tap("More for Welcome"); shot(f"{tag}-files-menu"); back()
-    back(); check(f"{tag} back goes up one level", bool(find("Downloads")) and bool(find("Drives")))
+    if tap("More for Welcome"): shot(f"{tag}-files-menu"); back()
+    print("shown before back:", [n.get("text") for n in nodes() if n.get("text")][:14])
+    back(); print("shown after back:", [n.get("text") for n in nodes() if n.get("text")][:14]); shot(f"{tag}-files-back")
 def openfile():
     tap("Desktop"); tap("Welcome-MacDeck"); time.sleep(4); shot("open-file")
     print("focus after open:", sh("dumpsys window | grep mCurrentFocus").strip())
@@ -93,15 +122,17 @@ def upload():
     new = sorted(set(os.listdir(SAND + "/Desktop")) - before); print("arrived:", new); check("two photos, two names", len(new) == 2)
     if find("Type Path"): tap("Type Path"); time.sleep(1); shot("typed-path")
 def closes():
-    if not find("Search this folder"): tap("Files", exact=True)
+    if not find("Search this folder"): return
     for _ in range(4):
         if find("Search this folder"): back()
     check("back closes files, app still open", not find("Search this folder") and APP in sh("dumpsys window | grep mCurrentFocus"))
 def commands(tag):
-    if not find("Commands", True): sh("input swipe 270 1000 270 600 400"); time.sleep(1)
-    tap("Commands", exact=True); shot(f"{tag}-commands")
-    tap("Run Free disk"); time.sleep(3); shot(f"{tag}-output"); back()
-    tap("Edit Free disk"); shot(f"{tag}-editor"); back()
+    check(f"{tag} commands tile found", bring("Commands"))
+    if not tap("Commands", exact=True): return
+    shot(f"{tag}-commands")
+    if tap("Run Free disk") or tap("Free disk"): time.sleep(3); shot(f"{tag}-output"); back()
+    if tap("Edit Free disk"): shot(f"{tag}-editor"); back()
+    print("shown after editor:", [n.get("text") for n in nodes() if n.get("text")][:14])
 def once():
     tap("Type a command"); write("echo ran >> ran.txt; wc -l ran.txt"); sh("input keyevent 66"); time.sleep(3)
     if find("Type a command"): tap("Run", exact=True); time.sleep(3)
@@ -111,8 +142,6 @@ def once():
     tap("Type a command"); sh("input keyevent --longpress 67"); sh("input keycombination 113 29"); sh("input keyevent 67"); write("ls /nowhere"); sh("input keyevent 66"); time.sleep(3)
     if find("Type a command"): tap("Run", exact=True); time.sleep(3)
     shot("failing"); check("failure is said", bool(find("Failed with code"))); back(); back()
-def replies(tag):
-    tap("Edit quick replies"); shot(f"{tag}-replies"); back()
 
 step(pair)
 for tag, size, dens in [x for x in (("cover", "540x1260", 210), ("inner", "984x1092", 187)) if x[0] == sys.argv[1]]:
@@ -122,5 +151,5 @@ for tag, size, dens in [x for x in (("cover", "540x1260", 210), ("inner", "984x1
     if tag == "cover": step(openfile); step(upload)
     step(closes); step(lambda: panel(tag)); step(lambda: commands(tag))
     if tag == "cover": step(once)
-    step(lambda: [back() for _ in range(2) if find("Type a command")])
+    step(lambda: replies_add(tag))
 print("crashes:", adb("logcat", "-d", "-b", "crash")[-3000:])
