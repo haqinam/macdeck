@@ -7,7 +7,7 @@ rmSync(out, { recursive: true, force: true }); mkdirSync(out)
 cpSync(join(root, 'public'), out, { recursive: true })
 cpSync(join(root, 'src/style.css'), join(out, 'style.css'))
 import { build } from 'esbuild'
-if (existsSync(join(root, 'app'))) await build({ entryPoints: [join(root, 'app/main.js')], bundle: true, splitting: true, minify: true, format: 'esm', target: 'es2022', outdir: join(out, 'js'), entryNames: '[name]', chunkNames: '[name]-[hash]' })
+if (existsSync(join(root, 'app'))) await build({ entryPoints: [join(root, 'app/main.js'), join(root, 'app/land.js')], bundle: true, splitting: true, minify: true, format: 'esm', target: 'es2022', outdir: join(out, 'js'), entryNames: '[name]', chunkNames: '[name]-[hash]' })
 // Pictures appear once they are rendered. Until then their section shows words only.
 const pictures = html => html.replace(/<figure>\{\{(\w+)\|(.*?)\}\}<\/figure>/g, (_, n, alt) => existsSync(join(root, `public/img/${n}-2400.avif`)) ? `<figure><picture><source type="image/avif" srcset="/img/${n}-1200.avif 1200w, /img/${n}-2400.avif 2400w" sizes="100vw"><img src="/img/${n}-1600.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="${alt}"></picture></figure>` : '')
 const mark = '<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M7.5 17 8.6 5.6h14.8L24.500 17z" fill="url(#mk)" stroke="#fff" stroke-opacity=".7"/><path d="M7.500 18h17l3.200 8.400H4.300z" fill="#fff" fill-opacity=".16" stroke="#fff" stroke-opacity=".45"/><path d="M6.500 17.500h19" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/><defs><linearGradient id="mk" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8f9bff"/><stop offset=".5" stop-color="#b06be0"/><stop offset="1" stop-color="#ff9a6a"/></linearGradient></defs></svg>'
@@ -26,7 +26,7 @@ const layout = ({ title, description, path, body, home, head = '', foot = '' }) 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MacDeck">
 <meta name="robots" content="${path === '/404' ? 'noindex' : 'max-image-preview:large, max-snippet:-1'}">
-${existsSync(join(root, 'public/img/share.jpg')) ? '<meta property="og:image" content="https://macdeck.net/img/share.jpg">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="A Mac laptop and a half-open iPhone Duo showing the same desktop at sunset">\n<meta name="twitter:card" content="summary_large_image">' : ''}
+${existsSync(join(root, 'public/img/share.jpg')) ? '<meta property="og:image" content="https://macdeck.net/img/share.jpg">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="A half-open iPhone Duo over a mountain lake at dawn, showing a Mac’s desktop">\n<meta name="twitter:card" content="summary_large_image">' : ''}
 <link rel="icon" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/instrument.woff2" as="font" type="font/woff2" crossorigin>

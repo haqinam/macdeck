@@ -16,7 +16,7 @@
 <meta property="og:image" content="https://macdeck.net/img/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A Mac laptop and a half-open iPhone Duo showing the same desktop at sunset">
+<meta property="og:image:alt" content="A half-open iPhone Duo over a mountain lake at dawn, showing a Mac’s desktop">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -37,10 +37,10 @@
 <section class="stage" data-bleed>
 <div class="hold">
 <canvas aria-hidden="true"></canvas>
-<div class="say"><h1>Your Mac, in&nbsp;your&nbsp;hand.</h1><p>See and control your Mac from iPhone Duo, iPhone and iPad. At home, or anywhere you have a connection.</p><p class="acts"><a class="button" href="/download">Get the Mac app</a><a class="button ghost" href="#try">Try it right here</a></p></div>
-<div class="say"><h2>Touch here. It&nbsp;happens there.</h2><p>Slide a finger on the Duo and your Mac’s pointer follows. Tap, and the Mac clicks.</p></div>
-<div class="say"><h2>Open it for the full&nbsp;picture.</h2><p>Your whole desktop on the 7.6-inch display. Pinch to look closer.</p></div>
-<div class="say"><h2>Close it and keep&nbsp;going.</h2><p>The outer screen still has the picture, the trackpad and every key.</p></div>
+<div class="say" data-at="-1 0 .06 .30"><h1>Your Mac, wherever you&nbsp;are.</h1><p>See it and use it from your iPhone Duo, iPhone or iPad.</p><p class="acts"><a class="button" href="/download">Get the Mac app</a><a class="button ghost" href="#try">Try it right here</a></p></div>
+<div class="say" data-at="1.45 1.75 2.04 2.18"><h2>It never left&nbsp;home.</h2><p>What’s on your phone is the real Mac, live.</p></div>
+<div class="say two" data-at="2.42 2.60 2.88 3.02"><h2><span>Touch here.</span> <span>It happens&nbsp;there.</span></h2></div>
+<div class="say" data-at="3.55 3.82 9 9"><h2>Close it and keep&nbsp;going.</h2><p>The outer screen still has the picture, the trackpad and every key.</p></div>
 <div class="hint" aria-hidden="true"></div>
 </div>
 </section>
@@ -67,13 +67,13 @@
 
 <div id="features">
 <!--desk-->
-<section class="shot" data-rise><figure><picture><source type="image/avif" srcset="/img/desk-1200.avif 1200w, /img/desk-2400.avif 2400w" sizes="100vw"><img src="/img/desk-1600.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="A Mac laptop and a half-open iPhone Duo on a table at sunset, both showing the same desktop with the pointer in the same place"></picture></figure><div class="wrap"><h2>One desktop. Two&nbsp;screens.</h2><p>What’s on your Mac is on your phone, with the Mac’s sound if you want it. Copy on one and paste on the other. If the connection drops, MacDeck keeps trying until your Mac answers, and you don’t pair again.</p></div></section>
+<section class="shot" data-rise><div class="wrap"><h2>One desktop. Two&nbsp;screens.</h2><p>What’s on your Mac is on your phone, with the Mac’s sound if you want it. Copy on one and paste on the other. If the connection drops, MacDeck keeps trying until your Mac answers, and you don’t pair again.</p></div></section>
 <!--/desk-->
 <!--keys-->
-<section class="shot flip" data-rise><figure><picture><source type="image/avif" srcset="/img/keys-1200.avif 1200w, /img/keys-2400.avif 2400w" sizes="100vw"><img src="/img/keys-1600.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="A close view of the full Mac keyboard on a half-open iPhone Duo, with a line of light in the fold"></picture></figure><div class="wrap"><h2>Half open, it’s a tiny&nbsp;laptop.</h2><p>The Mac stays above the fold. Below it you get a trackpad, or a full Mac keyboard with esc, tab, arrows and ⌘. Tap ⌘ once for the next key, or twice to keep it on. The line of light in the fold shows how the connection is doing.</p></div></section>
+<section class="shot flip" data-rise><div class="draw folds" data-shot role="img" aria-label="A close view of the full Mac keyboard on a half-open iPhone Duo, with a line of light in the fold"><div class="half"><div class="dev a"><canvas data-screen="duoKeys"></canvas></div><div class="dev b"><canvas data-screen="duoKeys"></canvas></div></div></div><div class="wrap"><h2>Half open, it’s a tiny&nbsp;laptop.</h2><p>The Mac stays above the fold. Below it you get a trackpad, or a full Mac keyboard with esc, tab, arrows and ⌘. Tap ⌘ once for the next key, or twice to keep it on. The line of light in the fold shows how the connection is doing.</p></div></section>
 <!--/keys-->
 <!--trio-->
-<section class="shot" data-rise><figure><picture><source type="image/avif" srcset="/img/trio-1200.avif 1200w, /img/trio-2400.avif 2400w" sizes="100vw"><img src="/img/trio-1600.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="Three iPhones showing files on the Mac, the controls, and saved commands"></picture></figure><div class="wrap"><h2>More than a remote&nbsp;screen.</h2><dl class="list">
+<section class="shot" data-rise><div class="draw trio" data-shot role="img" aria-label="Three iPhones showing files on the Mac, the controls, and saved commands"><div class="three"><div class="dev"><canvas data-screen="phoneFiles"></canvas></div><div class="dev"><canvas data-screen="phoneControls"></canvas></div><div class="dev"><canvas data-screen="phoneCommands"></canvas></div></div></div><div class="wrap"><h2>More than a remote&nbsp;screen.</h2><dl class="list">
 <div><dt>Files</dt><dd>Browse your Mac’s folders, open what you need, and send photos and files back.</dd></div>
 <div><dt>Controls</dt><dd>Switch apps, arrange windows, and change the volume and brightness.</dd></div>
 <div><dt>Commands</dt><dd>Save the Terminal commands you use most and run them with one tap.</dd></div>
@@ -81,7 +81,7 @@
 </dl></div></section>
 <!--/trio-->
 <!--pad-->
-<section class="shot flip" data-rise><figure><picture><source type="image/avif" srcset="/img/pad-1200.avif 1200w, /img/pad-2400.avif 2400w" sizes="100vw"><img src="/img/pad-1600.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="An iPad on a table at sunset, filled with the Mac’s desktop"></picture></figure><div class="wrap"><h2>iPad gets the whole&nbsp;desk.</h2><p>Touch the Mac’s screen directly, or use the iPad as a trackpad with the gestures you know. Attach a keyboard and your shortcuts go to the Mac. Apple Pencil points as precisely as a mouse.</p></div></section>
+<section class="shot flip" data-rise><div class="draw ipad" data-shot role="img" aria-label="An iPad, filled with the Mac’s desktop"><div class="dev slate"><canvas data-screen="ipad"></canvas></div></div><div class="wrap"><h2>iPad gets the whole&nbsp;desk.</h2><p>Touch the Mac’s screen directly, or use the iPad as a trackpad with the gestures you know. Attach a keyboard and your shortcuts go to the Mac. Apple Pencil points as precisely as a mouse.</p></div></section>
 <!--/pad-->
 </div>
 
