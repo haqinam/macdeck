@@ -1,8 +1,9 @@
 name: App Store version
+# GitHub often has no xcode-27 machine to give and then cancels the job, so this runs only when asked for:
+# git push -f origin HEAD:check-app-store
 on:
   push:
-    branches: [app-store]
-    paths: ["apps/ios/**", ".github/workflows/app-store.yml", "scripts/shots.sh"]
+    branches: [check-app-store]
 concurrency:
   group: app-store-${{ github.ref }}
   cancel-in-progress: true
