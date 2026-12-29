@@ -1,7 +1,10 @@
 name: Mac app
+# Runs only when asked for: git push -f origin HEAD:check-apple-silicon
+# GitHub often has no Apple silicon Mac to give, and then marks the run as failed. Its Intel Macs can be had, but
+# macOS never draws its own dialogs on them, so they can't run these. keeper.yml runs the unit tests there on every change.
 on:
   push:
-    branches: [answer-dialogs, combined, check-apple-silicon]
+    branches: [check-apple-silicon]
     paths: ["mac-agent/**", "scripts/test-*.sh", "apps/ios/**", ".github/workflows/mac.yml"]
 concurrency:
   group: mac-${{ github.ref }}
@@ -13,9 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # GitHub often has no Apple silicon machine to give and then cancels the job, so those run only when asked for:
-        # git push -f origin HEAD:check-apple-silicon
-        os: ${{ fromJSON(github.ref_name == 'check-apple-silicon' && '["xcode-27", "macos-26"]' || '["macos-26-intel"]') }}
+        os: [xcode-27, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
