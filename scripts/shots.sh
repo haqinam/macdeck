@@ -13,12 +13,13 @@ mkdir -p "$OUT"
 cd "$ROOT_DIR/apps/ios"
 STATUS=0
 
-pick() { # pick <name pattern>: the newest iOS and the last device of that name it supports
+pick() { # pick <name pattern>: the newest iOS, and the newest device of that name it supports
   xcrun simctl list runtimes -j | python3 -c '
 import json, re, sys
 ready = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["name"].startswith("iOS")]
 newest = max(ready, key=lambda r: [int(n) for n in r["version"].split(".")])
 kinds = [t for t in newest["supportedDeviceTypes"] if re.search(sys.argv[1], t["name"])]
+kinds.sort(key=lambda t: [int(n) for n in re.findall(r"\d+", t["name"])])
 print(newest["identifier"], kinds[-1]["identifier"])' "$1"
 }
 make_device() { # make_device <name> <name pattern>. The simulator service can take a while on a fresh Mac.
@@ -50,7 +51,7 @@ for kind in "phone:iPhone.*Pro Max" "duo:iPhone Duo" "pad:iPad Pro.*13-inch"; do
   make_device "$name" "${kind#*:}"
   xcrun simctl boot "$DEVICE"
   xcrun simctl bootstatus "$DEVICE" > /dev/null
-  xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+  xcrun simctl status_bar "$DEVICE" override --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
   xcodebuild test -project MacDeck.xcodeproj -scheme MacDeckUITests -only-testing:MacDeckUITests/SampleTourTests -destination "id=$DEVICE" \
     -derivedDataPath "$WORK/dd" -resultBundlePath "$WORK/$name.xcresult" > "$OUT/$name.log" 2>&1 || STATUS=1
   errors "$OUT/$name.log"
