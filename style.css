@@ -70,3 +70,5 @@ body:not(.home)::before{content:"";position:absolute;inset:0 0 auto;height:26rem
 @media(max-height:720px){.hold{padding-top:5rem}.say h1,.home .say h2{font-size:clamp(2.2rem,6vw,4rem)}.say p{font-size:1.05rem;margin-top:.6rem}.acts{margin-top:.8rem!important}.acts .button{padding:.65rem 1.1rem;font-size:.95rem}}
 @media(prefers-reduced-motion:reduce){.hint,.wire i::after{animation:none!important}}
 .stage.live .say p:not(.acts){font-weight:500;color:#fff;text-shadow:0 0 2px rgba(30,10,60,.5),0 1px 16px rgba(30,10,60,.85),0 0 34px rgba(30,10,60,.6)}
+.tablewrap{overflow-x:auto;margin:1.4rem 0}table{border-collapse:collapse;width:100%;text-align:left;font-size:1rem;line-height:1.45}th,td{padding:.8rem 1rem .8rem 0;border-top:1px solid rgba(255,255,255,.14);vertical-align:top}thead th{border-top:0;color:#b9b3d6;font-weight:500}tbody th{font-weight:600}
+@media(max-width:560px){thead{display:none}tbody tr{display:block;padding:.9rem 0;border-top:1px solid rgba(255,255,255,.14)}tbody th,tbody td{display:block;border:0;padding:.15rem 0}}

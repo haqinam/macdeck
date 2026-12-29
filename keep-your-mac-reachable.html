@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>How to keep your Mac reachable when you’re away</title>
+<meta name="description" content="Stop your Mac from sleeping, restarting or signing out while you’re away, and get back in after a FileVault restart.">
+<meta name="theme-color" content="#0a0b1c">
+<link rel="canonical" href="https://macdeck.net/keep-your-mac-reachable">
+<meta property="og:title" content="How to keep your Mac reachable when you’re away">
+<meta property="og:description" content="Stop your Mac from sleeping, restarting or signing out while you’re away, and get back in after a FileVault restart.">
+<meta property="og:url" content="https://macdeck.net/keep-your-mac-reachable">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MacDeck">
+<meta name="robots" content="max-image-preview:large, max-snippet:-1">
+<meta property="og:image" content="https://macdeck.net/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A Mac laptop and a half-open iPhone Duo showing the same desktop at sunset">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/instrument.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"MacDeck","item":"https://macdeck.net/"},{"@type":"ListItem","position":2,"name":"How to keep your Mac reachable when you’re away","item":"https://macdeck.net/keep-your-mac-reachable"}]},{"@type":"TechArticle","headline":"How to keep your Mac reachable when you’re away","description":"Stop your Mac from sleeping, restarting or signing out while you’re away, and get back in after a FileVault restart.","url":"https://macdeck.net/keep-your-mac-reachable","datePublished":"2026-12-28","dateModified":"2026-12-28","author":{"@id":"https://macdeck.net/#org"},"publisher":{"@type":"Organization","@id":"https://macdeck.net/#org","name":"MacDeck","url":"https://macdeck.net/","logo":"https://macdeck.net/icon.png","email":"support@macdeck.net","sameAs":["https://github.com/haqinam/macdeck"]},"image":"https://macdeck.net/img/share.jpg"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><nav aria-label="Main">
+<a class="brand" href="/"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M7.5 17 8.6 5.6h14.8L24.500 17z" fill="url(#mk)" stroke="#fff" stroke-opacity=".7"/><path d="M7.500 18h17l3.200 8.400H4.300z" fill="#fff" fill-opacity=".16" stroke="#fff" stroke-opacity=".45"/><path d="M6.500 17.500h19" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/><defs><linearGradient id="mk" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8f9bff"/><stop offset=".5" stop-color="#b06be0"/><stop offset="1" stop-color="#ff9a6a"/></linearGradient></defs></svg>MacDeck</a>
+<a class="wide" href="/#features">Features</a>
+<a class="wide" href="/#price">Price</a>
+<a href="/support">Support</a>
+<a class="pill" href="/download"><span>Get the </span>Mac app</a>
+</nav></header>
+<main id="main" class="text">
+<h1>How to keep your Mac reachable when you’re away</h1>
+<p class="lead">Leave the Mac plugged in with its lid open, stop it from restarting by itself, and keep it signed in to Tailscale. A restart is the one thing no app on the Mac can fix for you.</p>
+<h2>Before you leave</h2>
+<ol>
+<li>Plug the Mac in and leave the lid open. MacDeck keeps it awake while it’s plugged in.</li>
+<li>In System Settings, open General, Software Update, then Automatic Updates. Turn off installing macOS updates, because they restart the Mac.</li>
+<li>In Tailscale’s <a href="https://login.tailscale.com/admin/machines">list of machines</a>, turn off key expiry for the Mac. Otherwise it can be signed out while you’re away.</li>
+<li>In MacDeck’s settings on the Mac, leave <b>Open at login</b> on.</li>
+<li>Turn off Wi-Fi on your phone and connect once, to be sure it works from outside.</li>
+</ol>
+<h2>What MacDeck handles by itself</h2>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">What happens</th><th scope="col">What MacDeck does</th></tr></thead>
+<tbody>
+<tr><th scope="row">The connection drops</th><td>The phone keeps trying until the Mac answers. You don’t pair again</td></tr>
+<tr><th scope="row">MacDeck crashes on the Mac</th><td>It reopens within about 45 seconds</td></tr>
+<tr><th scope="row">The Mac is idle</th><td>It stays awake while it’s plugged in and the lid is open</td></tr>
+<tr><th scope="row">The Mac restarts</th><td>It opens once someone signs in at the Mac</td></tr>
+</tbody></table></div>
+<h2>Why a restart locks you out</h2>
+<p>With FileVault on, a Mac that restarts waits for your password before it starts macOS. The usual Tailscale apps don’t run at that point, and neither can MacDeck or any other remote app on the Mac.</p>
+<p>Turning FileVault off and signing in automatically avoids this, but then anyone who takes the Mac can read everything on it.</p>
+<h2>A second way in after a restart</h2>
+<p>On Apple silicon with macOS 26 or later, you can <a href="https://support.apple.com/guide/security/sec8447f5049">enter the FileVault password over SSH</a>. The Mac isn’t on Tailscale yet, so another device at home that is always on has to pass you through.</p>
+<ol>
+<li>On that device, set up Tailscale as a <a href="https://tailscale.com/kb/1019/subnets">subnet router</a> for your home network.</li>
+<li>On the Mac, turn on <b>Remote Login</b> and <b>Screen Sharing</b> in System Settings, General, Sharing, for your account only. Use a strong password.</li>
+<li>Give the Mac a fixed address in your router’s settings. Use Ethernet if you can, because some Macs don’t join Wi-Fi while they wait for the password.</li>
+<li>After a restart, connect to the Mac’s home address with an SSH app and enter your Mac password. The connection closes while macOS starts.</li>
+<li>Connect to the same address with a VNC app and sign in. Tailscale and MacDeck open, and your phone reconnects.</li>
+</ol>
+<p><b>Try it once while you’re next to the Mac</b> before you rely on it.</p>
+<p>New to this? Start with <a href="/control-mac-from-iphone">how to control your Mac from your iPhone</a>.</p>
+
+</main>
+<footer class="foot">
+<div class="footrow"><a class="brand" href="/"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M7.5 17 8.6 5.6h14.8L24.500 17z" fill="url(#mk)" stroke="#fff" stroke-opacity=".7"/><path d="M7.500 18h17l3.200 8.400H4.300z" fill="#fff" fill-opacity=".16" stroke="#fff" stroke-opacity=".45"/><path d="M6.500 17.500h19" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/><defs><linearGradient id="mk" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8f9bff"/><stop offset=".5" stop-color="#b06be0"/><stop offset="1" stop-color="#ff9a6a"/></linearGradient></defs></svg>MacDeck</a>
+<nav aria-label="Footer"><a href="/download">Mac app</a><a href="/support">Support</a><a href="/control-mac-from-iphone">Control your Mac from iPhone</a><a href="/keep-your-mac-reachable">Keep your Mac reachable</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://github.com/haqinam/macdeck">Source code</a><a href="mailto:support@macdeck.net">support@macdeck.net</a></nav></div>
+<p>MacDeck is an independent app. It isn’t made or endorsed by Apple, Tailscale or NVIDIA. Mac, macOS, iPhone, iPhone Duo, iPad, Face ID, Mission Control and Spotlight are trademarks of Apple Inc.</p>
+</footer>
+</body>
+</html>

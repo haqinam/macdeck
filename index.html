@@ -3,19 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>MacDeck: your Mac, in your hand</title>
-<meta name="description" content="See and control your Mac from iPhone, iPhone Duo and iPad, at home or away.">
+<title>MacDeck: control your Mac from iPhone, iPhone Duo and iPad</title>
+<meta name="description" content="See and control your Mac from iPhone, iPhone Duo and iPad, at home or away. Trackpad, Mac keyboard, files and saved commands. 3 days free, then $4.99 once.">
 <meta name="theme-color" content="#0a0b1c">
 <link rel="canonical" href="https://macdeck.net/">
-<meta property="og:title" content="MacDeck: your Mac, in your hand">
-<meta property="og:description" content="See and control your Mac from iPhone, iPhone Duo and iPad, at home or away.">
+<meta property="og:title" content="MacDeck: control your Mac from iPhone, iPhone Duo and iPad">
+<meta property="og:description" content="See and control your Mac from iPhone, iPhone Duo and iPad, at home or away. Trackpad, Mac keyboard, files and saved commands. 3 days free, then $4.99 once.">
 <meta property="og:url" content="https://macdeck.net/">
 <meta property="og:type" content="website">
-
+<meta property="og:site_name" content="MacDeck">
+<meta name="robots" content="max-image-preview:large, max-snippet:-1">
+<meta property="og:image" content="https://macdeck.net/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A Mac laptop and a half-open iPhone Duo showing the same desktop at sunset">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/instrument.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://macdeck.net/#org","name":"MacDeck","url":"https://macdeck.net/","logo":"https://macdeck.net/icon.png","email":"support@macdeck.net","sameAs":["https://github.com/haqinam/macdeck"]},{"@type":"WebSite","@id":"https://macdeck.net/#site","name":"MacDeck","alternateName":["MacDeck Remote","macdeck.net"],"url":"https://macdeck.net/","publisher":{"@id":"https://macdeck.net/#org"}},{"@type":"MobileApplication","@id":"https://macdeck.net/#app","name":"MacDeck Remote","alternateName":"MacDeck","url":"https://macdeck.net/","description":"See and control your Mac from iPhone, iPhone Duo and iPad, at home or away. Trackpad, Mac keyboard, files and saved commands. 3 days free, then $4.99 once.","applicationCategory":"UtilitiesApplication","operatingSystem":"iOS 26 or later, iPadOS 26 or later","publisher":{"@id":"https://macdeck.net/#org"},"image":"https://macdeck.net/img/share.jpg","offers":{"@type":"Offer","price":"4.99","priceCurrency":"USD","description":"One payment after 3 free days. No subscription."},"featureList":["Live view of the Mac’s screen","Trackpad and full Mac keyboard","Half-open laptop view on iPhone Duo","Browse, open and send files","Saved Terminal commands","App switching, windows, volume and brightness"]},{"@type":"SoftwareApplication","@id":"https://macdeck.net/#mac","name":"MacDeck for Mac","url":"https://macdeck.net/download","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS 13 or later","publisher":{"@id":"https://macdeck.net/#org"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"When can I get it?","acceptedAnswer":{"@type":"Answer","text":"MacDeck Remote for iPhone and iPad is on its way to the App Store. The Mac app’s download opens on its page at the same time."}},{"@type":"Question","name":"Does it work away from home?","acceptedAnswer":{"@type":"Answer","text":"Yes. Tailscale links your Mac and your phone over any internet connection, without opening ports on your router. The Mac has to be on, awake and signed in. Here’s how to keep it reachable."}},{"@type":"Question","name":"What happens if my Mac restarts?","acceptedAnswer":{"@type":"Answer","text":"It waits for your password before any app can open. Sign in at the Mac once, and MacDeck opens by itself. MacDeck keeps a plugged-in Mac awake in the meantime."}},{"@type":"Question","name":"How do I control my Mac from my iPhone?","acceptedAnswer":{"@type":"Answer","text":"Install Tailscale on both, open MacDeck on the Mac, and scan its code with your iPhone. You then see the Mac’s screen and move its pointer with a finger. The guide has each step and the other ways to do it."}},{"@type":"Question","name":"Do I need an iPhone Duo?","acceptedAnswer":{"@type":"Answer","text":"No. MacDeck works on any iPhone or iPad that runs iOS or iPadOS 26. The Duo adds the half-open laptop view."}},{"@type":"Question","name":"Can I try it without a Mac?","acceptedAnswer":{"@type":"Answer","text":"Yes. The app has a sample Mac inside. Tap Try a Sample Mac."}}]}]}</script>
 </head>
 <body class="home">
 <a class="skip" href="#main">Skip to content</a>
@@ -60,13 +67,13 @@
 
 <div id="features">
 <!--desk-->
-<section class="shot" data-rise><div class="wrap"><h2>One desktop. Two&nbsp;screens.</h2><p>What’s on your Mac is on your phone, with the Mac’s sound if you want it. Copy on one and paste on the other. If the connection drops, MacDeck keeps trying until your Mac answers, and you don’t pair again.</p></div></section>
+<section class="shot" data-rise><figure><picture><source type="image/avif" srcset="/img/desk-1200.avif 1200w, /img/desk-2400.avif 2400w" sizes="100vw"><img src="/img/desk-1600.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="A Mac laptop and a half-open iPhone Duo on a table at sunset, both showing the same desktop with the pointer in the same place"></picture></figure><div class="wrap"><h2>One desktop. Two&nbsp;screens.</h2><p>What’s on your Mac is on your phone, with the Mac’s sound if you want it. Copy on one and paste on the other. If the connection drops, MacDeck keeps trying until your Mac answers, and you don’t pair again.</p></div></section>
 <!--/desk-->
 <!--keys-->
-<section class="shot flip" data-rise><div class="wrap"><h2>Half open, it’s a tiny&nbsp;laptop.</h2><p>The Mac stays above the fold. Below it you get a trackpad, or a full Mac keyboard with esc, tab, arrows and ⌘. Tap ⌘ once for the next key, or twice to keep it on. The line of light in the fold shows how the connection is doing.</p></div></section>
+<section class="shot flip" data-rise><figure><picture><source type="image/avif" srcset="/img/keys-1200.avif 1200w, /img/keys-2400.avif 2400w" sizes="100vw"><img src="/img/keys-1600.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="A close view of the full Mac keyboard on a half-open iPhone Duo, with a line of light in the fold"></picture></figure><div class="wrap"><h2>Half open, it’s a tiny&nbsp;laptop.</h2><p>The Mac stays above the fold. Below it you get a trackpad, or a full Mac keyboard with esc, tab, arrows and ⌘. Tap ⌘ once for the next key, or twice to keep it on. The line of light in the fold shows how the connection is doing.</p></div></section>
 <!--/keys-->
 <!--trio-->
-<section class="shot" data-rise><div class="wrap"><h2>More than a remote&nbsp;screen.</h2><dl class="list">
+<section class="shot" data-rise><figure><picture><source type="image/avif" srcset="/img/trio-1200.avif 1200w, /img/trio-2400.avif 2400w" sizes="100vw"><img src="/img/trio-1600.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="Three iPhones showing files on the Mac, the controls, and saved commands"></picture></figure><div class="wrap"><h2>More than a remote&nbsp;screen.</h2><dl class="list">
 <div><dt>Files</dt><dd>Browse your Mac’s folders, open what you need, and send photos and files back.</dd></div>
 <div><dt>Controls</dt><dd>Switch apps, arrange windows, and change the volume and brightness.</dd></div>
 <div><dt>Commands</dt><dd>Save the Terminal commands you use most and run them with one tap.</dd></div>
@@ -74,7 +81,7 @@
 </dl></div></section>
 <!--/trio-->
 <!--pad-->
-<section class="shot flip" data-rise><div class="wrap"><h2>iPad gets the whole&nbsp;desk.</h2><p>Touch the Mac’s screen directly, or use the iPad as a trackpad with the gestures you know. Attach a keyboard and your shortcuts go to the Mac. Apple Pencil points as precisely as a mouse.</p></div></section>
+<section class="shot flip" data-rise><figure><picture><source type="image/avif" srcset="/img/pad-1200.avif 1200w, /img/pad-2400.avif 2400w" sizes="100vw"><img src="/img/pad-1600.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="An iPad on a table at sunset, filled with the Mac’s desktop"></picture></figure><div class="wrap"><h2>iPad gets the whole&nbsp;desk.</h2><p>Touch the Mac’s screen directly, or use the iPad as a trackpad with the gestures you know. Attach a keyboard and your shortcuts go to the Mac. Apple Pencil points as precisely as a mouse.</p></div></section>
 <!--/pad-->
 </div>
 
@@ -87,8 +94,9 @@
 
 <section class="faq wrap" data-rise><h2>Good to know</h2>
 <details><summary>When can I get it?</summary><p>MacDeck Remote for iPhone and iPad is on its way to the App Store. The Mac app’s download opens on <a href="/download">its page</a> at the same time.</p></details>
-<details><summary>Does it work away from home?</summary><p>Yes. Tailscale links your Mac and your phone over any internet connection, without opening ports on your router. The Mac has to be on, awake and signed in.</p></details>
+<details><summary>Does it work away from home?</summary><p>Yes. Tailscale links your Mac and your phone over any internet connection, without opening ports on your router. The Mac has to be on, awake and signed in. Here’s <a href="/keep-your-mac-reachable">how to keep it reachable</a>.</p></details>
 <details><summary>What happens if my Mac restarts?</summary><p>It waits for your password before any app can open. Sign in at the Mac once, and MacDeck opens by itself. MacDeck keeps a plugged-in Mac awake in the meantime.</p></details>
+<details><summary>How do I control my Mac from my iPhone?</summary><p>Install Tailscale on both, open MacDeck on the Mac, and scan its code with your iPhone. You then see the Mac’s screen and move its pointer with a finger. The <a href="/control-mac-from-iphone">guide</a> has each step and the other ways to do it.</p></details>
 <details><summary>Do I need an iPhone Duo?</summary><p>No. MacDeck works on any iPhone or iPad that runs iOS or iPadOS 26. The Duo adds the half-open laptop view.</p></details>
 <details><summary>Can I try it without a Mac?</summary><p>Yes. The app has a sample Mac inside. Tap Try a Sample Mac.</p></details>
 </section>
@@ -98,7 +106,7 @@
 </main>
 <footer class="foot">
 <div class="footrow"><a class="brand" href="/"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M7.5 17 8.6 5.6h14.8L24.500 17z" fill="url(#mk)" stroke="#fff" stroke-opacity=".7"/><path d="M7.500 18h17l3.200 8.400H4.300z" fill="#fff" fill-opacity=".16" stroke="#fff" stroke-opacity=".45"/><path d="M6.500 17.500h19" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/><defs><linearGradient id="mk" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8f9bff"/><stop offset=".5" stop-color="#b06be0"/><stop offset="1" stop-color="#ff9a6a"/></linearGradient></defs></svg>MacDeck</a>
-<nav aria-label="Footer"><a href="/download">Mac app</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://github.com/haqinam/macdeck">Source code</a><a href="mailto:support@macdeck.net">support@macdeck.net</a></nav></div>
+<nav aria-label="Footer"><a href="/download">Mac app</a><a href="/support">Support</a><a href="/control-mac-from-iphone">Control your Mac from iPhone</a><a href="/keep-your-mac-reachable">Keep your Mac reachable</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://github.com/haqinam/macdeck">Source code</a><a href="mailto:support@macdeck.net">support@macdeck.net</a></nav></div>
 <p>MacDeck is an independent app. It isn’t made or endorsed by Apple, Tailscale or NVIDIA. Mac, macOS, iPhone, iPhone Duo, iPad, Face ID, Mission Control and Spotlight are trademarks of Apple Inc.</p>
 </footer>
 <script type="module" src="/js/main.js"></script>

@@ -1,0 +1,33 @@
+<h1>How to keep your Mac reachable when you’re away</h1>
+<p class="lead">Leave the Mac plugged in with its lid open, stop it from restarting by itself, and keep it signed in to Tailscale. A restart is the one thing no app on the Mac can fix for you.</p>
+<h2>Before you leave</h2>
+<ol>
+<li>Plug the Mac in and leave the lid open. MacDeck keeps it awake while it’s plugged in.</li>
+<li>In System Settings, open General, Software Update, then Automatic Updates. Turn off installing macOS updates, because they restart the Mac.</li>
+<li>In Tailscale’s <a href="https://login.tailscale.com/admin/machines">list of machines</a>, turn off key expiry for the Mac. Otherwise it can be signed out while you’re away.</li>
+<li>In MacDeck’s settings on the Mac, leave <b>Open at login</b> on.</li>
+<li>Turn off Wi-Fi on your phone and connect once, to be sure it works from outside.</li>
+</ol>
+<h2>What MacDeck handles by itself</h2>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">What happens</th><th scope="col">What MacDeck does</th></tr></thead>
+<tbody>
+<tr><th scope="row">The connection drops</th><td>The phone keeps trying until the Mac answers. You don’t pair again</td></tr>
+<tr><th scope="row">MacDeck crashes on the Mac</th><td>It reopens within about 45 seconds</td></tr>
+<tr><th scope="row">The Mac is idle</th><td>It stays awake while it’s plugged in and the lid is open</td></tr>
+<tr><th scope="row">The Mac restarts</th><td>It opens once someone signs in at the Mac</td></tr>
+</tbody></table></div>
+<h2>Why a restart locks you out</h2>
+<p>With FileVault on, a Mac that restarts waits for your password before it starts macOS. The usual Tailscale apps don’t run at that point, and neither can MacDeck or any other remote app on the Mac.</p>
+<p>Turning FileVault off and signing in automatically avoids this, but then anyone who takes the Mac can read everything on it.</p>
+<h2>A second way in after a restart</h2>
+<p>On Apple silicon with macOS 26 or later, you can <a href="https://support.apple.com/guide/security/sec8447f5049">enter the FileVault password over SSH</a>. The Mac isn’t on Tailscale yet, so another device at home that is always on has to pass you through.</p>
+<ol>
+<li>On that device, set up Tailscale as a <a href="https://tailscale.com/kb/1019/subnets">subnet router</a> for your home network.</li>
+<li>On the Mac, turn on <b>Remote Login</b> and <b>Screen Sharing</b> in System Settings, General, Sharing, for your account only. Use a strong password.</li>
+<li>Give the Mac a fixed address in your router’s settings. Use Ethernet if you can, because some Macs don’t join Wi-Fi while they wait for the password.</li>
+<li>After a restart, connect to the Mac’s home address with an SSH app and enter your Mac password. The connection closes while macOS starts.</li>
+<li>Connect to the same address with a VNC app and sign in. Tailscale and MacDeck open, and your phone reconnects.</li>
+</ol>
+<p><b>Try it once while you’re next to the Mac</b> before you rely on it.</p>
+<p>New to this? Start with <a href="/control-mac-from-iphone">how to control your Mac from your iPhone</a>.</p>

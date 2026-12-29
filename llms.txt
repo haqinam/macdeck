@@ -1,0 +1,34 @@
+# MacDeck
+
+> MacDeck lets you see and control your Mac from an iPhone, iPhone Duo or iPad, at home or away. The iPhone and iPad app is called MacDeck Remote on the App Store. A free Mac app runs in the menu bar.
+
+- Status: MacDeck Remote is on its way to the App Store. The Mac download opens at https://macdeck.net/download at the same time.
+- Price: free for 3 days with everything included, then $4.99 (US) once. No subscription. The Mac app is free.
+- Needs: a Mac with macOS 13 or later, an iPhone or iPad with iOS or iPadOS 26 or later, and Tailscale (a separate app) on both.
+- iPhone Duo: half open, the Mac's screen is above the fold and a trackpad or Mac keyboard below. Open flat it shows the whole desktop. Closed, it works on the outer screen. An iPhone Duo is not required.
+- Features: live screen, trackpad, full Mac keyboard, app switching, window arranging, volume and brightness, copy and paste between devices, Mac sound, file browsing and transfer, saved Terminal commands, quick replies, and a sample Mac to try without a Mac.
+- Privacy: no accounts, ads, analytics or tracking. The connection goes between the user's own devices, encrypted by Tailscale.
+- Limits: the Mac has to be on, awake and signed in. After a restart someone has to enter the password at the Mac before MacDeck can open.
+- MacDeck is independent. It isn't made or endorsed by Apple, Tailscale or NVIDIA.
+
+## Guides
+
+- [How to control your Mac from your iPhone](https://macdeck.net/control-mac-from-iphone): The main ways to see and control a Mac from an iPhone or iPad, at home or away, with setup steps and what each one needs.
+- [How to keep your Mac reachable when you’re away](https://macdeck.net/keep-your-mac-reachable): Stop your Mac from sleeping, restarting or signing out while you’re away, and get back in after a FileVault restart.
+
+## Product
+
+- [Home](https://macdeck.net/): See and control your Mac from iPhone, iPhone Duo and iPad, at home or away. Trackpad, Mac keyboard, files and saved commands. 3 days free, then $4.99 once.
+- [Get MacDeck for Mac: free app and setup](https://macdeck.net/download): Set up the free MacDeck app for macOS 13 or later, then pair your iPhone, iPhone Duo or iPad by scanning a code.
+- [MacDeck Support: fixes for common problems](https://macdeck.net/support): What to do if MacDeck can’t find your Mac, shows a black screen, or stops after a restart, and how to reach us.
+- [Ask Your Mac: describe a task, approve each step](https://macdeck.net/ask): Describe a task and watch your Mac do it, one approved action at a time. What it needs and what to know first.
+
+## Policies
+
+- [MacDeck Privacy Policy](https://macdeck.net/privacy): MacDeck has no accounts, ads, analytics or tracking. Your screen goes straight between your devices.
+- [MacDeck Terms of Use](https://macdeck.net/terms): The terms for using the MacDeck apps and this website.
+
+## Optional
+
+- [Every page as text](https://macdeck.net/llms-full.txt)
+- [Source code](https://github.com/haqinam/macdeck)

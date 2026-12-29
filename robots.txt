@@ -1,3 +1,6 @@
+# Everyone is welcome, search engines and AI assistants included.
+# A short text version of this site: https://macdeck.net/llms.txt
 User-agent: *
 Allow: /
+
 Sitemap: https://macdeck.net/sitemap.xml

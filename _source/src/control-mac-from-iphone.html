@@ -1,0 +1,32 @@
+<h1>How to control your Mac from your iPhone</h1>
+<p class="lead">You need an app on the iPhone, something on the Mac that shares its screen, and a private connection between the two. Here are the main ways to do it, and how to set it up with MacDeck.</p>
+<h2>Ways to do it</h2>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">Way</th><th scope="col">Good for</th><th scope="col">Worth knowing</th></tr></thead>
+<tbody>
+<tr><th scope="row">MacDeck</th><td>Using the Mac by touch, with a trackpad, a Mac keyboard, app switching, files and saved commands</td><td>Needs the free Mac app and Tailscale. 3 days free, then $4.99 once</td></tr>
+<tr><th scope="row">Screen Sharing and a VNC app</th><td>Seeing and clicking the desktop without installing anything on the Mac</td><td>macOS has Screen Sharing built in, and the iPhone needs a separate VNC app. Away from home it also needs a VPN such as Tailscale</td></tr>
+<tr><th scope="row">SSH app</th><td>Terminal work only</td><td>Turn on Remote Login on the Mac. There’s no screen or pointer</td></tr>
+</tbody></table></div>
+<p>Apple’s iPhone Mirroring goes the other way: it shows your iPhone on your Mac.</p>
+<h2>Set it up with MacDeck</h2>
+<ol>
+<li>Install <a href="https://tailscale.com/download">Tailscale</a> on the Mac and the iPhone. Sign in with the same account on both.</li>
+<li>Put the free <a href="/download">MacDeck app</a> on the Mac and open it. It sits in the menu bar.</li>
+<li>Allow <b>Screen Recording</b> and <b>Accessibility</b> when macOS asks. The first lets it show the screen, the second lets it move the pointer and type.</li>
+<li>Click MacDeck in the Mac’s menu bar and scan its code with MacDeck on the iPhone.</li>
+</ol>
+<h2>What you can do then</h2>
+<ul>
+<li><b>Point and click.</b> Slide a finger on the trackpad to move the pointer, and tap to click.</li>
+<li><b>Type.</b> The Mac keyboard has esc, tab, arrows and ⌘, so shortcuts work.</li>
+<li><b>Switch apps and arrange windows,</b> and change the Mac’s volume and brightness.</li>
+<li><b>Get your files.</b> Browse the Mac’s folders, open what you need, and send photos and files back.</li>
+<li><b>Run saved Terminal commands</b> with one tap.</li>
+</ul>
+<h2>On an iPhone Duo</h2>
+<p>Half open, the iPhone Duo works like a small laptop: the Mac’s screen is above the fold and a trackpad or keyboard is below it. Open it flat for the whole desktop, or close it and use the outer screen.</p>
+<h2>Away from home</h2>
+<p>Tailscale links the two devices over any internet connection and encrypts what passes between them, so you don’t open ports on your router. The Mac has to be on, awake and signed in. See <a href="/keep-your-mac-reachable">how to keep your Mac reachable</a>.</p>
+<h2>Keep it safe</h2>
+<p>A paired phone has full control of your Mac account. Pair only your own devices. If you lose one, click <b>Remove</b> next to it in MacDeck’s menu on the Mac.</p>

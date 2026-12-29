@@ -1,0 +1,405 @@
+# MacDeck
+
+> MacDeck lets you see and control your Mac from an iPhone, iPhone Duo or iPad, at home or away. The iPhone and iPad app is called MacDeck Remote on the App Store. A free Mac app runs in the menu bar.
+
+- Status: MacDeck Remote is on its way to the App Store. The Mac download opens at https://macdeck.net/download at the same time.
+- Price: free for 3 days with everything included, then $4.99 (US) once. No subscription. The Mac app is free.
+- Needs: a Mac with macOS 13 or later, an iPhone or iPad with iOS or iPadOS 26 or later, and Tailscale (a separate app) on both.
+- iPhone Duo: half open, the Mac's screen is above the fold and a trackpad or Mac keyboard below. Open flat it shows the whole desktop. Closed, it works on the outer screen. An iPhone Duo is not required.
+- Features: live screen, trackpad, full Mac keyboard, app switching, window arranging, volume and brightness, copy and paste between devices, Mac sound, file browsing and transfer, saved Terminal commands, quick replies, and a sample Mac to try without a Mac.
+- Privacy: no accounts, ads, analytics or tracking. The connection goes between the user's own devices, encrypted by Tailscale.
+- Limits: the Mac has to be on, awake and signed in. After a restart someone has to enter the password at the Mac before MacDeck can open.
+- MacDeck is independent. It isn't made or endorsed by Apple, Tailscale or NVIDIA.
+
+---
+
+Page: https://macdeck.net/
+
+## Your Mac, in your hand.
+
+See and control your Mac from iPhone Duo, iPhone and iPad. At home, or anywhere you have a connection.
+
+[Get the Mac app](https://macdeck.net/download)[Try it right here](#try)
+
+### Touch here. It happens there.
+
+Slide a finger on the Duo and your Mac’s pointer follows. Tap, and the Mac clicks.
+
+### Open it for the full picture.
+
+Your whole desktop on the 7.6-inch display. Pinch to look closer.
+
+### Close it and keep going.
+
+The outer screen still has the picture, the trackpad and every key.
+
+### Go ahead, use it.
+
+This phone controls the sample Mac next to it. Slide on its trackpad, tap to click, switch apps, or type a note.
+
+### One desktop. Two screens.
+
+What’s on your Mac is on your phone, with the Mac’s sound if you want it. Copy on one and paste on the other. If the connection drops, MacDeck keeps trying until your Mac answers, and you don’t pair again.
+
+### Half open, it’s a tiny laptop.
+
+The Mac stays above the fold. Below it you get a trackpad, or a full Mac keyboard with esc, tab, arrows and ⌘. Tap ⌘ once for the next key, or twice to keep it on. The line of light in the fold shows how the connection is doing.
+
+### More than a remote screen.
+
+- Files: Browse your Mac’s folders, open what you need, and send photos and files back.
+
+- Controls: Switch apps, arrange windows, and change the volume and brightness.
+
+- Commands: Save the Terminal commands you use most and run them with one tap.
+
+- Quick replies: Send “Yes, go ahead” to whatever is waiting on your Mac.
+
+### iPad gets the whole desk.
+
+Touch the Mac’s screen directly, or use the iPad as a trackpad with the gestures you know. Attach a keyboard and your shortcuts go to the Mac. Apple Pencil points as precisely as a mouse.
+
+### Ask Your Mac
+
+“Find last week’s invoice and put it on the desktop.”
+
+Describe a task and watch your Mac do it. MacDeck shows the plan and asks before it clicks, types or runs anything. This part is optional and experimental. It uses NVIDIA’s open-source NOCA, which you install yourself, and an AI model you choose. [See what it takes](https://macdeck.net/ask)
+
+Your MacYour iPhone
+
+### Nothing in between.
+
+Your screen, files and typing go straight between your own devices, encrypted by Tailscale. MacDeck has no accounts, no ads and no tracking, and we don’t collect any data from the apps. You can also have it ask for Face ID each time it opens. [Read the privacy policy](https://macdeck.net/privacy)
+
+### $4.99. Once.
+
+Download it free and use everything for 3 days. Then one payment unlocks it for good. There’s no subscription, and the Mac app is free.
+
+US price. The App Store shows the price in your currency.
+
+#### What you need
+
+- A Mac with macOS 13 or later
+- An iPhone or iPad with iOS or iPadOS 26 or later
+- [Tailscale](https://tailscale.com/download) on both, a separate app that connects them privately
+
+### Good to know
+
+### When can I get it?
+
+MacDeck Remote for iPhone and iPad is on its way to the App Store. The Mac app’s download opens on [its page](https://macdeck.net/download) at the same time.
+
+### Does it work away from home?
+
+Yes. Tailscale links your Mac and your phone over any internet connection, without opening ports on your router. The Mac has to be on, awake and signed in. Here’s [how to keep it reachable](https://macdeck.net/keep-your-mac-reachable).
+
+### What happens if my Mac restarts?
+
+It waits for your password before any app can open. Sign in at the Mac once, and MacDeck opens by itself. MacDeck keeps a plugged-in Mac awake in the meantime.
+
+### How do I control my Mac from my iPhone?
+
+Install Tailscale on both, open MacDeck on the Mac, and scan its code with your iPhone. You then see the Mac’s screen and move its pointer with a finger. The [guide](https://macdeck.net/control-mac-from-iphone) has each step and the other ways to do it.
+
+### Do I need an iPhone Duo?
+
+No. MacDeck works on any iPhone or iPad that runs iOS or iPadOS 26. The Duo adds the half-open laptop view.
+
+### Can I try it without a Mac?
+
+Yes. The app has a sample Mac inside. Tap Try a Sample Mac.
+
+### Leave the Mac on the desk.
+
+[Get the Mac app](https://macdeck.net/download)
+
+---
+
+Page: https://macdeck.net/privacy
+
+## Privacy Policy
+
+December 28, 2026. For the MacDeck apps for iPhone, iPad and Mac, and for macdeck.net.
+
+MacDeck’s makers don’t collect any data about you through the apps. MacDeck has no accounts, ads, analytics or tracking.
+
+### Between your devices
+
+Your Mac’s screen, sound, files, clipboard and what you type go directly between your Mac and your iPhone or iPad. They don’t pass through a server of ours. Tailscale, which you install yourself, encrypts the connection and has its [own privacy policy](https://tailscale.com/privacy-policy). If you allow connections over Wi-Fi without Tailscale, MacDeck doesn’t encrypt them.
+
+### What stays on your devices
+
+- Your iPhone or iPad keeps your Mac’s name, address and a pairing key in its Keychain, and your saved commands and replies.
+- Your Mac keeps the list of paired devices, and the same commands and replies.
+
+To delete this, unpair the Mac in the app’s settings, click Remove next to the device on the Mac, and delete the apps.
+
+### Camera, Face ID and notifications
+
+The camera is used only to scan the pairing code. Face ID is checked by your device, and MacDeck learns only whether it worked. If you set up a Mac to send notifications, the text of a macOS permission question goes through Apple’s notification service to your device.
+
+### Purchases
+
+Apple handles the free trial and the unlock. MacDeck learns only whether you have them. We don’t see your payment details.
+
+### Ask Your Mac
+
+This optional feature runs NVIDIA’s NOCA on your Mac, if you install it. What you ask, and screenshots and text from the desktop it works on, go from your Mac to the AI model provider you choose, under that provider’s terms.
+
+### This website
+
+macdeck.net sets no cookies and has no analytics. GitHub hosts it, and the Mac download, and may log visitors’ IP addresses to keep its service secure, under [GitHub’s privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+### When you write to us
+
+If you email [support@macdeck.net](mailto:support@macdeck.net), we get your address and what you wrote, and use them only to help you. Cloudflare forwards the message, and Google hosts our mailbox. Ask us to delete your messages and we will.
+
+### Questions and changes
+
+Write to [support@macdeck.net](mailto:support@macdeck.net). If this policy changes, the new version and its date appear on this page.
+
+---
+
+Page: https://macdeck.net/terms
+
+## Terms of Use
+
+December 28, 2026. For the MacDeck apps for iPhone, iPad and Mac, and for macdeck.net.
+
+Use MacDeck with Macs that are yours, or that you have permission to control. By using MacDeck you agree to these terms.
+
+### The app from the App Store
+
+Your license for the iPhone and iPad app is Apple’s [standard license agreement](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/). The terms on this page add to it. If the two disagree, Apple’s agreement decides.
+
+### What a paired device can do
+
+A paired iPhone or iPad has full control of your Mac account. It can see the screen, type, open and send files, and run commands. Pair only devices you trust. If you lose one, click **Remove** next to it in MacDeck on the Mac.
+
+You are responsible for what is done on your Mac through devices you paired. Don’t use MacDeck to reach a computer without permission, to watch someone without their knowledge, or to break the law.
+
+### Trial and unlock
+
+The app is free to download and has every feature for 3 days. After that, a one-time purchase unlocks it. It is not a subscription. The App Store shows the price in your currency before you buy, and Apple handles payment and [refunds](https://support.apple.com/118223). You can restore the unlock on your other devices with the same Apple Account.
+
+### Ask Your Mac
+
+This optional feature uses NVIDIA’s NOCA and an AI model provider you choose, each under its own terms and prices. It is experimental and makes mistakes. Read each action before you allow it. What it has done can’t always be undone.
+
+### Services from others
+
+MacDeck connects through Tailscale, which has its [own terms](https://tailscale.com/terms). We don’t run it and can’t promise it will always work.
+
+### No warranty
+
+MacDeck is provided as it is, without warranties of any kind, as far as the law allows. A Mac can lose its connection, go to sleep or restart, so don’t rely on MacDeck where a failure could hurt someone or cause serious loss. Keep backups of your files.
+
+### Liability
+
+As far as the law allows, we aren’t liable for lost data, lost profits or other indirect damage from using MacDeck. Nothing here takes away rights that the law where you live gives you as a consumer.
+
+### Changes and contact
+
+If these terms change, the new version and its date appear on this page. Questions go to [support@macdeck.net](mailto:support@macdeck.net).
+
+---
+
+Page: https://macdeck.net/support
+
+## Support
+
+Most problems have a quick fix below. For anything else, write to [support@macdeck.net](mailto:support@macdeck.net).
+
+### It can’t find my Mac
+
+- Check that Tailscale is on and signed in to the same account on both.
+- Check that the Mac is awake and MacDeck is in its menu bar.
+- If scanning doesn’t work, tap **Enter Address**. Type the Mac’s address from Tailscale’s menu (it starts with 100) and the six-digit code from MacDeck. Each code works once.
+
+### I see a black screen, or the pointer doesn’t move
+
+On the Mac, open System Settings, then Privacy & Security. Turn on MacDeck under Screen Recording and under Accessibility. Then quit and reopen MacDeck.
+
+### It stopped working after a restart
+
+A Mac that restarts waits for its password before any app can open. Sign in at the Mac once, and MacDeck opens by itself. Here’s [how to avoid restarts](https://macdeck.net/keep-your-mac-reachable) while you’re away.
+
+### I bought the unlock but it’s locked
+
+Tap **Restore Purchases** on the unlock screen, signed in with the Apple Account you bought it with.
+
+### I’d like a refund
+
+Apple handles payments, so ask at [reportaproblem.apple.com](https://reportaproblem.apple.com).
+
+### I lost my phone
+
+Click MacDeck in the Mac’s menu bar, then **Remove** next to that device. It can’t connect again without a new code.
+
+### I want to set up Ask Your Mac
+
+Follow [the Ask Your Mac page](https://macdeck.net/ask).
+
+### Writing to us
+
+Email [support@macdeck.net](mailto:support@macdeck.net). Say which device and iOS version you have, which Mac and macOS version, and what happened. Leave out passwords and pairing codes. If you’re comfortable with public questions, you can also [ask on GitHub](https://github.com/haqinam/macdeck/issues).
+
+---
+
+Page: https://macdeck.net/download
+
+## Get MacDeck for Mac
+
+This free app sits in your Mac’s menu bar and connects it to MacDeck on your iPhone or iPad.
+
+**The download opens here soon.** The first public version is almost ready. The iPhone and iPad app, MacDeck Remote, is on its way to the App Store.
+
+Needs macOS 13 or later. The iPhone and iPad app needs iOS or iPadOS 26 or later.
+
+### Set up
+
+1. Install [Tailscale](https://tailscale.com/download) on your Mac and on your iPhone or iPad, and sign in with the same account. It connects them privately, at home or away.
+
+2. Download MacDeck on your Mac, open the zip, and move MacDeck to Applications. Then open it.
+
+3. Allow **Screen Recording** and **Accessibility** when macOS asks. MacDeck needs them to show the screen and move the pointer. macOS may ask you to quit and reopen it.
+
+4. Click MacDeck in the Mac’s menu bar, and scan its code with MacDeck on your iPhone or iPad.
+
+No Mac nearby? Tap **Try a Sample Mac** in the app.
+
+Something not working? See [Support](https://macdeck.net/support).
+
+---
+
+Page: https://macdeck.net/ask
+
+## Ask Your Mac
+
+Describe a task and watch your Mac do it. MacDeck shows the plan and asks before each action.
+
+The work is done by [NOCA](https://github.com/NVIDIA/NOCA), NVIDIA’s open-source computer agent, which you install on your Mac yourself. It is experimental and needs an Apple silicon Mac, Terminal, and an account with an AI model provider, who may charge you.
+
+[Read the setup steps](https://github.com/haqinam/macdeck/blob/app-store/docs/ASK_YOUR_MAC.md)
+
+### Before you start
+
+- It makes mistakes and can’t undo what it has done.
+- Web pages, emails and files can contain instructions meant to trick it. Read what it asks to do before you allow it.
+- Screenshots and text from the desktop it works on go to the model provider you choose.
+
+You don’t need this to use the rest of MacDeck. The sample Mac in the app shows how it looks.
+
+---
+
+Page: https://macdeck.net/control-mac-from-iphone
+
+## How to control your Mac from your iPhone
+
+You need an app on the iPhone, something on the Mac that shares its screen, and a private connection between the two. Here are the main ways to do it, and how to set it up with MacDeck.
+
+### Ways to do it
+
+|
+| Way | Good for | Worth knowing |
+| --- | --- | --- |
+
+MacDeck | Using the Mac by touch, with a trackpad, a Mac keyboard, app switching, files and saved commands | Needs the free Mac app and Tailscale. 3 days free, then $4.99 once |
+
+| Screen Sharing and a VNC app | Seeing and clicking the desktop without installing anything on the Mac | macOS has Screen Sharing built in, and the iPhone needs a separate VNC app. Away from home it also needs a VPN such as Tailscale |
+
+| SSH app | Terminal work only | Turn on Remote Login on the Mac. There’s no screen or pointer |
+
+Apple’s iPhone Mirroring goes the other way: it shows your iPhone on your Mac.
+
+### Set it up with MacDeck
+
+1. Install [Tailscale](https://tailscale.com/download) on the Mac and the iPhone. Sign in with the same account on both.
+
+2. Put the free [MacDeck app](https://macdeck.net/download) on the Mac and open it. It sits in the menu bar.
+
+3. Allow **Screen Recording** and **Accessibility** when macOS asks. The first lets it show the screen, the second lets it move the pointer and type.
+
+4. Click MacDeck in the Mac’s menu bar and scan its code with MacDeck on the iPhone.
+
+### What you can do then
+
+- **Point and click.** Slide a finger on the trackpad to move the pointer, and tap to click.
+
+- **Type.** The Mac keyboard has esc, tab, arrows and ⌘, so shortcuts work.
+
+- **Switch apps and arrange windows,** and change the Mac’s volume and brightness.
+
+- **Get your files.** Browse the Mac’s folders, open what you need, and send photos and files back.
+
+- **Run saved Terminal commands** with one tap.
+
+### On an iPhone Duo
+
+Half open, the iPhone Duo works like a small laptop: the Mac’s screen is above the fold and a trackpad or keyboard is below it. Open it flat for the whole desktop, or close it and use the outer screen.
+
+### Away from home
+
+Tailscale links the two devices over any internet connection and encrypts what passes between them, so you don’t open ports on your router. The Mac has to be on, awake and signed in. See [how to keep your Mac reachable](https://macdeck.net/keep-your-mac-reachable).
+
+### Keep it safe
+
+A paired phone has full control of your Mac account. Pair only your own devices. If you lose one, click **Remove** next to it in MacDeck’s menu on the Mac.
+
+---
+
+Page: https://macdeck.net/keep-your-mac-reachable
+
+## How to keep your Mac reachable when you’re away
+
+Leave the Mac plugged in with its lid open, stop it from restarting by itself, and keep it signed in to Tailscale. A restart is the one thing no app on the Mac can fix for you.
+
+### Before you leave
+
+1. Plug the Mac in and leave the lid open. MacDeck keeps it awake while it’s plugged in.
+
+2. In System Settings, open General, Software Update, then Automatic Updates. Turn off installing macOS updates, because they restart the Mac.
+
+3. In Tailscale’s [list of machines](https://login.tailscale.com/admin/machines), turn off key expiry for the Mac. Otherwise it can be signed out while you’re away.
+
+4. In MacDeck’s settings on the Mac, leave **Open at login** on.
+
+5. Turn off Wi-Fi on your phone and connect once, to be sure it works from outside.
+
+### What MacDeck handles by itself
+
+|
+| What happens | What MacDeck does |
+| --- | --- |
+
+The connection drops | The phone keeps trying until the Mac answers. You don’t pair again |
+
+| MacDeck crashes on the Mac | It reopens within about 45 seconds |
+
+| The Mac is idle | It stays awake while it’s plugged in and the lid is open |
+
+| The Mac restarts | It opens once someone signs in at the Mac |
+
+### Why a restart locks you out
+
+With FileVault on, a Mac that restarts waits for your password before it starts macOS. The usual Tailscale apps don’t run at that point, and neither can MacDeck or any other remote app on the Mac.
+
+Turning FileVault off and signing in automatically avoids this, but then anyone who takes the Mac can read everything on it.
+
+### A second way in after a restart
+
+On Apple silicon with macOS 26 or later, you can [enter the FileVault password over SSH](https://support.apple.com/guide/security/sec8447f5049). The Mac isn’t on Tailscale yet, so another device at home that is always on has to pass you through.
+
+1. On that device, set up Tailscale as a [subnet router](https://tailscale.com/kb/1019/subnets) for your home network.
+
+2. On the Mac, turn on **Remote Login** and **Screen Sharing** in System Settings, General, Sharing, for your account only. Use a strong password.
+
+3. Give the Mac a fixed address in your router’s settings. Use Ethernet if you can, because some Macs don’t join Wi-Fi while they wait for the password.
+
+4. After a restart, connect to the Mac’s home address with an SSH app and enter your Mac password. The connection closes while macOS starts.
+
+5. Connect to the same address with a VNC app and sign in. Tailscale and MacDeck open, and your phone reconnects.
+
+**Try it once while you’re next to the Mac** before you rely on it.
+
+New to this? Start with [how to control your Mac from your iPhone](https://macdeck.net/control-mac-from-iphone).
