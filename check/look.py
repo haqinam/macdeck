@@ -57,7 +57,7 @@ from PIL import Image
 Image.new("RGB", (900, 600), (90, 120, 255)).save("/tmp/shot one.jpg")
 adb("push", "/tmp/shot one.jpg", "/sdcard/Pictures/shot one.jpg")
 sh("content call --uri content://media --method scan_volume --arg external_primary")
-size, dens = {"cover": ("540x1260", 210), "inner": ("984x1092", 187), "keys": ("540x1260", 210)}[sys.argv[1]]
+size, dens = {"cover": ("540x1260", 210), "inner": ("984x1092", 187), "send": ("540x1260", 210), "run": ("540x1260", 210)}[sys.argv[1]]
 sh(f"wm size {size}"); sh(f"wm density {dens}"); time.sleep(45)
 sh(f"am start -n {APP}/.MainActivity"); time.sleep(12)
 
@@ -164,18 +164,11 @@ def replies_add(tag):
     shot(f"{tag}-reply-added")
 
 step(pair)
-def keys():
-    """Does Enter, and the keyboard's own key, do what the button next to the field does?"""
-    panel("keys"); replies("keys"); replies_open()
-    for word, how in (("ship it", "Enter"), ("go ahead", "key")):
-        tap("New reply", 1); write(word); shot(f"{how}-before")
-        if how == "Enter": sh("input keyevent 66")
-        else:
-            keys = [n for n in nodes() if "inputmethod" in n.get("package", "") and n.get("clickable") == "true"]
-            print("keys:", [(n.get("content-desc"), n["bounds"]) for n in keys][-6:]); sh("input tap 495 1165")
-        time.sleep(4); shot(f"{how}-after"); print(how, "leaves", [v for n in nodes() for v in (n.get("content-desc"), n.get("text")) if v and "inputmethod" not in n.get("package", "")][:30], flush=True)
-        if find(word, True) and not find(f"Remove {word}"): tap("Add", exact=True); shot(f"{how}-added")
-if sys.argv[1] == "keys": step(keys); sys.exit()
+def send():
+    panel("send"); bring("Files"); tap("Files", exact=True); upload()
+def run():
+    panel("run"); bring("Commands"); tap("Commands", exact=True); once()
+step({"send": send, "run": run}[sys.argv[1]]); print("crashes:", adb("logcat", "-d", "-b", "crash")[-2000:]); sys.exit()
 for tag, size, dens in [x for x in (("cover", "540x1260", 210), ("inner", "984x1092", 187)) if x[0] == sys.argv[1]]:
     if not find("Controls") and not find("Edit quick"): sh(f"am start -n {APP}/.MainActivity"); time.sleep(6)
     for f in (panel, replies, files):

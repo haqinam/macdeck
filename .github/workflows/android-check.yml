@@ -9,7 +9,7 @@ jobs:
   build:
     strategy:
       matrix:
-        ref: [check-android-away, away-tools-android]
+        ref: [away-tools-android]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -17,7 +17,7 @@ jobs:
         with: { ref: "${{ matrix.ref }}" }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
-      - run: cd apps/android && ./gradlew --no-daemon assembleRelease -PincludesEverything=true
+      - run: cd apps/android && ./gradlew --no-daemon testDebugUnitTest assembleRelease -PincludesEverything=true
       - uses: actions/upload-artifact@v4
         with: { name: "apk-${{ matrix.ref }}", path: apps/android/app/build/outputs/apk/release }
   look:
@@ -25,8 +25,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        screen: [keys]
-        apk: [check-android-away, away-tools-android]
+        screen: [send, run]
+        apk: [away-tools-android]
         gpu: [lavapipe]
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -57,4 +57,4 @@ jobs:
         run: |
           cd shots; ls -l; git init -q; git add -A
           git -c user.name=check -c user.email=check@localhost commit -qm shots
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/check-shots-keys-${{ matrix.apk }}
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/check-shots-${{ matrix.screen }}
