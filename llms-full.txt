@@ -124,28 +124,31 @@ Page: https://macdeck.net/privacy
 
 ## Privacy Policy
 
-December 28, 2026. For the MacDeck apps for iPhone, iPad and Mac, and for macdeck.net.
+December 28, 2026. For MacDeck Remote on iPhone, iPad and Android, MacDeck for Mac, and macdeck.net. The Android app isn’t out yet. Its developer on Google Play is RREV (Roam Resilient Expedition Vehicles Inc.).
 
 MacDeck’s makers don’t collect any data about you through the apps. MacDeck has no accounts, ads, analytics or tracking.
 
 ### Between your devices
 
-Your Mac’s screen, sound, files, clipboard and what you type go directly between your Mac and your iPhone or iPad. They don’t pass through a server of ours. Tailscale, which you install yourself, encrypts the connection and has its [own privacy policy](https://tailscale.com/privacy-policy). If you allow connections over Wi-Fi without Tailscale, MacDeck doesn’t encrypt them.
+Your Mac’s screen, sound, files, clipboard and what you type go directly between your Mac and your phone or tablet. They don’t pass through a server of ours. Tailscale, which you install yourself, encrypts the connection and has its [own privacy policy](https://tailscale.com/privacy-policy). If you allow connections over Wi-Fi without Tailscale, MacDeck doesn’t encrypt them.
 
 ### What stays on your devices
 
 - Your iPhone or iPad keeps your Mac’s name, address and a pairing key in its Keychain, and your saved commands and replies.
+- An Android device keeps the same things. The Mac’s name, address and pairing key are encrypted with a key from Android’s Keystore. If you use Android’s backup, it includes only the record of your free trial, never the pairing.
 - Your Mac keeps the list of paired devices, and the same commands and replies.
 
 To delete this, unpair the Mac in the app’s settings, click Remove next to the device on the Mac, and delete the apps.
 
-### Camera, Face ID and notifications
+### Camera, app lock and notifications
 
-The camera is used only to scan the pairing code. Face ID is checked by your device, and MacDeck learns only whether it worked. If you set up a Mac to send notifications, the text of a macOS permission question goes through Apple’s notification service to your device.
+The camera is used only to scan the pairing code. If you lock the app, your device checks Face ID, or on Android your fingerprint, face or screen lock. MacDeck learns only whether it worked.
+
+If you set up a Mac to send notifications, the text of a macOS permission question goes through Apple’s notification service to your iPhone or iPad. An Android device gets it directly from your Mac instead, and shows a small standing notification while MacDeck waits for questions.
 
 ### Purchases
 
-Apple handles the free trial and the unlock. MacDeck learns only whether you have them. We don’t see your payment details.
+On iPhone and iPad, Apple handles the free trial and the unlock. On Android, Google Play handles the unlock, and the start of your trial is kept on your device. MacDeck learns only whether you have them. We don’t see your payment details.
 
 ### Ask Your Mac
 
@@ -215,6 +218,8 @@ Page: https://macdeck.net/support
 
 Most problems have a quick fix below. For anything else, write to [support@macdeck.net](mailto:support@macdeck.net).
 
+MacDeck Remote is for iPhone and iPad. The Android app isn’t out yet, and the notes about it here are for when it is.
+
 ### It can’t find my Mac
 
 - Check that Tailscale is on and signed in to the same account on both.
@@ -231,11 +236,11 @@ A Mac that restarts waits for its password before any app can open. Sign in at t
 
 ### I bought the unlock but it’s locked
 
-Tap **Restore Purchases** on the unlock screen, signed in with the Apple Account you bought it with.
+Tap **Restore Purchases** on the unlock screen, signed in with the Apple Account you bought it with. On Android, use the Google Account you bought it with.
 
 ### I’d like a refund
 
-Apple handles payments, so ask at [reportaproblem.apple.com](https://reportaproblem.apple.com).
+The store you bought it from handles payments. For the App Store, ask at [reportaproblem.apple.com](https://reportaproblem.apple.com). For Google Play, ask at [Google Play Help](https://support.google.com/googleplay/answer/2479637).
 
 ### I lost my phone
 
@@ -247,7 +252,7 @@ Follow [the Ask Your Mac page](https://macdeck.net/ask).
 
 ### Writing to us
 
-Email [support@macdeck.net](mailto:support@macdeck.net). Say which device and iOS version you have, which Mac and macOS version, and what happened. Leave out passwords and pairing codes. If you’re comfortable with public questions, you can also [ask on GitHub](https://github.com/haqinam/macdeck/issues).
+Email [support@macdeck.net](mailto:support@macdeck.net). Say which phone or tablet you have and its system version, which Mac and macOS version, and what happened. Leave out passwords and pairing codes. If you’re comfortable with public questions, you can also [ask on GitHub](https://github.com/haqinam/macdeck/issues).
 
 ---
 
