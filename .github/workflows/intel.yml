@@ -3,15 +3,27 @@ on: { push: { branches: [check-intel-dialogs] } }
 permissions: { contents: read }
 jobs:
   look:
-    strategy: { fail-fast: false, matrix: { kind: [plain, signed, patient] } }
     runs-on: macos-26-intel
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
       - run: |
-          if [[ $KIND == patient ]]; then sed -i '' 's/SetMessagingTimeout(app, 1)/SetMessagingTimeout(app, 10)/' mac-agent/Sources/MacDeckAgent/DialogWatcher.swift; fi
-          if [[ $KIND == signed ]]; then
-            sed -i '' 's|^say "macOS|codesign --force --sign - "$AGENT"; say "macOS|' scripts/test-dialogs.sh; fi
-          bash scripts/test-dialogs.sh && echo "::notice::$KIND passed" || echo "::notice::$KIND did not pass"
-          codesign -dv mac-agent/.build/debug/MacDeckAgent 2>&1 | head -4 || true
-        env: { KIND: "${{ matrix.kind }}" }
+          cat > w.swift <<'S'
+          import AppKit
+          import CoreGraphics
+          setvbuf(stdout, nil, _IONBF, 0)
+          print("session", CGSessionCopyCurrentDictionary() as Any)
+          print("displays", CGMainDisplayID(), CGDisplayIsAsleep(CGMainDisplayID()), CGDisplayBounds(CGMainDisplayID()))
+          for (n, o) in [("onscreen", CGWindowListOption([.optionOnScreenOnly])), ("all", CGWindowListOption([.optionAll]))] {
+            let l = CGWindowListCopyWindowInfo(o, kCGNullWindowID) as? [[String: Any]] ?? []
+            print("==", n, l.count)
+            for w in l { print(w["kCGWindowOwnerName"] ?? "?", w["kCGWindowOwnerPID"] ?? "?", w["kCGWindowLayer"] ?? "?", w["kCGWindowIsOnscreen"] ?? "-", (w["kCGWindowBounds"] as? [String: Any]).map { "\($0["Width"]!)x\($0["Height"]!)" } ?? "") }
+          }
+          S
+          swiftc w.swift -o w
+          osascript -e 'tell application "Finder" to get name of startup disk' & 
+          osascript -e 'display dialog "hello"' &
+          osascript -e 'do shell script "true" with administrator privileges' &
+          sleep 12; echo "stat console: $(stat -f %Su /dev/console) me: $(whoami)"; launchctl managername; pgrep -lf 'loginwindow|WindowServer|UserNotificationCenter|ScreenSaver|SetupAssistant|SecurityAgent' || true
+          ./w || true
+          caffeinate -u -t 5 & sleep 6; echo AFTER WAKE; ./w || true
+          screencapture -x s.png; sips -Z 700 -s format jpeg s.png --out s.jpg >/dev/null; echo PIC; base64 -i s.jpg; echo ENDPIC
