@@ -10,7 +10,7 @@ export function makeFilm(canvas, { small, still }) {
   const air = lamps(renderer); setAir(air)
   const S = sample(), k = small ? 1.25 : 2, big = small ? 1.55 : 2, tex = (n, s, state = S) => paint(render(n, s, state), renderer)
   const shots = { laptop: tex('duoLaptop', k), closed: tex('duoClosed', small ? 2 : 3), mac: tex('desktop', big) }
-  const lake = makeLake(renderer, small), home = makeHome(shots, small), { duo, lid, base, inner, outer, line, arrowA, arrowB, arrowC, touch, touchC, iw, ih } = makeDuo(shots), mac = home.mac; home.scene.environment = air
+  const lake = makeLake(renderer, small), home = makeHome(shots, small, renderer), { duo, lid, base, inner, outer, line, arrowA, arrowB, arrowC, touch, touchC, iw, ih } = makeDuo(shots), mac = home.mac; home.scene.environment = air
   const shore = new T.Scene(); shore.environment = air; shore.add(duo); const sun = new T.DirectionalLight(0xff9a66, 2.4); sun.position.set(-300, 120, 120); shore.add(sun); const cool = new T.DirectionalLight(0x8ea2ff, 1.1); cool.position.set(260, 260, 120); shore.add(cool)
   const camA = new T.PerspectiveCamera(26, 1, 20, 4000), camB = new T.PerspectiveCamera(26, 1, 20, 6000), TAN = Math.tan(13 * Math.PI / 180)
   const mirror = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType }); lake.u.duo.value = mirror.texture
@@ -64,14 +64,14 @@ export function makeFilm(canvas, { small, still }) {
     const e = (R - fold) / 2; lid.rotation.x = e; base.rotation.x = -e; lid.userData.spine.visible = base.userData.spine.visible = fold < R - .02; view3.set(0, 0, H / 2 * Math.cos(fold / 2)).applyQuaternion(duo.quaternion); duo.position.sub(view3)
     const turned = Math.abs(2 * (q.x * q.y + q.w * q.z)); inner.userData.blend.value = clamp((turned - .4) / .3); pointer(s, now, 1 - inner.userData.blend.value)
     // Camera
-    const bx = side ? [150, 176] : s > 1.5 ? [mix(150, 96, late), mix(176, 150, late)] : [138, 152], box = tall ? .82 : .62, high = side ? (tall ? .50 : .62) : s > 1.5 ? mix(.62, .60, late) : tall ? .46 : h < 520 ? .48 : .55, far = Math.max(bx[0] / (2 * TAN * asp * box), bx[1] / (2 * TAN * high)) + 50
-    const pw = 2 * ih, ph = pw * MAC.h / MAC.w, close = Math.min(ph, pw / asp) * .985 / (2 * TAN) + .1, z = s < 1.5 ? log(far, close, part(s, .30, .96)) : far, drop = (side ? (tall ? .18 : .07) : s > 1.5 ? mix(.08, .13, late) : tall ? .18 : .165) * (s < 1.5 ? 1 - part(s, .18, .80) : 1)
+    const bx = side ? [150, 176] : s > 1.5 ? [mix(150, 96, late), mix(176, 150, late)] : [138, 152], box = tall ? .82 : .62, high = side ? (tall || h < 420 ? .45 : .62) : s > 1.5 ? mix(.62, .60, late) : tall ? .46 : h < 520 ? .48 : .55, far = Math.max(bx[0] / (2 * TAN * asp * box), bx[1] / (2 * TAN * high)) + 50
+    const pw = 2 * ih, ph = pw * MAC.h / MAC.w, close = Math.min(ph, pw / asp) * .985 / (2 * TAN) + .1, z = s < 1.5 ? log(far, close, part(s, .30, .96)) : far, drop = (side ? (tall || h < 420 ? .19 : .07) : s > 1.5 ? mix(.08, .13, late) : tall ? .18 : .165) * (s < 1.5 ? 1 - part(s, .18, .80) : 1)
     camA.aspect = asp; camA.position.set(0, 0, z); camA.lookAt(0, 0, 0); camA.setViewOffset(w, h, 0, -h * drop, w, h); camA.updateProjectionMatrix()
     // Lake
     const U = lake.u, zoom = s < 1.5 ? mix(1, .62, dive) : 1; U.asp.value = asp; U.span.value = (tall ? .92 : .80) * zoom; U.hy.value = tall ? .33 : .335; U.time.value = still ? 40 : now; U.pan.value = soft.x * .03; U.px.value = 1 / h; lake.night.value = clamp((s - 2.75) / .85); sun.intensity = 2.4 * (1 - lake.night.value) + .1; cool.intensity = 1.1 + lake.night.value * .5
     if (grown >= 0) lake.grow.value = still ? 1 : 1 - (1 - clamp(grown)) ** 3; else lake.grow.value = 0
     const wet = .5 - drop - bx[1] / 2 / (2 * TAN * far) * .98 - .012; U.wet.value = Math.max(.03, wet); U.show.value = s < 1.5 ? 1 - part(s, .1, .4) : 1
-    lake.hills(w, h)
+    { const wide = CW / CH, up = wide < 1; const X = up ? Math.max(wide * .92, wide * 2 * .80) : wide * .80; lake.hills(Math.min(X, 2.4), up ? .92 * .67 : .80 * .665, CH * renderer.getPixelRatio() / (up ? .92 : .80)) }
     if (U.show.value > 0) { const mw = Math.round(w * .4), mh = Math.round(h * .4); if (Math.abs(mirror.width - mw) > 1 || Math.abs(mirror.height - mh) > 1) mirror.setSize(mw, mh); renderer.setRenderTarget(mirror); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(shore, camA); renderer.setRenderTarget(null) }
     frameTo(x, y, w, h, clip); if (z > close * 1.02) lake.draw(); renderer.clearDepth(); renderer.render(shore, camA)
     touch.getWorldPosition(up).project(camA); info.a = [x + (up.x * .5 + .5) * w, y + (up.y * .5 + .5) * h]

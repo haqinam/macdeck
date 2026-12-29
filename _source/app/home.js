@@ -5,7 +5,7 @@ const N = `float h1(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p 
   vec3 film(vec3 x){ x = max(x, 0.); x = (x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14); return pow(clamp(x, 0., 1.), vec3(.4545)); }`
 const LX = 292, LZ = -70, DY = -5.4, WALL = -250
 
-export function makeHome(shots, small) {
+export function makeHome(shots, small, renderer) {
   const scene = new T.Scene(), mac = makeMac(shots), time = { value: 0 }; scene.add(mac)
   const plane = (w, h, frag) => new T.Mesh(new T.PlaneGeometry(w, h), new T.ShaderMaterial({ uniforms: { time }, vertexShader: 'varying vec3 P; void main(){ vec4 w = modelMatrix * vec4(position, 1.); P = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `precision highp float; varying vec3 P; uniform float time; ${N} const vec2 L = vec2(${LX}., ${LZ}.); ${frag}` }))
   const wall = plane(4200, 2200, `
@@ -21,7 +21,7 @@ export function makeHome(shots, small) {
       if (w < 0.) { c = city(p + vec2(120., -90.)); c *= mix(.72, 1.05, smoothstep(0., -60., w)); c += vec3(1.,.55,.25) * exp(-length(p - vec2(118., 250.)) / 62.) * .10; }
       float fr = max(w - 9., -w - 6.); fr = min(max(w - 10., -(w + 5.)), max(mull, w)); if (fr < 0.) c = vec3(.018,.018,.024) + vec3(.34,.19,.10) * lamp * .5 + vec3(.05,.06,.10) * smoothstep(-3., 0., fr) * .4;
       c *= 1. - .35 * smoothstep(400., 1300., length(p - vec2(0., 150.))); gl_FragColor = vec4(film(c), 1.); }`)
-  wall.position.set(0, 400, WALL); scene.add(wall)
+  wall.position.set(0, 400, WALL)
   const desk = plane(3400, 1160, `
     float box(vec2 p, vec2 c, vec2 h, float r){ vec2 d = abs(p - c) - h + r; return length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r; }
     void main(){ vec2 p = P.xz; float plank = floor(p.y / 118.); vec2 q = vec2(p.x * .0042 + plank * 7.7, p.y * .052); float g = fb(q * vec2(1., 2.) + fb(q * vec2(.6, .5)) * 1.7), fine = fb(vec2(p.x * .02, p.y * 1.4)); vec3 wood = mix(vec3(.085,.036,.016), vec3(.30,.145,.066), smoothstep(.22, .74, g)) * (.80 + .4 * fine) * (.88 + .24 * h1(vec2(plank, 2.))); wood *= mix(.45, 1., smoothstep(0., 2.2, abs(fract(p.y / 118. + .5) - .5) * 118.));
@@ -29,7 +29,12 @@ export function makeHome(shots, small) {
       float sh = 1. - .86 * smoothstep(26., -8., box(p - vec2(-10., 3.), vec2(0., 110.), vec2(154., 106.), 10.)); sh *= 1. - .75 * smoothstep(34., 0., length((p - vec2(-262., 118.)) * vec2(.72, 1.)) - 30.); sh *= 1. - .7 * smoothstep(60., 0., box(p - vec2(-12., 6.), vec2(-352., -96.), vec2(98., 66.), 8.)); sh *= 1. - .6 * smoothstep(14., 0., length(p - L) - 42.);
       vec3 c = wood * light * sh; float gl = pow(clamp(1. - abs(p.x - L.x * .86) / 170., 0., 1.), 2.) * smoothstep(-60., 60., p.y) * smoothstep(420., 60., p.y); c += vec3(.95,.52,.24) * gl * .10 * sh * (.6 + .8 * fine); c *= smoothstep(520., 120., abs(p.x) * .42 + p.y * .28);
       gl_FragColor = vec4(film(c), 1.); }`)
-  desk.rotation.x = -Math.PI / 2; desk.position.set(0, DY, WALL + 580); scene.add(desk)
+  desk.rotation.x = -Math.PI / 2; desk.position.set(0, DY, WALL + 580)
+  // Painted once. The city lights get two moments, and the page drifts between them.
+  const bake = (mesh, box, w, h, t) => { const rt = new T.WebGLRenderTarget(w, h, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), s = new T.Scene(), [x0, x1, y0, y1] = box, c = new T.OrthographicCamera(x0, x1, y1, y0, 1, 9000); rt.texture.anisotropy = 8; const back = mesh.rotation.x; if (back) { c.position.set(0, 4000, 0); c.up.set(0, 0, -1); c.lookAt(0, 0, 0) } else c.position.set(0, 0, 4000); time.value = t; s.add(mesh); renderer.setRenderTarget(rt); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(s, c); renderer.setRenderTarget(null); return rt.texture }
+  const big = small ? 1 : 2, a0 = bake(wall, [-1000, 1000, -20, 980], 1024 * big, 512 * big, 3), a1 = bake(wall, [-1000, 1000, -20, 980], 1024 * big, 512 * big, 11), d0 = bake(desk, [-1000, 1000, -910, 250], 1024 * big, 600 * big, 0)
+  const show = (w, h, a, b) => new T.Mesh(new T.PlaneGeometry(w, h), new T.ShaderMaterial({ uniforms: { a: { value: a }, b: { value: b }, time }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'precision highp float; varying vec2 v; uniform sampler2D a, b; uniform float time; void main(){ gl_FragColor = mix(texture2D(a, v), texture2D(b, v), .5 + .5 * sin(time * .7)); }' }))
+  const wallPic = show(2000, 1000, a0, a1), deskPic = show(2000, 1160, d0, d0); wallPic.position.set(0, 480, WALL); deskPic.rotation.x = -Math.PI / 2; deskPic.position.set(0, DY, 330); scene.add(wallPic, deskPic)
 
   const std = (color, rough, metal = 0) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal, envMapIntensity: .35 }), add = (g, m, x, y, z) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); scene.add(o); return o }
   const brass = std(0xb58a4e, .3, 1); brass.envMapIntensity = 1; add(new T.CylinderGeometry(40, 42, 6, 64), brass, LX, DY + 3, LZ); add(new T.CylinderGeometry(3.4, 3.4, 170, 24), brass, LX, DY + 88, LZ)

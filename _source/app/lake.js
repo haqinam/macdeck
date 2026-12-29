@@ -11,7 +11,8 @@ const AIR = `const vec3 HAZE_D = vec3(.66,.36,.34), HAZE_N = vec3(.030,.058,.115
 export function makeLake(renderer, small) {
   const night = { value: 0 }, grow = { value: 0 }, scene = new T.Scene(), camera = new T.PerspectiveCamera()
   camera.position.set(0, .05, -.2)
-  const rt = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType, samples: small ? 2 : 4 })
+  // Mountains and clouds are drawn once for the day and once for the night, then mixed.
+  const made = (w, h, samples = 0) => new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples, depthBuffer: samples > 0 }), rt = [made(16, 16, 4), made(16, 16, 4)], air = [made(small ? 1024 : 1536, small ? 512 : 768), made(small ? 1024 : 1536, small ? 512 : 768)], reach = { value: new T.Vector2(1, 1) }
   const light = `
     uniform float night; ${AIR}
     vec3 lit(vec3 alb, vec3 n, vec2 shade, float open){
@@ -38,21 +39,14 @@ export function makeLake(renderer, small) {
     const n = trees.length / 4, f = new T.InstancedMesh(cone(), tree, n), M = new T.Matrix4(); for (let i = 0; i < n; i++) { const s = trees[i * 4 + 3]; M.makeScale(s, s, s).setPosition(trees[i * 4], trees[i * 4 + 1] - .004, trees[i * 4 + 2]); f.setMatrixAt(i, M) } f.frustumCulled = false; scene.add(f); ready = true
   }
   let ready = false
-  const u = { land: { value: rt.texture }, duo: { value: null }, asp: { value: 1 }, span: { value: .75 }, hy: { value: .36 }, night, time: { value: 0 }, pan: { value: 0 }, wet: { value: .1 }, show: { value: 0 }, px: { value: 1 } }
+  const u = { land: { value: rt[0].texture }, landN: { value: rt[1].texture }, airD: { value: air[0].texture }, airN: { value: air[1].texture }, reach, duo: { value: null }, asp: { value: 1 }, span: { value: .75 }, hy: { value: .36 }, night, time: { value: 0 }, pan: { value: 0 }, wet: { value: .1 }, show: { value: 0 }, px: { value: 1 } }
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: u,
     vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 1., 1.); }',
-    fragmentShader: `precision highp float; varying vec2 v; uniform sampler2D land, duo; uniform float asp, span, hy, night, time, pan, wet, show, px; ${NOISE} ${FILM} ${AIR}
-      vec3 ramp(float e, vec3 a, vec3 b, vec3 c, vec3 d, vec3 f){ return e < .10 ? mix(a, b, e / .10) : e < .24 ? mix(b, c, (e - .10) / .14) : e < .46 ? mix(c, d, (e - .24) / .22) : mix(d, f, clamp((e - .46) / .45, 0., 1.)); }
-      vec3 sky(vec2 p, float stars){ float e = max(p.y, 0.);
-        vec3 day = ramp(e, vec3(1.10,.47,.24), vec3(.84,.33,.27), vec3(.36,.19,.32), vec3(.085,.105,.29), vec3(.018,.038,.150)), dark = ramp(e, vec3(.040,.085,.135), vec3(.020,.048,.092), vec3(.0095,.023,.053), vec3(.0045,.011,.030), vec3(.002,.005,.016));
-        day += vec3(1.5,.62,.24) * exp(-length((p - vec2(-.42, .015)) * vec2(1.35, 3.6)) * 3.2) * .75;
-        float r = 1. / (e + .16); vec2 q = vec2(p.x * r * .8 + time * .004, r * 1.35); float cl = smoothstep(.47, .80, fb(q * vec2(1.05, 1.7) + vec2(3.4, 1.) + .5 * fb3(q * 2.3))) * smoothstep(.02, .16, e) * smoothstep(.98, .5, e);
-        day = mix(day, vec3(1.25,.40,.32) * (1.10 - e * 1.05), cl * .66); vec3 c = mix(day, dark, night);
-        if (night > .02) { vec2 w = p - vec2(.02, .30); float t = w.x * .80 - w.y * .60, along = w.x * .60 + w.y * .80, n = fb(vec2(along * 5., t * 9.) + 11.); float band = exp(-t * t * 26.) * smoothstep(.02, .3, e); float rift = smoothstep(.40, .72, fb(vec2(along * 7. + 4., t * 17.)) ) * exp(-t * t * 130.);
-          c += night * band * (smoothstep(.22, .85, n) * vec3(.085,.105,.20) + vec3(.09,.045,.05) * smoothstep(.55, .9, n)) * (1. - rift * .85);
-          if (stars > 0.) for (int i = 0; i < 2; i++) { float g = i == 0 ? 58. : 122.; vec2 s = p * g + 40., id = floor(s), f = fract(s) - .5; float k = h1(id + float(i) * 9.); vec2 o = (vec2(h1(id + 3.1), h1(id + 7.7)) - .5) * .7; float th = i == 0 ? .955 : .885 - band * .26; float b = step(th, k) * pow(h1(id + 1.7), i == 0 ? 3. : 2.); float d = length(f - o) / g / span / px; c += night * stars * b * smoothstep(1.35, .25, d) * (i == 0 ? 1.5 : .42) * (.72 + .28 * sin(time * (1. + k * 3.) + k * 60.)) * smoothstep(.0, .14, e) * mix(vec3(1.,.86,.74), vec3(.76,.86,1.), h1(id + 5.)); } }
+    fragmentShader: `precision highp float; varying vec2 v; uniform sampler2D land, landN, airD, airN, duo; uniform vec2 reach; uniform float asp, span, hy, night, time, pan, wet, show, px; ${NOISE} ${FILM} ${AIR}
+      vec3 sky(vec2 p, float stars){ vec2 q = vec2((p.x + sin(time * .012) * .05) / 2.6 + .5, max(p.y, 0.)); vec3 c = night > 0. ? mix(texture2D(airD, q).rgb, texture2D(airN, q).rgb, night) : texture2D(airD, q).rgb; float e = max(p.y, 0.);
+        if (stars > 0. && night > .02) { float band = smoothstep(.01, .10, texture2D(airN, q).b); for (int i = 0; i < 2; i++) { float g = i == 0 ? 58. : 122.; vec2 s = p * g + 40., id = floor(s), f = fract(s) - .5; float k = h1(id + float(i) * 9.); vec2 o = (vec2(h1(id + 3.1), h1(id + 7.7)) - .5) * .7; float th = i == 0 ? .955 : .885 - band * .26; float b = step(th, k) * pow(h1(id + 1.7), i == 0 ? 3. : 2.); float d = length(f - o) / g / span / px; c += night * stars * b * smoothstep(1.35, .25, d) * (i == 0 ? 1.5 : .42) * (.72 + .28 * sin(time * (1. + k * 3.) + k * 60.)) * smoothstep(.0, .14, e) * mix(vec3(1.,.86,.74), vec3(.76,.86,1.), h1(id + 5.)); } }
         return c; }
-      vec4 hills(vec2 p){ vec2 q = vec2(p.x / (asp * span) + .5, p.y / ((1. - hy) * span)); q.x = clamp(q.x, .001, .999); return texture2D(land, q); }
+      vec4 hills(vec2 p){ vec2 q = vec2(p.x / reach.x + .5, p.y / reach.y); q.x = clamp(q.x, .001, .999); if (q.y > 1.) return vec4(0.); return night <= 0. ? texture2D(land, q) : mix(texture2D(land, q), texture2D(landN, q), night); }
       void main(){ vec2 p = vec2((v.x - .5) * asp, v.y - hy) * span; vec3 c; vec3 haze = mix(HAZE_D, HAZE_N, night);
         if (p.y >= 0.) { vec4 m = hills(p); c = sky(vec2(p.x + pan, p.y), 1. - m.a); c = c * (1. - m.a) + m.rgb; float mist = fb3(vec2(p.x * 7. + time * .02, p.y * 60.)); c = mix(c, haze * .72, exp(-p.y * 42.) * (.35 + .5 * mist)); }
         else { float d = -p.y, far = .05 / d; vec2 w = vec2(p.x * far, far); float calm = fb3(vec2(p.x * 3., far * 2.) + 5.);
@@ -63,12 +57,27 @@ export function makeLake(renderer, small) {
           c = mix(c, haze * .72, exp(-d * 46.) * .55); }
         c *= 1. - .30 * pow(length((v - .5) * vec2(1.05, .9)), 2.4); c = film(c * mix(1., 1.5, night)); c += (h1(v * 913. + fract(time)) - .5) * .012; gl_FragColor = vec4(c, 1.); }` }))
   quad.frustumCulled = false; const flat = new T.Scene(); flat.add(quad); const eye = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+  { const n = { value: 0 }, m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, uniforms: { night: n }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 1., 1.); }', fragmentShader: `precision highp float; varying vec2 v; uniform float night; const float time = 8.; ${NOISE}
+      vec3 ramp(float e, vec3 a, vec3 b, vec3 c, vec3 d, vec3 f){ return e < .10 ? mix(a, b, e / .10) : e < .24 ? mix(b, c, (e - .10) / .14) : e < .46 ? mix(c, d, (e - .24) / .22) : mix(d, f, clamp((e - .46) / .45, 0., 1.)); }
+      vec3 sky(vec2 p){ float e = max(p.y, 0.);
+        vec3 day = ramp(e, vec3(1.10,.47,.24), vec3(.84,.33,.27), vec3(.36,.19,.32), vec3(.085,.105,.29), vec3(.018,.038,.150)), dark = ramp(e, vec3(.040,.085,.135), vec3(.020,.048,.092), vec3(.0095,.023,.053), vec3(.0045,.011,.030), vec3(.002,.005,.016));
+        day += vec3(1.5,.62,.24) * exp(-length((p - vec2(-.42, .015)) * vec2(1.35, 3.6)) * 3.2) * .75;
+        float r = 1. / (e + .16); vec2 q = vec2(p.x * r * .8 + time * .004, r * 1.35); float cl = smoothstep(.47, .80, fb(q * vec2(1.05, 1.7) + vec2(3.4, 1.) + .5 * fb3(q * 2.3))) * smoothstep(.02, .16, e) * smoothstep(.98, .5, e);
+        day = mix(day, vec3(1.25,.40,.32) * (1.10 - e * 1.05), cl * .66); vec3 c = mix(day, dark, night);
+        if (night > .02) { vec2 w = p - vec2(.02, .30); float t = w.x * .80 - w.y * .60, along = w.x * .60 + w.y * .80, n = fb(vec2(along * 5., t * 9.) + 11.); float band = exp(-t * t * 26.) * smoothstep(.02, .3, e); float rift = smoothstep(.40, .72, fb(vec2(along * 7. + 4., t * 17.)) ) * exp(-t * t * 130.);
+          c += night * band * (smoothstep(.22, .85, n) * vec3(.085,.105,.20) + vec3(.09,.045,.05) * smoothstep(.55, .9, n)) * (1. - rift * .85);
+          }
+        return c; }
+      void main(){ gl_FragColor = vec4(sky(vec2((v.x - .5) * 2.6, v.y)), 1.); }` })), q = new T.Scene(); m.frustumCulled = false; q.add(m); air.forEach((t, i) => { n.value = i; renderer.setRenderTarget(t); renderer.render(q, eye) }); renderer.setRenderTarget(null) }
+  let last = ''
   return {
-    setLand, get ready() { return ready }, u, night, grow, rt, dispose() { rt.dispose() },
-    /** Draws the mountains for a view of w x h device pixels. Call before drawing to the page. */
-    hills(w, h) { const k = small ? .85 : 1, W = Math.max(8, Math.round(w * k)), H = Math.max(8, Math.round(h * k * (1 - u.hy.value))); if (Math.abs(rt.width - W) > 1 || Math.abs(rt.height - H) > 1) rt.setSize(W, H)
-      const n = .05, x = u.asp.value * u.span.value / 2 * n, y = u.span.value * (1 - u.hy.value) * n; camera.position.x = u.pan.value * .6; camera.projectionMatrix.makePerspective(-x, x, y, 0, n, 40); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
-      renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); if (ready) renderer.render(scene, camera); renderer.setRenderTarget(null) },
+    setLand, get ready() { return ready }, u, night, grow,
+    /** Draws the mountains for a view x wide and y high (in slopes) at a number of device pixels per slope. Only when something changed. */
+    hills(x, y, px) {
+      const done = grow.value === 1, key = [x, y, px, done].join(); if (key === last && done) return; last = key; reach.value.set(x, y)
+      const lim = small ? 2048 : 3072, W = Math.min(lim, Math.round(x * px)), H = Math.min(lim, Math.round(y * px)), n = .05, was = night.value; camera.projectionMatrix.makePerspective(-x / 2 * n, x / 2 * n, y * n, 0, n, 40); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+      for (const i of done ? [0, 1] : [0]) { if (rt[i].width !== W || rt[i].height !== H) rt[i].setSize(W, H); night.value = i; renderer.setRenderTarget(rt[i]); renderer.setClearColor(0, 0); renderer.clear(); if (ready) renderer.render(scene, camera) }
+      renderer.setRenderTarget(null); night.value = was },
     draw() { renderer.render(flat, eye) },
   }
 }
