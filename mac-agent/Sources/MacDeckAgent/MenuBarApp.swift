@@ -144,6 +144,7 @@ final class MenuBarDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate,
         HostSettings.enableLoginItemOnFirstLaunch()
         Keeper.appOpened()
         Keeper.follow(opensAtLogin: HostSettings.opensAtLogin)
+        Keeper.repairIfStuck()
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let btn = item.button {
             btn.action = #selector(togglePopover(_:))

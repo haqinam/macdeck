@@ -24,7 +24,31 @@ enum Keeper {
         }
     }
 
-    static var isOn: Bool { agent.status == .enabled }
+    /// macOS can call it enabled while it fails to start it, so go by whether it has run.
+    static var isOn: Bool { agent.status == .enabled && isRunning(lastRun: lastRun, now: Date()) }
+
+    private static var lastRun: Date? { store.object(forKey: "keeperRan") as? Date }
+
+    /// It runs every 15 seconds. A busy Mac can be late.
+    static func isRunning(lastRun: Date?, now: Date) -> Bool {
+        lastRun.map { abs(now.timeIntervalSince($0)) < 75 } ?? false
+    }
+
+    /// After the app was replaced by a copy with another signature, macOS can keep the check on its list and never start
+    /// it again. Taking it off and putting it back repairs that. Once per launch: if it doesn't help, more won't either.
+    /// A person who switched it off in System Settings is left alone, because the status isn't `enabled` then.
+    static func repairIfStuck(after delay: TimeInterval = 90) {
+        guard Bundle.main.bundlePath.hasSuffix(".app") else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            guard HostSettings.opensAtLogin, agent.status == .enabled, !isRunning(lastRun: lastRun, now: Date()) else { return }
+            NSLog("MacDeck's check isn't being started. Registering it again.")
+            agent.unregister { _ in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                    do { try agent.register() } catch { NSLog("MacDeck's check: \(error.localizedDescription)") }
+                }
+            }
+        }
+    }
 
     /// Someone who chooses Quit means it.
     static func appWasQuit() {
@@ -78,6 +102,8 @@ enum Keeper {
 
     /// Runs one check and exits.
     static func runCheck() -> Never {
+        store.set(Date(), forKey: "keeperRan")
+        store.synchronize()
         guard let identifier = Bundle.main.bundleIdentifier, !store.bool(forKey: "wasQuit") else { exit(0) }
         let apps = NSRunningApplication.runningApplications(withBundleIdentifier: identifier).filter {
             $0.processIdentifier != getpid() && !$0.isTerminated
