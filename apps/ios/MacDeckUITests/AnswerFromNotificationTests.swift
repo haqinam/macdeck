@@ -24,8 +24,8 @@ final class AnswerFromNotificationTests: XCTestCase {
 
         // MacDeck asks for notifications once it is connected to a Mac that can send them.
         let permission = springboard.alerts.buttons["Allow"]
-        // A simulator that was just started can take a minute and a half before it handles notifications at all.
-        if !permission.waitForExistence(timeout: 120) {
+        // A simulator that was just started can take minutes before it handles notifications at all.
+        if !permission.waitForExistence(timeout: 300) {
             print("SCREEN app: \(app.debugDescription)")
             print("SCREEN springboard alerts: \(springboard.alerts.debugDescription)")
             XCTFail("MacDeck didn't ask to send notifications")

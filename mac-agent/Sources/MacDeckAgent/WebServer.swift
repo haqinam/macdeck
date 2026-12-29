@@ -1098,9 +1098,9 @@ final class WebServer {
             SystemController.openDownloadPage()
             broadcastToast(level: "info", message: "The download page is open on your Mac.")
         case "sys.update":
-            broadcastToast(level: "info", message: "Updating MacDeck on Mac (~15s)… reconnecting automatically.")
-            system.triggerSelfUpdate { [weak self] in
-                self?.broadcastToast(level: "error", message: "The update didn't finish. Your Mac is still running the version it had.")
+            broadcastToast(level: "info", message: "Looking for a newer MacDeck for your Mac. It reconnects by itself.")
+            system.triggerSelfUpdate { [weak self] reason in
+                self?.broadcastToast(level: "info", message: reason)
             }
         default:
             break

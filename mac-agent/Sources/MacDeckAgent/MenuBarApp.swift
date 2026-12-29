@@ -81,9 +81,9 @@ final class AppController: ObservableObject {
             say("Download the new version and put it in Applications.")
             return
         }
-        statusMessage = "Updating MacDeck. It reopens by itself."
-        system.triggerSelfUpdate {
-            DispatchQueue.main.async { [weak self] in self?.say("The update didn't finish. This version keeps working.") }
+        statusMessage = "Looking for a newer version. MacDeck reopens by itself if there is one."
+        system.triggerSelfUpdate { reason in
+            DispatchQueue.main.async { [weak self] in self?.say(reason) }
         }
     }
 

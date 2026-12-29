@@ -31,16 +31,17 @@ for _ in {1..6}; do
   read -r RUNTIME TYPE < <(xcrun simctl list runtimes -j 2>> "$WORK/sim.log" | python3 -c '
 import json, sys
 ready = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["name"].startswith("iOS")]
-newest = max(ready, key=lambda r: [int(n) for n in r["version"].split(".")])
-phones = [t for t in newest["supportedDeviceTypes"] if t["name"].startswith("iPhone") and t["name"].endswith("Pro")]
 number = lambda t: int("".join(c for c in t["name"].split()[1] if c.isdigit()) or 0)
-print(newest["identifier"], max(phones, key=number)["identifier"])' 2>> "$WORK/sim.log")
+# Some runtimes are for one new phone only.
+pairs = [([int(n) for n in r["version"].split(".")], number(t), r["identifier"], t["identifier"])
+         for r in ready for t in r["supportedDeviceTypes"] if t["name"].startswith("iPhone") and t["name"].endswith("Pro")]
+print(*max(pairs)[2:])' 2>> "$WORK/sim.log")
   PHONE="$(xcrun simctl create Answering "$TYPE" "$RUNTIME" 2>> "$WORK/sim.log")" && break
   sleep 10
 done
 [[ -n "$PHONE" ]] || fail "no simulator: ${RUNTIME:-no runtime} ${TYPE:-no phone} $(tail -3 "$WORK/sim.log" | tr '\n' ' ') $(xcrun simctl list runtimes | tr '\n' ' ' | cut -c1-400)"
 say "$RUNTIME $TYPE"
-xcrun simctl boot "$PHONE"
+xcrun simctl bootstatus "$PHONE" -b > /dev/null
 cd "$ROOT_DIR/apps/ios"
 xcodebuild build-for-testing -project MacDeck.xcodeproj -scheme MacDeckUITests -destination "id=$PHONE" -derivedDataPath "$WORK/dd" > "$WORK/ui.log" 2>&1 || fail "the app didn't build"
 TEST_RUNNER_MACDECK_ADDRESS=localhost:9455 xcodebuild test-without-building -project MacDeck.xcodeproj -scheme MacDeckUITests -destination "id=$PHONE" -derivedDataPath "$WORK/dd" > "$WORK/ui.log" 2>&1 &
@@ -48,7 +49,7 @@ TEST=$!
 
 for _ in {1..240}; do grep -q '"token"' "$FOLDER/sessions.json" 2>/dev/null && break; sleep 1; kill -0 $TEST 2>/dev/null || break; done
 TOKEN="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[-1]["token"])' "$FOLDER/sessions.json")" || fail "it didn't pair"
-for _ in {1..150}; do grep -q "READY FOR A NOTIFICATION" "$WORK/ui.log" && break; sleep 1; kill -0 $TEST 2>/dev/null || break; done
+for _ in {1..340}; do grep -q "READY FOR A NOTIFICATION" "$WORK/ui.log" && break; sleep 1; kill -0 $TEST 2>/dev/null || break; done
 kill -0 $TEST 2>/dev/null || fail "the iPhone side stopped early"
 
 # Something on this Mac wants the microphone.
