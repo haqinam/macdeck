@@ -48,17 +48,19 @@ struct SettingsView: View {
                 } footer: {
                     Text(quality.advice ?? "Extra smooth motion shows up to 120 frames a second and uses more battery. It applies the next time you connect.")
                 }
-                Section {
-                    Toggle("Questions from your Mac", isOn: $preferences.wantsAlerts)
-                    if Alerts.shared.status == .denied, preferences.wantsAlerts {
-                        Button("Turn On in iOS Settings") {
-                            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                if canGetAlerts {
+                    Section {
+                        Toggle("Questions from your Mac", isOn: $preferences.wantsAlerts)
+                        if Alerts.shared.status == .denied, preferences.wantsAlerts {
+                            Button("Turn On in iOS Settings") {
+                                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                            }
                         }
+                    } header: {
+                        Text("Notifications")
+                    } footer: {
+                        Text(alertsAdvice)
                     }
-                } header: {
-                    Text("Notifications")
-                } footer: {
-                    Text(alertsAdvice)
                 }
                 Section {
                     Toggle("Ask to unlock", isOn: $preferences.requiresUnlock)
@@ -66,15 +68,28 @@ struct SettingsView: View {
                     Text("Asks for Touch ID, Face ID or your passcode each time you open MacDeck.")
                 }
                 Section {
-                    Button("Unpair \(session.mac?.name ?? "Mac")", role: .destructive) { confirmsForget = true }
-                        .confirmationDialog("Unpair this Mac?", isPresented: $confirmsForget, titleVisibility: .visible) {
-                            Button("Unpair", role: .destructive) {
-                                dismiss()
-                                session.forgetMac()
-                            }
-                        } message: {
-                            Text("To control it again, you'll scan the code on your Mac.")
+                    Link("Help", destination: Links.help)
+                    Link("Privacy Policy", destination: Links.privacy)
+                }
+                Section {
+                    if session.isSample {
+                        Button("Pair Your Own Mac") {
+                            dismiss()
+                            session.forgetMac()
                         }
+                    } else {
+                        Button("Unpair \(session.mac?.name ?? "Mac")", role: .destructive) { confirmsForget = true }
+                            .confirmationDialog("Unpair this Mac?", isPresented: $confirmsForget, titleVisibility: .visible) {
+                                Button("Unpair", role: .destructive) {
+                                    dismiss()
+                                    session.forgetMac()
+                                }
+                            } message: {
+                                Text("To control it again, you'll scan the code on your Mac.")
+                            }
+                    }
+                } footer: {
+                    if session.isSample { Text("The sample Mac lives inside this app. Nothing you do on it leaves this device.") }
                 }
             }
             // The app is tinted white, which would hide the white knob of a switch that is on.
@@ -90,6 +105,9 @@ struct SettingsView: View {
         .presentationDetents([.medium, .large])
         .sheet(isPresented: $showsUnlock) { UnlockSheet() }
     }
+
+    /// Only when the Mac can send them. Don't offer what would never come.
+    private var canGetAlerts: Bool { ![.unknown, .macNotReady].contains(Alerts.shared.status) && !session.isSample }
 
     private var alertsAdvice: String {
         guard preferences.wantsAlerts else { return "Your Mac won't tell you when an app is stuck waiting for permission." }

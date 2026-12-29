@@ -49,7 +49,7 @@ struct WelcomeView: View {
                 .multilineTextAlignment(.center)
             Text(session.phase == .rejected
                  ? "This device was removed on your Mac. Scan the code to pair it again."
-                 : "On your Mac, click MacDeck in the menu bar. Then scan the code it shows.")
+                 : "Get MacDeck on your Mac, click it in the menu bar, and scan the code it shows.")
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 340)
@@ -82,13 +82,24 @@ struct WelcomeView: View {
             .disabled(isPairing)
             .padding(.top, 16)
 
-            Button("Enter Address Instead") {
-                problem = nil
-                isTyping = true
+            Button { session.visitSample() } label: {
+                Text("Try a Sample Mac").font(.headline).frame(maxWidth: 280, minHeight: 34)
+            }
+            .buttonStyle(.glass)
+            .disabled(isPairing)
+
+            HStack(spacing: 28) {
+                // Sharing it gets the link onto the Mac, by AirDrop or a message.
+                ShareLink("Get the Mac App", item: Links.macApp)
+                    .labelStyle(.titleOnly)
+                Button("Enter Address") {
+                    problem = nil
+                    isTyping = true
+                }
+                .disabled(isPairing)
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
-            .disabled(isPairing)
             .frame(minHeight: 44)
         }
         .animation(.smooth, value: problem)

@@ -12,7 +12,7 @@ final class AnswerFromNotificationTests: XCTestCase {
     func testAllowsFromANotification() throws {
         guard let mac = ProcessInfo.processInfo.environment["MACDECK_ADDRESS"] else { throw XCTSkip("Run scripts/test-answering.sh") }
         app.launch()
-        app.buttons["Enter Address Instead"].tap()
+        app.buttons["Enter Address"].tap()
         let address = app.textFields["Tailscale name or address"]
         XCTAssertTrue(address.waitForExistence(timeout: 10))
         address.tap()

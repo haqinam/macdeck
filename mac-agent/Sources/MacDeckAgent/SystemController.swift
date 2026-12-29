@@ -474,6 +474,12 @@ final class SystemController {
     /// Builds and installs the newest version, which replaces this app and opens the new one.
     /// `onFailure` is called if this copy is still the one running at the end.
     func triggerSelfUpdate(onFailure: @escaping () -> Void) {
+        // The downloaded app can't build itself, and a copy signed by someone else would lose its permissions.
+        if Bundle.main.object(forInfoDictionaryKey: "MacDeckDownload") as? Bool == true {
+            NSWorkspace.shared.open(URL(string: "https://github.com/haqinam/macdeck/releases/latest")!)
+            onFailure()
+            return
+        }
         let script = """
         trap '' HUP
         exec >/tmp/macdeck-update.log 2>&1 </dev/null

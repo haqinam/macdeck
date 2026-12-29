@@ -67,6 +67,21 @@ enum KeyMap {
         return nil
     }
 
+    /// What a key types on a US keyboard, or nil for one that types nothing.
+    static func text(for code: String, isShifted: Bool) -> String? {
+        let plain: Character
+        if code.hasPrefix("Key"), let letter = code.last {
+            return isShifted ? String(letter) : letter.lowercased()
+        } else if code.hasPrefix("Digit"), let digit = code.last {
+            plain = digit
+        } else if let sign = punctuation.first(where: { $0.value == code && !$0.key.isNewline })?.key {
+            plain = sign
+        } else {
+            return nil
+        }
+        return String(isShifted ? shifted.first { $0.value == plain }?.key ?? plain : plain)
+    }
+
     enum Stroke: Equatable {
         case key(String)
         case text(String)

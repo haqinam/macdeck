@@ -39,6 +39,8 @@ final class MacSession {
     private(set) var hasLeft = false
     /// Goes up each time a click lands in a text field on the Mac.
     private(set) var textFocusCount = 0
+    /// Whether this is the pretend Mac inside the app. It's never saved, so opening the app again starts over.
+    private(set) var isSample = false
     var playsSound = false {
         didSet {
             audio.setEnabled(playsSound)
@@ -56,6 +58,7 @@ final class MacSession {
 
     @ObservationIgnored private let audio = AudioFeed()
     @ObservationIgnored private var socket: MacSocket?
+    @ObservationIgnored private var sample: SampleMac?
     @ObservationIgnored private(set) var address: URL?
     @ObservationIgnored private var supervisor: Task<Void, Never>?
     @ObservationIgnored private var heartbeat: Task<Void, Never>?
@@ -89,6 +92,7 @@ final class MacSession {
     func pair(address: URL, pin: String) async throws {
         let mac = try await MacFinder.pair(address: address, pin: pin, deviceName: UIDevice.current.model)
         MacStore.save(mac)
+        isSample = false
         self.mac = mac
         lists.meetNewMac()
         // It may be a different Mac, and after a rejection the old phase would keep the pairing screen up.
@@ -101,9 +105,27 @@ final class MacSession {
         connect(after: 0)
     }
 
+    func visitSample() {
+        let sample = SampleMac()
+        self.sample = sample
+        isSample = true
+        mac = SavedMac(name: SampleMac.name, token: sample.server.token, addresses: [], lastWorking: nil)
+        phase = .connecting
+        failures = 0
+        connect(after: 0)
+        show("This is a sample. Pair your own Mac in Settings.", for: 6)
+    }
+
     func forgetMac() {
         disconnect()
-        MacStore.save(nil)
+        if isSample {
+            sample?.server.stop()
+            sample = nil
+            isSample = false
+            pointerImage = nil
+        } else {
+            MacStore.save(nil)
+        }
         mac = nil
         state = nil
         assistant = nil
@@ -131,6 +153,7 @@ final class MacSession {
         isActive = false
         audio.setEnabled(false)
         disconnect()
+        sample?.server.stop()
     }
 
     func retryNow() {
@@ -147,7 +170,7 @@ final class MacSession {
 
     private func networkChanged() {
         // Moving from Wi-Fi to cellular leaves the old socket open but silent. Check it now, not after a timeout.
-        guard isActive, mac != nil else { return }
+        guard isActive, mac != nil, !isSample else { return }
         if phase == .live, let socket {
             ping()
             let asked = ProcessInfo.processInfo.systemUptime
@@ -184,10 +207,19 @@ final class MacSession {
 
     private func openSocket() async {
         guard var mac else { return }
+        if let sample {
+            // iOS closes the sample's port while the app is in the background, so each connection gets a new one.
+            guard let address = await sample.server.start(), !Task.isCancelled else {
+                if !Task.isCancelled { connectionLost() }
+                return
+            }
+            mac.addresses = [address]
+            mac.lastWorking = address
+        }
         // The address that worked last time is almost always right. Ask all of them only after it fails.
         var target = mac.lastWorking
         var answered = false
-        if target == nil || failures > 0 {
+        if !isSample, target == nil || failures > 0 {
             if let (winner, health) = await MacFinder.firstToAnswer(mac.candidates) {
                 target = winner
                 answered = true
@@ -273,7 +305,7 @@ final class MacSession {
         mac.lastWorking = address
         if mac != self.mac {
             self.mac = mac
-            MacStore.save(mac)
+            if !isSample { MacStore.save(mac) }
         }
         self.address = address
         saidLeaving = nil
@@ -577,11 +609,12 @@ final class MacSession {
     }
 
     func refreshLists() {
-        guard let remote else { return }
+        // The sample keeps no lists, and mustn't count as the Mac these were last shared with.
+        guard let remote, !isSample else { return }
         Task { await lists.sync(with: remote) }
     }
 
-    func changeLists(_ edit: (inout SavedLists.Content) -> Void) { lists.change(on: remote, edit) }
+    func changeLists(_ edit: (inout SavedLists.Content) -> Void) { lists.change(on: isSample ? nil : remote, edit) }
 
     // MARK: - The Mac itself
 

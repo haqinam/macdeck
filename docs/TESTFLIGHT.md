@@ -61,7 +61,7 @@ Only external testing needs review. Fill in the bracketed part first.
 
 > MacDeck is a remote desktop app. It shows and controls the user's own Mac, which runs our free companion app. It has one non-consumable purchase, which unlocks the app after a free 7-day trial. There are no accounts, and we receive no data. The app mirrors the whole Mac and isn't tied to particular software.
 >
-> To review it, open MacDeck, tap Enter Address Instead, and use this address and code: [address and code of a Mac or demo server you keep running during review].
+> To review it, open MacDeck, tap Enter Address, and use this address and code: [address and code of a Mac or demo server you keep running during review].
 >
 > Plain HTTP: the user's Mac is reached at a private Tailscale address (100.64.0.0/10). Tailscale encrypts that traffic with WireGuard, and a certificate can't be issued for a private address. HTTPS also works if the user turns on certificates in Tailscale.
 >

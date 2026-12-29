@@ -9,7 +9,7 @@ struct RootView: View {
     @State private var lock = AppLock()
     @State private var wasAway = true
 
-    private var isShut: Bool { !store.isOpen }
+    private var isShut: Bool { !store.isOpen && !session.isSample }
 
     var body: some View {
         ZStack {
@@ -71,7 +71,7 @@ struct RootView: View {
     }
 
     private func updateAlerts() {
-        guard session.phase == .live, let mac = session.mac, let address = session.address else { return }
+        guard session.phase == .live, !session.isSample, let mac = session.mac, let address = session.address else { return }
         Task { await Alerts.shared.update(isWanted: preferences.wantsAlerts && !isShut, mac: mac, address: address) }
     }
 }

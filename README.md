@@ -28,7 +28,7 @@ The app opens at login and keeps a plugged-in Mac from sleeping. It also reopens
 
 1. Turn on Tailscale on the device.
 2. On the Mac, click MacDeck in the menu bar. It shows a QR code and a six-digit code.
-3. In the iPhone or iPad app, tap **Scan Code**. If the Mac doesn't answer, tap **Enter Address Instead** and type its `100.x.x.x` address, which Tailscale's menu shows, and the six digits.
+3. In the iPhone or iPad app, tap **Scan Code**. If the Mac doesn't answer, tap **Enter Address** and type its `100.x.x.x` address, which Tailscale's menu shows, and the six digits.
 
 For the web app, open the link from **Copy Link** in a browser, then add it to your Home Screen.
 

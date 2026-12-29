@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Tests the iPhone and iPad app, then walks through the sample Mac on each size of screen and keeps the pictures.
+set -uo pipefail
+OUT="${1:?Usage: scripts/shots.sh <folder>}"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WORK="$(mktemp -d)"
+mkdir -p "$OUT"
+cd "$ROOT_DIR/apps/ios"
+STATUS=0
+
+pick() { # pick <name pattern>: the newest iOS and the last device of that name it supports
+  xcrun simctl list runtimes -j | python3 -c '
+import json, re, sys
+ready = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["name"].startswith("iOS")]
+newest = max(ready, key=lambda r: [int(n) for n in r["version"].split(".")])
+kinds = [t for t in newest["supportedDeviceTypes"] if re.search(sys.argv[1], t["name"])]
+print(newest["identifier"], kinds[-1]["identifier"] if kinds else "")' "$1"
+}
+errors() { grep -E "error:|XCTAssert|failed -|Executed .* tests|PICTURE" "$1" | sort -u | head -20 | while read -r line; do echo "::notice::$line"; done; }
+
+xcodebuild -version | tr '\n' ' '
+xcrun simctl list devicetypes | grep -E "Duo|Max|13-inch" | tail -8
+
+read -r RUNTIME TYPE < <(pick "iPhone.*Pro$")
+PHONE="$(xcrun simctl create Tests "$TYPE" "$RUNTIME")"
+xcodebuild test -project MacDeck.xcodeproj -scheme MacDeck -destination "id=$PHONE" -derivedDataPath "$WORK/dd" > "$OUT/tests.log" 2>&1 || STATUS=1
+errors "$OUT/tests.log"
+xcrun simctl delete "$PHONE"
+
+for kind in "phone:iPhone.*Pro Max" "duo:iPhone Duo" "pad:iPad Pro.*13-inch"; do
+  name="${kind%%:*}"
+  read -r RUNTIME TYPE < <(pick "${kind#*:}")
+  [[ -n "$TYPE" ]] || { echo "::notice::no $name"; continue; }
+  DEVICE="$(xcrun simctl create "$name" "$TYPE" "$RUNTIME")"
+  xcrun simctl boot "$DEVICE"
+  xcrun simctl bootstatus "$DEVICE" > /dev/null
+  xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+  xcodebuild test -project MacDeck.xcodeproj -scheme MacDeckUITests -only-testing:MacDeckUITests/SampleTourTests -destination "id=$DEVICE" \
+    -derivedDataPath "$WORK/dd" -resultBundlePath "$WORK/$name.xcresult" > "$OUT/$name.log" 2>&1 || STATUS=1
+  errors "$OUT/$name.log"
+  mkdir -p "$WORK/$name"
+  xcrun xcresulttool export attachments --path "$WORK/$name.xcresult" --output-path "$WORK/$name" > /dev/null 2>&1
+  python3 - "$WORK/$name" "$OUT" "$name" <<'PY'
+import json, shutil, sys
+folder, out, kind = sys.argv[1:]
+for test in json.load(open(f"{folder}/manifest.json")):
+    for item in test["attachments"]:
+        name = item["suggestedHumanReadableName"].split("_")[0]
+        if item["exportedFileName"].endswith(("png", "jpeg", "heic")):
+            shutil.copy(f'{folder}/{item["exportedFileName"]}', f'{out}/{kind}-{name}.{item["exportedFileName"].rsplit(".")[-1]}')
+PY
+  xcrun simctl delete "$DEVICE"
+done
+ls -la "$OUT"
+exit $STATUS

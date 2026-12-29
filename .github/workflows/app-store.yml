@@ -1,0 +1,22 @@
+name: App Store version
+on:
+  push:
+    branches: [app-store]
+    paths: ["apps/ios/**", ".github/workflows/app-store.yml", "scripts/shots.sh"]
+concurrency:
+  group: app-store-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  sample:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/shots.sh "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: ${{ runner.temp }}/shots

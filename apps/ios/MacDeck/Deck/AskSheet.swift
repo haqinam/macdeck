@@ -15,8 +15,6 @@ struct AskSheet: View {
         }
     }
 
-    static let guide = URL(string: "https://github.com/haqinam/macdeck/blob/main/docs/ASK_YOUR_MAC.md")!
-
     @Environment(MacSession.self) private var session
     @Environment(StageControls.self) private var controls
     @Environment(\.dismiss) private var dismiss
@@ -97,7 +95,7 @@ struct AskSheet: View {
         } description: {
             Text("Describe a task and watch it happen. This uses NVIDIA's open-source NOCA, which you set up once on your Mac with an AI model of your choice.")
         } actions: {
-            Link("How to Set It Up", destination: Self.guide).buttonStyle(.glassProminent)
+            Link("How to Set It Up", destination: Links.askYourMac).buttonStyle(.glassProminent)
         }
     }
 
