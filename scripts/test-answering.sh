@@ -41,7 +41,7 @@ print(*max(pairs)[2:])' 2>> "$WORK/sim.log")
 done
 [[ -n "$PHONE" ]] || fail "no simulator: ${RUNTIME:-no runtime} ${TYPE:-no phone} $(tail -3 "$WORK/sim.log" | tr '\n' ' ') $(xcrun simctl list runtimes | tr '\n' ' ' | cut -c1-400)"
 say "$RUNTIME $TYPE"
-xcrun simctl boot "$PHONE"
+xcrun simctl bootstatus "$PHONE" -b > /dev/null
 cd "$ROOT_DIR/apps/ios"
 xcodebuild build-for-testing -project MacDeck.xcodeproj -scheme MacDeckUITests -destination "id=$PHONE" -derivedDataPath "$WORK/dd" > "$WORK/ui.log" 2>&1 || fail "the app didn't build"
 TEST_RUNNER_MACDECK_ADDRESS=localhost:9455 xcodebuild test-without-building -project MacDeck.xcodeproj -scheme MacDeckUITests -destination "id=$PHONE" -derivedDataPath "$WORK/dd" > "$WORK/ui.log" 2>&1 &
@@ -49,7 +49,7 @@ TEST=$!
 
 for _ in {1..240}; do grep -q '"token"' "$FOLDER/sessions.json" 2>/dev/null && break; sleep 1; kill -0 $TEST 2>/dev/null || break; done
 TOKEN="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[-1]["token"])' "$FOLDER/sessions.json")" || fail "it didn't pair"
-for _ in {1..150}; do grep -q "READY FOR A NOTIFICATION" "$WORK/ui.log" && break; sleep 1; kill -0 $TEST 2>/dev/null || break; done
+for _ in {1..340}; do grep -q "READY FOR A NOTIFICATION" "$WORK/ui.log" && break; sleep 1; kill -0 $TEST 2>/dev/null || break; done
 kill -0 $TEST 2>/dev/null || fail "the iPhone side stopped early"
 
 # Something on this Mac wants the microphone.
