@@ -340,14 +340,22 @@ final class SampleDisk {
             "Desktop/Ideas.txt": Data("Fold the phone, keep the Mac.\n".utf8),
             "Documents/Packing list.txt": Data("Charger\nHeadphones\nPassport\n".utf8),
             "Documents/Invoice 042.txt": Data("Invoice 042\nPaid in full.\n".utf8),
+            "Documents/Budget.csv": Data("Item,Cost\nCabin,320\nTrain,86\nFood,140\n".utf8),
+            "Documents/Book club.md": Data("# Book club\n\nNext: something short.\n".utf8),
+            "Documents/Letter to Maya.txt": Data("Dear Maya,\n\nThe photos are lovely. See you soon.\n".utf8),
+            "Documents/Recipe.md": Data("# Tomato soup\n\n- Tomatoes\n- Basil\n- Patience\n".utf8),
+            "Documents/Slides outline.md": Data("# Slides\n\n1. Why\n2. How\n3. What next\n".utf8),
             "Downloads/Read me.txt": Data("Files you send to the sample Mac stay on this device.\n".utf8),
             "Pictures/Dusk.jpg": SampleDesktop.wallpaper(isDark: true).jpegData(compressionQuality: 0.85) ?? Data(),
             "Pictures/Morning.jpg": SampleDesktop.wallpaper(isDark: false).jpegData(compressionQuality: 0.85) ?? Data()
         ]
-        for (path, data) in contents {
+        // Fixed ages, so the newest files don't all say "just now".
+        for (index, (path, data)) in contents.sorted(by: { $0.key < $1.key }).enumerated() {
             let file = root.appending(path: path)
             try? files.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try? data.write(to: file)
+            let age = TimeInterval(3 + index * 19) * 3600
+            try? files.setAttributes([.modificationDate: Date.now.addingTimeInterval(-age)], ofItemAtPath: file.path)
         }
     }
 

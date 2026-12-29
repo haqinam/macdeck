@@ -69,6 +69,8 @@ final class SampleTourTests: XCTestCase {
                 app.staticTexts["Documents"].firstMatch.tap()
                 sleep(2)
                 keep("4-files")
+                app.navigationBars.buttons.firstMatch.tap()
+                sleep(2)
                 press("Close")
                 sleep(2)
             }
