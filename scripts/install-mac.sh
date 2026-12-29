@@ -84,6 +84,11 @@ cat > "$APP_DIR/Contents/Info.plist" << 'EOF'
 </plist>
 EOF
 
+# The Update button needs this to tell a newer version from an older one.
+if COMMIT="$(git -C "$ROOT_DIR" rev-parse HEAD 2>/dev/null)"; then
+  plutil -insert MacDeckCommit -string "$COMMIT" "$APP_DIR/Contents/Info.plist"
+fi
+
 # Opens MacDeck again after a crash. The app turns this on together with "Open at login".
 cat > "$APP_DIR/Contents/Library/LaunchAgents/com.macdeck.host.keeper.plist" << 'EOF'
 <?xml version="1.0" encoding="UTF-8"?>

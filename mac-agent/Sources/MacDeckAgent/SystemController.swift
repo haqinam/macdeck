@@ -471,9 +471,20 @@ final class SystemController {
         }
     }
 
+    /// The commit this app was built from, written by install-mac.sh.
+    private static let commit = Bundle.main.object(forInfoDictionaryKey: "MacDeckCommit") as? String ?? ""
+
     /// Builds and installs the newest version, which replaces this app and opens the new one.
-    /// `onFailure` is called if this copy is still the one running at the end.
-    func triggerSelfUpdate(onFailure: @escaping () -> Void) {
+    /// `onFailure` says why, if this copy is still the one running at the end.
+    ///
+    /// It only ever goes forward. This copy may be newer than what is published, and an older one would be signed
+    /// in another way, so macOS would ask for every permission again.
+    func triggerSelfUpdate(onFailure: @escaping (String) -> Void) {
+        let failed = "The update didn't finish. This version keeps working."
+        guard Self.commit.range(of: "^[0-9a-f]{40}$", options: .regularExpression) != nil else {
+            onFailure("This copy can't update itself.")
+            return
+        }
         let script = """
         trap '' HUP
         exec >/tmp/macdeck-update.log 2>&1 </dev/null
@@ -481,20 +492,30 @@ final class SystemController {
         sleep 0.4
         if [ -d "$HOME/macdeck/.git" ]; then
           cd "$HOME/macdeck"
-          git pull --ff-only origin main
         elif [ -e "$HOME/macdeck" ]; then
           echo "$HOME/macdeck exists but is not a git checkout; leaving it alone."
           exit 1
         else
           git clone https://github.com/haqinam/macdeck.git "$HOME/macdeck"
+          cd "$HOME/macdeck"
         fi
+        git fetch origin main
+        newest="$(git rev-parse FETCH_HEAD)"
+        if [ "$newest" = "\(Self.commit)" ] || ! git merge-base --is-ancestor "\(Self.commit)" "$newest"; then
+          echo "Nothing newer than \(Self.commit) is published."
+          exit 3
+        fi
+        git checkout main
+        git merge --ff-only "$newest"
         bash "$HOME/macdeck/scripts/install-mac.sh"
         """
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: "/bin/bash")
         proc.arguments = ["-c", script]
-        proc.terminationHandler = { if $0.terminationStatus != 0 { onFailure() } }
-        do { try proc.run() } catch { onFailure() }
+        proc.terminationHandler = {
+            if $0.terminationStatus == 3 { onFailure("You have the newest version.") } else if $0.terminationStatus != 0 { onFailure(failed) }
+        }
+        do { try proc.run() } catch { onFailure(failed) }
     }
 
     // MARK: - Telemetry & Snapshot
