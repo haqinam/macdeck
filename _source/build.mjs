@@ -33,7 +33,7 @@ ${head}</head>
 <a class="wide" href="/#features">Features</a>
 <a class="wide" href="/#price">Price</a>
 <a href="/support">Support</a>
-<a class="pill" href="/download">Get the Mac app</a>
+<a class="pill" href="/download"><span>Get the </span>Mac app</a>
 </nav></header>
 <main id="main"${home ? '' : ' class="text"'}>
 ${body}
