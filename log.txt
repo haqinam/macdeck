@@ -1,0 +1,11 @@
+Performing Streamed Install
+Success
+
+-- 95 s
+ok   paired
+-- 159 s
+ok   keys panel shows replies
+ok   keys replies sheet
+Enter leaves ['Close', 'Close', 'Quick Replies', 'New reply', 'New reply', 'Add', 'Tapping a reply types it into the app in front on your Mac and presses Return.', 'ship it', 'Remove ship it', 'continue', 'Move continue up', 'Remove continue', 'yes', 'Move yes up', 'Remove yes', 'no', 'Move no up', 'Remove no', 'run the tests and fix what fails', 'Move run the tests and fix what fails up', 'Remove run the tests and fix what fails']
+keys: [('Emoji button', '[136,1124][189,1197]'), ('Space', '[189,1124][403,1197]'), ('.', '[403,1124][456,1197]'), ('Done', '[456,1124][537,1197]'), ('Back', '[21,1197][204,1260]'), ('Switch input method', '[336,1197][519,1260]')]
+key leaves ['Close', 'Close', 'Quick Replies', 'New reply', 'New reply', 'Add', 'Tapping a reply types it into the app in front on your Mac and presses Return.', 'go ahead', 'Remove go ahead', 'ship it', 'Move ship it up', 'Remove ship it', 'continue', 'Move continue up', 'Remove continue', 'yes', 'Move yes up', 'Remove yes', 'no', 'Move no up', 'Remove no', 'run the tests and fix what fails', 'Move run the tests and fix what fails up', 'Remove run the tests and fix what fails']
