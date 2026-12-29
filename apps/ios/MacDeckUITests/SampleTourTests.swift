@@ -96,7 +96,8 @@ final class SampleTourTests: XCTestCase {
         }
 
         XCUIDevice.shared.orientation = .landscapeLeft
-        sleep(3)
+        // The strip of buttons hides by itself after four seconds.
+        sleep(8)
         keep("7-landscape")
         XCUIDevice.shared.orientation = .portrait
     }
