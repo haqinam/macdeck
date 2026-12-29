@@ -1,0 +1,5 @@
+Performing Streamed Install
+Success
+
+-- 29 s
+DEVICE GONE
