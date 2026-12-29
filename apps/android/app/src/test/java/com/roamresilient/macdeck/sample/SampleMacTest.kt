@@ -57,6 +57,24 @@ class SampleMacTest {
         return socket to seen
     }
 
+    /** Dragging down sends a positive number, and brings back the earlier lines. */
+    @Test fun scrollsTheNote() {
+        val desktop = SampleDesktop()
+        val page = desktop.windows.first { it.app == SampleDesktop.App.NOTES }.frame.center
+        desktop.scroll(30f, page)
+        assertEquals(30f, desktop.noteScroll, 0f)
+        desktop.scroll(-50f, page)
+        assertEquals(0f, desktop.noteScroll, 0f)
+    }
+
+    @Test fun foldersHaveAges() {
+        val ages = remoteFolders().map { it.modifiedAt }
+        assertEquals(4, ages.distinct().size)
+        assertTrue(ages.all { java.time.Instant.parse(it).isBefore(java.time.Instant.now().minusSeconds(3600)) })
+    }
+
+    private fun remoteFolders() = runBlocking { remote.folder(null) }.entries.filter { it.isDirectory }
+
     @Test fun showsItsScreenAndFollowsThePointer() {
         val (socket, seen) = connect()
         assertEquals("open", seen.events.poll(5, TimeUnit.SECONDS))

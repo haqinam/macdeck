@@ -165,7 +165,7 @@ internal class SampleDesktop {
     }
 
     fun scroll(by: Float, point: Offset) {
-        if (windowAt(point)?.app == App.NOTES) noteScroll = (noteScroll - by).coerceIn(0f, 400f)
+        if (windowAt(point)?.app == App.NOTES) noteScroll = (noteScroll + by).coerceIn(0f, 400f)
     }
 
     // MARK: - Keyboard

@@ -39,6 +39,10 @@ internal class SampleDisk(folder: File, pictures: Map<String, () -> ByteArray>) 
                 // With no room left, the sample has fewer files.
             }
         }
+        // Last, because adding a file makes its folder new again.
+        root.listFiles { file -> file.isDirectory }?.sorted()?.forEachIndexed { index, folder ->
+            folder.setLastModified(System.currentTimeMillis() - (5 + index * 28) * 3_600_000L)
+        }
     }
 
     private fun text(text: String): () -> ByteArray = { text.toByteArray() }
