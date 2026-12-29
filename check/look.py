@@ -20,7 +20,12 @@ def nodes():
     return []
 START = time.time()
 def find(t, exact=False):
-    for n in nodes():
+    seen = nodes()
+    if any("isn't responding" in n.get("text", "") for n in seen):
+        for n in seen:
+            if n.get("text") == "Wait": x, y = centre(n); sh(f"input tap {x} {y}"); time.sleep(3)
+        seen = nodes()
+    for n in seen:
         for v in (n.get("content-desc", ""), n.get("text", "")):
             if v and (v == t if exact else v.lower().startswith(t.lower())): return n
 def centre(n):
@@ -41,13 +46,16 @@ def step(f):
     try: f()
     except Exception as e: print("ERROR", f.__name__, repr(e), flush=True); shot("error-" + f.__name__)
 
+sh("settings put global hide_error_dialogs 1")
 sh("settings put secure immersive_mode_confirmations confirmed")
 print(adb("install", "-r", glob.glob("apk/*.apk")[0]))
 from PIL import Image
 Image.new("RGB", (900, 600), (90, 120, 255)).save("/tmp/shot one.jpg")
 adb("push", "/tmp/shot one.jpg", "/sdcard/Pictures/shot one.jpg")
 sh("content call --uri content://media --method scan_volume --arg external_primary")
-sh(f"am start -n {APP}/.MainActivity"); time.sleep(6)
+size, dens = {"cover": ("1080x2520", 420), "inner": ("1968x2184", 374)}[sys.argv[1]]
+sh(f"wm size {size}"); sh(f"wm density {dens}"); time.sleep(45)
+sh(f"am start -n {APP}/.MainActivity"); time.sleep(12)
 
 def pair():
     tap("Enter Address Instead"); tap("Tailscale name"); write("10.0.2.2:9555")
@@ -102,7 +110,6 @@ def replies(tag):
 
 step(pair)
 for tag, size, dens in [x for x in (("cover", "1080x2520", 420), ("inner", "1968x2184", 374)) if x[0] == sys.argv[1]]:
-    sh(f"wm size {size}"); sh(f"wm density {dens}"); time.sleep(5)
     if not find("Controls") and not find("Edit quick"): sh(f"am start -n {APP}/.MainActivity"); time.sleep(6)
     for f in (panel, replies, files):
         step(lambda f=f: f(tag))

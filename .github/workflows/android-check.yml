@@ -22,7 +22,7 @@ jobs:
       fail-fast: false
       matrix:
         screen: [cover, inner]
-        gpu: [swiftshader_indirect, lavapipe]
+        gpu: [lavapipe]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

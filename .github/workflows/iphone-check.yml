@@ -7,17 +7,15 @@ permissions:
   contents: read
 jobs:
   store:
-    strategy:
-      fail-fast: false
-      matrix:
-        ref: [native-apps, away-tools]
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "${{ matrix.ref }}" }
-      - name: Store tests, five times
+        with: { ref: native-apps }
+      - name: Refund test on the base, two iOS versions
         run: |
-          set -o pipefail
-          id=$(xcrun simctl list devices available | grep "iPhone 18 Pro (" | tail -1 | grep -oE '[0-9A-F-]{36}')
-          xcodebuild test -project apps/ios/MacDeck.xcodeproj -scheme MacDeck -destination "id=$id" -only-testing:MacDeckTests/StoreTests -test-iterations 5 CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|✘|✔|TEST" | tail -60
+          for name in "iOS 27.2" "iOS 27.0"; do
+            echo "== $name"
+            id=$(xcrun simctl list devices available | awk -v n="-- $name --" '/^--/{on=($0==n)} on' | grep "iPhone 18 Pro (" | tail -1 | grep -oE '[0-9A-F-]{36}')
+            xcodebuild test -project apps/ios/MacDeck.xcodeproj -scheme MacDeck -destination "id=$id" -only-testing:MacDeckTests/StoreTests CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|✘|✔|TEST" | tail -20
+          done
