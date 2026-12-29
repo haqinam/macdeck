@@ -3,6 +3,7 @@ package com.roamresilient.macdeck.link
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.ConnectionPool
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
@@ -195,6 +196,8 @@ class MacRemote(private val address: String, private val token: String) {
             .writeTimeout(60, TimeUnit.SECONDS)
             // A command must never be sent twice.
             .retryOnConnectionFailure(false)
+            // So each request opens its own connection. A kept one may be closed on the other end by then, and that fails without a retry.
+            .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
             .proxy(Proxy.NO_PROXY)
             .build()
 
