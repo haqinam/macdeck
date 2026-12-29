@@ -1,7 +1,7 @@
 name: Android app
 on:
   push:
-    branches: [stay-connected-android, combined-android]
+    branches: [stay-connected-android, combined-android, play-store]
     paths: ["apps/android/**", ".github/workflows/android.yml"]
 concurrency:
   group: android-${{ github.ref }}
