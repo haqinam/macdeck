@@ -18,8 +18,8 @@ struct AccessTests {
 
     @Test func locksWhenTheTrialEnds() {
         let access = Access(trialStart: start, canBuy: true)
-        #expect(access.isOpen(at: after(days: 6.99)))
-        #expect(!access.isOpen(at: after(days: 7)))
+        #expect(access.isOpen(at: after(days: 2.99)))
+        #expect(!access.isOpen(at: after(days: 3)))
     }
 
     @Test func waitsForTheTrialToBeStarted() {
@@ -28,9 +28,9 @@ struct AccessTests {
 
     @Test func daysLeftCountsToday() {
         let access = Access(trialStart: start)
-        #expect(access.daysLeft(at: start) == 7)
-        #expect(access.daysLeft(at: after(days: 6.5)) == 1)
-        #expect(access.daysLeft(at: after(days: 7)) == nil)
+        #expect(access.daysLeft(at: start) == 3)
+        #expect(access.daysLeft(at: after(days: 2.5)) == 1)
+        #expect(access.daysLeft(at: after(days: 3)) == nil)
     }
 
     @Test func nobodyIsShutOutWithoutAWayToPay() {

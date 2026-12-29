@@ -27,7 +27,7 @@ A build works for 90 days. The version people see is `MARKETING_VERSION` in the 
 
 ## The unlock
 
-MacDeck is free to download. Everything works for 7 days, then the app locks until it's unlocked with one payment. The rules are in `Access.swift`. If the App Store can't be reached, nothing locks.
+MacDeck is free to download. Everything works for 3 days, then the app locks until it's unlocked with one payment. The rules are in `Access.swift`. If the App Store can't be reached, nothing locks.
 
 Builds from `scripts/testflight.sh` include everything, so testers never lose their way into their Mac. **Submit only a build made with `--app-store`.** Purchases in TestFlight are free, so that build is also the one to try buying with.
 
@@ -39,7 +39,7 @@ Before that, in App Store Connect:
    | Product ID | Name | Price |
    | --- | --- | --- |
    | `com.roamresilient.macdeck.unlock` | Unlock MacDeck | $4.99 |
-   | `com.roamresilient.macdeck.trial` | 7-day Trial | Free |
+   | `com.roamresilient.macdeck.trial` | 3-day Trial | Free |
 
    Apple's guideline 3.1.1 asks for a trial to be a free purchase with a name like this one.
 
@@ -59,7 +59,7 @@ Before that, in App Store Connect:
 
 Only external testing needs review. Fill in the bracketed part first.
 
-> MacDeck is a remote desktop app. It shows and controls the user's own Mac, which runs our free companion app. It has one non-consumable purchase, which unlocks the app after a free 7-day trial. There are no accounts, and we receive no data. The app mirrors the whole Mac and isn't tied to particular software.
+> MacDeck is a remote desktop app. It shows and controls the user's own Mac, which runs our free companion app. It has one non-consumable purchase, which unlocks the app after a free 3-day trial. There are no accounts, and we receive no data. The app mirrors the whole Mac and isn't tied to particular software.
 >
 > To review it, open MacDeck, tap Enter Address, and use this address and code: [address and code of a Mac or demo server you keep running during review].
 >

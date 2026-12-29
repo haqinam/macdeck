@@ -2,7 +2,7 @@ import Foundation
 
 /// Whether MacDeck is open to use: free for a week, then until it's unlocked.
 struct Access: Equatable {
-    static let trialDays = 7
+    static let trialDays = 3
 
     /// Builds for testers come with everything, so a test build never costs anyone their way into their Mac.
     var isTestBuild = false

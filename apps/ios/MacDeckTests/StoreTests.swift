@@ -27,7 +27,7 @@ struct StoreTests {
         try await session.buyProduct(identifier: Store.trialID)
         let store = Store(isTestBuild: false)
         await waitUntil { store.access.trialStart != nil && store.trial != nil }
-        #expect(store.isOpen && store.daysLeft == 7)
+        #expect(store.isOpen && store.daysLeft == 3)
         #expect(!store.canStartTrial)
     }
 
