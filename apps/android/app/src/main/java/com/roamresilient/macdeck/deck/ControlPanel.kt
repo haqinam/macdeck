@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.Coffee
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPasteGo
 import androidx.compose.material.icons.rounded.DesktopWindows
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Monitor
@@ -49,6 +50,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.SpeakerPhone
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
@@ -105,6 +107,7 @@ import com.roamresilient.macdeck.design.Pressable
 import com.roamresilient.macdeck.design.stageMotion
 import com.roamresilient.macdeck.link.MacSession
 import com.roamresilient.macdeck.link.MacState
+import com.roamresilient.macdeck.stage.StageControls
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -138,6 +141,7 @@ fun ControlPanel(modifier: Modifier = Modifier) {
                 Arrangement.spacedBy(14.dp),
             ) {
                 Dock(menu, { menu = it }) { showsAllApps = true }
+                QuickReplies(edge)
                 Row(Modifier.padding(horizontal = edge), Arrangement.spacedBy(10.dp)) {
                     LevelBar(
                         if (state?.muted == true) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp, "Volume",
@@ -238,11 +242,14 @@ private fun Windows() {
 @Composable
 private fun Actions(showsDisplays: Boolean, onDisplays: (Boolean) -> Unit) {
     val session = LocalSession.current
-    val screen = LocalControls.current.screen
+    val controls = LocalControls.current
+    val screen = controls.screen
     val clipboard = LocalClipboardManager.current
     val keepsAwake = session.state?.caffeinate == true
     val displays = session.state?.displays.orEmpty()
 
+    Tile("Files", Icons.Rounded.Folder) { controls.tool = StageControls.Tool.FILES }
+    Tile("Commands", Icons.Rounded.Terminal) { controls.tool = StageControls.Tool.COMMANDS }
     Tile("Spotlight", Icons.Rounded.Search) { session.shortcut("spotlight") }
     Tile("Mission Control", Icons.Rounded.AutoAwesomeMosaic, name = "Windows") { session.gesture("mission_control") }
     Tile("Screenshot", Icons.Rounded.ScreenshotMonitor) { session.shortcut("screenshot_ui") }

@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager.LayoutParams
 import androidx.activity.ComponentActivity
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -19,7 +20,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.roamresilient.macdeck.app.AppModel
+import com.roamresilient.macdeck.app.Files
 import com.roamresilient.macdeck.app.LocalControls
+import com.roamresilient.macdeck.app.LocalFiles
 import com.roamresilient.macdeck.app.LocalSession
 import com.roamresilient.macdeck.app.LocalStore
 import com.roamresilient.macdeck.app.RootView
@@ -30,6 +33,16 @@ class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
     private val pin = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         model.lock.finish(it.resultCode == RESULT_OK)
+    }
+    // Here rather than on the stage, because the app may lock itself while one of these is open.
+    private val photos = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(20)) { model.files.send(it) }
+    private val documents = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { model.files.send(it) }
+    private val files by lazy {
+        Files(
+            model.files,
+            pickPhotos = { photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            pickFiles = { documents.launch(arrayOf("*/*")) },
+        )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,6 +69,7 @@ class MainActivity : ComponentActivity() {
                 LocalSession provides model.session,
                 LocalControls provides model.controls,
                 LocalStore provides model.store,
+                LocalFiles provides files,
             ) {
                 MacDeckTheme { RootView(isLocked = model.lock.isLocked, onUnlock = { model.lock.unlock(this, pin::launch) }) }
             }

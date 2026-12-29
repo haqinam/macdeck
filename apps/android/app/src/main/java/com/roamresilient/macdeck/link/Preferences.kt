@@ -17,6 +17,7 @@ class Preferences(private val store: SharedPreferences) {
     var raisesKeyboard by flag(true)
     var smoothMotion by flag(true)
     var requiresUnlock by flag(false)
+    var newestFilesFirst by flag(false)
 
     private fun flag(default: Boolean) =
         Saved(default, { key, value -> store.getBoolean(key, value) }, { key, value -> store.edit().putBoolean(key, value).apply() })

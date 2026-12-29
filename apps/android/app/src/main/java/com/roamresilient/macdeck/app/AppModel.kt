@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.roamresilient.macdeck.deck.FileBrowser
 import com.roamresilient.macdeck.link.LiveSession
 import com.roamresilient.macdeck.link.MacSession
 import com.roamresilient.macdeck.link.Preferences
@@ -15,6 +16,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     val preferences = Preferences(app.getSharedPreferences("preferences", Context.MODE_PRIVATE))
     val session: MacSession = LiveSession(app, viewModelScope, preferences)
     val controls = StageControls()
+    val files = FileBrowser(app, viewModelScope, session)
     val store = PlayStore(app)
     private var isVisible = false
     val lock = AppLock(isLocked = preferences.requiresUnlock) { if (isVisible) session.becomeActive() }
