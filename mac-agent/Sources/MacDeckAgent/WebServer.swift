@@ -45,6 +45,8 @@ final class WebServer {
     @Guarded private var volumeTarget: Int?
     @Guarded private var stateIsQueued = false
     @Guarded private var networkCheckIsQueued = false
+    /// Used on the network queue.
+    private var networkChanges = NetworkChanges()
 
     /// Called on any queue when the Mac's addresses change.
     var onNetworkChange: ((NetworkInfo) -> Void)?
@@ -132,9 +134,21 @@ final class WebServer {
         networkQueue.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self else { return }
             self.networkCheckIsQueued = false
+            self.networkChanges.checked(TailscaleDiscovery.addresses(), at: ProcessInfo.processInfo.systemUptime)
             self.networkInfo = TailscaleDiscovery.discover(port: Int(self.port))
             self.onNetworkChange?(self.networkInfo)
             self.broadcastState()
+        }
+    }
+
+    /// Runs on the network queue. Tailscale's tool saves the VPN settings again each time it runs, which macOS reports
+    /// as another network change. Checking on every report would go on forever, and grow macOS's own processes with it.
+    private func networkMayHaveChanged() {
+        switch networkChanges.reported(TailscaleDiscovery.addresses(), at: ProcessInfo.processInfo.systemUptime) {
+        case .ignore: break
+        case .check: refreshNetworkInfo(after: 1)
+        case .lookAgain(let wait):
+            networkQueue.asyncAfter(deadline: .now() + wait) { [weak self] in self?.networkMayHaveChanged() }
         }
     }
 
@@ -160,7 +174,7 @@ final class WebServer {
         assistant.start()
         dialogs.start()
         // Tailscale can come up, move or go away long after launch.
-        pathMonitor.pathUpdateHandler = { [weak self] _ in self?.refreshNetworkInfo(after: 1) }
+        pathMonitor.pathUpdateHandler = { [weak self] _ in self?.networkMayHaveChanged() }
         pathMonitor.start(queue: networkQueue)
     }
 
@@ -289,8 +303,11 @@ final class WebServer {
 
     private func reportRoutes() {
         let now = ProcessInfo.processInfo.systemUptime
-        for client in activeClients() where client.drawsCursor && now - client.lastRouteCheck > 12 {
-            client.lastRouteCheck = now
+        for client in activeClients() where client.drawsCursor && now >= client.nextRouteCheck {
+            // A connection usually starts on a relay and goes direct within seconds. After that it rarely changes,
+            // and every check has a cost: see networkMayHaveChanged.
+            client.routeChecks += 1
+            client.nextRouteCheck = now + (client.routeChecks < 3 ? 15 : 300)
             networkQueue.async { [weak client] in
                 guard let client, let route = TailscaleDiscovery.route(to: client.remoteHost) else { return }
                 client.sendJSON(["t": "route", "direct": route.direct, "relay": route.relay])
@@ -1322,7 +1339,8 @@ final class WSClient {
     /// The video format it asked for.
     var codec = "auto"
     var lastPointerInput = 0
-    var lastRouteCheck: TimeInterval = 0
+    var nextRouteCheck: TimeInterval = 0
+    var routeChecks = 0
     var lastPausedNotice: TimeInterval = 0
     var heldKeys: Set<String> = []
     var heldButtons: Set<String> = []
