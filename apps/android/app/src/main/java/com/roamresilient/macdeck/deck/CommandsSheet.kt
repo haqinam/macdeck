@@ -61,10 +61,11 @@ fun CommandsSheet(onDismiss: () -> Unit) {
     // Not kept when the screen is locked: coming back must not run a command again.
     var page by remember { mutableStateOf<CommandPage?>(null) }
     var draft by rememberSaveable { mutableStateOf("") }
-    val typed = SavedLists.plain(draft)
     LaunchedEffect(Unit) { session.refreshLists() }
 
+    // Reads the draft when it's called: the keyboard's key can hold on to an earlier copy of this function.
     fun runDraft() {
+        val typed = SavedLists.plain(draft)
         if (typed.isNotEmpty()) page = CommandPage.Output(Command(typed, typed))
     }
 
@@ -72,7 +73,7 @@ fun CommandsSheet(onDismiss: () -> Unit) {
         SheetBody(14.dp) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 GlassField(draft, { draft = it }, "Type a command", Modifier.weight(1f), isAddress = true, onDone = ::runDraft)
-                RoundButton("Run", Icons.Rounded.PlayArrow, typed.isNotEmpty(), ::runDraft)
+                RoundButton("Run", Icons.Rounded.PlayArrow, SavedLists.plain(draft).isNotEmpty(), ::runDraft)
             }
             Text(
                 "Runs in your home folder, without opening Terminal. Your Mac stops it after 20 seconds.",
