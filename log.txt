@@ -1,0 +1,13 @@
+Performing Streamed Install
+Success
+
+-- 101 s
+ok   paired
+-- 170 s
+ok   run panel shows replies
+FAIL Enter runs a command
+MISSING Run ['Open features menu', 'Sticker Keyboard', 'GIF Keyboard', 'Clipboard', 'Settings', 'Theme settings', 'Use voice typing', 'q', '1', 'w', '2', 'e']
+runs: 1
+ok   command ran once
+ok   failure is said
+crashes: 
