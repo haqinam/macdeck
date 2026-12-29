@@ -6,11 +6,24 @@ final class SampleTourTests: XCTestCase {
 
     override func setUp() { continueAfterFailure = true }
 
+    /// Every screen, because an iPhone Duo has two.
     private func keep(_ name: String) {
-        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        picture.name = name
-        picture.lifetime = .keepAlways
-        add(picture)
+        for (index, screen) in XCUIScreen.screens.enumerated() {
+            let picture = XCTAttachment(screenshot: screen.screenshot())
+            picture.name = index == 0 ? name : "\(name)-screen\(index + 1)"
+            picture.lifetime = .keepAlways
+            add(picture)
+        }
+    }
+
+    /// Folds an iPhone Duo, 180 degrees being flat. Looked up by name, because older Xcodes don't have it.
+    private func fold(to degrees: Double) -> Bool {
+        guard XCUIDevice.shared.responds(to: NSSelectorFromString("hinge")),
+              let hinge = XCUIDevice.shared.value(forKey: "hinge") as? NSObject,
+              hinge.responds(to: NSSelectorFromString("setAngle:")) else { return false }
+        hinge.setValue(degrees * .pi / 180, forKey: "angle")
+        sleep(3)
+        return true
     }
 
     /// Goes on without it, so one missing button doesn't cost the pictures after it.
@@ -32,6 +45,13 @@ final class SampleTourTests: XCTestCase {
         guard press("Try a Sample Mac") else { return }
         sleep(9)
         keep("1-stage")
+
+        if fold(to: 120) {
+            keep("1-half")
+            _ = fold(to: 0)
+            keep("1-closed")
+            _ = fold(to: 180)
+        }
 
         if press("Keyboard") {
             sleep(2)
