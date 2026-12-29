@@ -1077,6 +1077,9 @@ final class WebServer {
                 client.sendJSON(["t": "toast", "level": "success", "message": paste ? "Pasted to Mac" : "Copied to Mac clipboard"])
                 broadcastState()
             }
+        case "sys.update" where SystemController.isDownload:
+            SystemController.openDownloadPage()
+            broadcastToast(level: "info", message: "The download page is open on your Mac.")
         case "sys.update":
             broadcastToast(level: "info", message: "Updating MacDeck on Mac (~15s)… reconnecting automatically.")
             system.triggerSelfUpdate { [weak self] in

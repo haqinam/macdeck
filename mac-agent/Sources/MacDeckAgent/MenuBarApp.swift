@@ -76,6 +76,11 @@ final class AppController: ObservableObject {
     }
 
     func update() {
+        if SystemController.isDownload {
+            SystemController.openDownloadPage()
+            say("Download the new version and put it in Applications.")
+            return
+        }
         statusMessage = "Updating MacDeck. It reopens by itself."
         system.triggerSelfUpdate {
             DispatchQueue.main.async { [weak self] in self?.say("The update didn't finish. This version keeps working.") }
