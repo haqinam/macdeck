@@ -6,7 +6,7 @@
 - Price: free for 3 days with everything included, then $4.99 (US) once. No subscription. The Mac app is free.
 - Needs: a Mac with macOS 13 or later, an iPhone or iPad with iOS or iPadOS 26 or later, and Tailscale (a separate app) on both.
 - iPhone Duo: half open, the Mac's screen is above the fold and a trackpad or Mac keyboard below. Open flat it shows the whole desktop. Closed, it works on the outer screen. An iPhone Duo is not required.
-- Features: live screen, trackpad, full Mac keyboard, app switching, window arranging, volume and brightness, copy and paste between devices, Mac sound, file browsing and transfer, saved Terminal commands, quick replies, and a sample Mac to try without a Mac.
+- Features: live screen, trackpad, full Mac keyboard, a grid of the Mac's own apps to open or switch to with a tap, window arranging, volume and brightness, copy and paste between devices, Mac sound, file browsing and transfer, saved Terminal commands, quick replies, and a sample Mac to try without a Mac.
 - Privacy: no accounts, ads, analytics or tracking. The connection goes between the user's own devices, encrypted by Tailscale.
 - Limits: the Mac has to be on, awake and signed in. After a restart someone has to enter the password at the Mac before MacDeck can open.
 - MacDeck is independent. It isn't made or endorsed by Apple, Tailscale or NVIDIA.

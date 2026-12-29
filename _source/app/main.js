@@ -1,5 +1,6 @@
 import { startTry } from './try.js'
 import { startShots } from './shots.js'
+import { startDeck } from './deck.js'
 const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches, small = matchMedia('(max-width: 820px)').matches || (navigator.deviceMemory || 8) < 4
 const section = document.querySelector('.stage'), canvas = section.querySelector('canvas'), words = [...section.querySelectorAll('.say')]
 const fonts = Promise.all([document.fonts.load('600 16px Inter'), document.fonts.load('400 16px Inter')]).catch(() => {})
@@ -22,6 +23,6 @@ if (gl()) {
     section.addEventListener('click', e => { if (!e.target.closest('a')) stage.tap() })
   }).catch(e => { console.error(e); section.classList.remove('live') })
 }
-fonts.then(() => { startTry(document.querySelector('.try'), quiet); startShots(quiet) })
+fonts.then(() => { startTry(document.querySelector('.try'), quiet); startShots(quiet); startDeck(document.querySelector('.deck'), quiet) })
 // Sections rise into place once.
 if (!quiet) { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }), { rootMargin: '0px 0px -12% 0px' }); document.querySelectorAll('[data-rise]').forEach(e => { e.classList.add('rise'); io.observe(e) }) }

@@ -6,7 +6,7 @@
 - Price: free for 3 days with everything included, then $4.99 (US) once. No subscription. The Mac app is free.
 - Needs: a Mac with macOS 13 or later, an iPhone or iPad with iOS or iPadOS 26 or later, and Tailscale (a separate app) on both.
 - iPhone Duo: half open, the Mac's screen is above the fold and a trackpad or Mac keyboard below. Open flat it shows the whole desktop. Closed, it works on the outer screen. An iPhone Duo is not required.
-- Features: live screen, trackpad, full Mac keyboard, app switching, window arranging, volume and brightness, copy and paste between devices, Mac sound, file browsing and transfer, saved Terminal commands, quick replies, and a sample Mac to try without a Mac.
+- Features: live screen, trackpad, full Mac keyboard, a grid of the Mac's own apps to open or switch to with a tap, window arranging, volume and brightness, copy and paste between devices, Mac sound, file browsing and transfer, saved Terminal commands, quick replies, and a sample Mac to try without a Mac.
 - Privacy: no accounts, ads, analytics or tracking. The connection goes between the user's own devices, encrypted by Tailscale.
 - Limits: the Mac has to be on, awake and signed in. After a restart someone has to enter the password at the Mac before MacDeck can open.
 - MacDeck is independent. It isn't made or endorsed by Apple, Tailscale or NVIDIA.
@@ -39,6 +39,13 @@ This phone controls the sample Mac next to it. Slide on its trackpad, tap to cli
 
 What’s on your Mac is on your phone, with the Mac’s sound if you want it. Copy on one and paste on the other. If the connection drops, MacDeck keeps trying until your Mac answers, and you don’t pair again.
 
+### Every app on your Mac, a tap away.
+
+Your Mac’s own apps show up on your phone with their names and icons, whether that’s Safari, Mail, Slack or Xcode. Tap one and it opens at home. Running apps wait in a row, and holding one lets you hide or quit it.
+
+**Open App**Apps on your Mac
+Tap an app to try it. These are sample apps with icons we drew. On your phone you’ll see your own.
+
 ### Half open, it’s a tiny laptop.
 
 The Mac stays above the fold. Below it you get a trackpad, or a full Mac keyboard with esc, tab, arrows and ⌘. Tap ⌘ once for the next key, or twice to keep it on. The line of light in the fold shows how the connection is doing.
@@ -47,7 +54,7 @@ The Mac stays above the fold. Below it you get a trackpad, or a full Mac keyboar
 
 - Files: Browse your Mac’s folders, open what you need, and send photos and files back.
 
-- Controls: Switch apps, arrange windows, and change the volume and brightness.
+- Controls: Arrange windows, play and pause, and change the volume and brightness.
 
 - Commands: Save the Terminal commands you use most and run them with one tap.
 
@@ -326,7 +333,7 @@ Apple’s iPhone Mirroring goes the other way: it shows your iPhone on your Mac.
 
 - **Type.** The Mac keyboard has esc, tab, arrows and ⌘, so shortcuts work.
 
-- **Switch apps and arrange windows,** and change the Mac’s volume and brightness.
+- **Open and switch apps** from a grid with your Mac’s own icons, arrange windows, and change the Mac’s volume and brightness.
 
 - **Get your files.** Browse the Mac’s folders, open what you need, and send photos and files back.
 
