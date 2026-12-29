@@ -13,16 +13,18 @@ mkdir -p "$OUT"
 cd "$ROOT_DIR/apps/ios"
 STATUS=0
 
-pick() { # pick <name pattern>: the newest iOS, and the newest devices of that name it supports
+pick() { # pick <name pattern>: the newest iOS that has such a device, and its newest devices
   xcrun simctl list runtimes -j | python3 -c '
-import json, re, subprocess, sys
+import json, re, sys
 ready = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["name"].startswith("iOS")]
-newest = max(ready, key=lambda r: [int(n) for n in r["version"].split(".")])
-# A fresh Mac sometimes lists no devices for a runtime that works.
-known = newest["supportedDeviceTypes"] or json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devicetypes", "-j"]))["devicetypes"]
-kinds = [t for t in known if re.search(sys.argv[1], t["name"])]
-kinds.sort(key=lambda t: [int(n) for n in re.findall(r"\d+", t["name"])])
-print(newest["identifier"], *(k["identifier"] for k in reversed(kinds[-3:])))' "$1"
+ready.sort(key=lambda r: [int(n) for n in r["version"].split(".")])
+# Some versions of iOS are only for certain devices, so the newest one may not have this one.
+for runtime in reversed(ready):
+    kinds = [t for t in runtime["supportedDeviceTypes"] if re.search(sys.argv[1], t["name"])]
+    if kinds:
+        kinds.sort(key=lambda t: [int(n) for n in re.findall(r"\d+", t["name"])])
+        print(runtime["identifier"], *(k["identifier"] for k in reversed(kinds[-3:])))
+        break' "$1"
 }
 make_device() { # make_device <name> <name pattern>. The simulator service can take a while on a fresh Mac.
   local runtime types type
