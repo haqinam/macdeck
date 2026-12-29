@@ -5,7 +5,6 @@ name: Mac app
 on:
   push:
     branches: [check-apple-silicon]
-    paths: ["mac-agent/**", "scripts/test-*.sh", "apps/ios/**", ".github/workflows/mac.yml"]
 concurrency:
   group: mac-${{ github.ref }}
   cancel-in-progress: true
