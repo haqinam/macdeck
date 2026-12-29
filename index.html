@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Get MacDeck for Mac</title>
-<meta name="description" content="Install the free Mac app and pair your iPhone or iPad.">
+<title>MacDeck: your Mac, in your hand</title>
+<meta name="description" content="See and control your Mac from iPhone, iPhone Duo and iPad, at home or away.">
 <meta name="theme-color" content="#0a0b1c">
-<link rel="canonical" href="https://macdeck.net/download">
-<meta property="og:title" content="Get MacDeck for Mac">
-<meta property="og:description" content="Install the free Mac app and pair your iPhone or iPad.">
-<meta property="og:url" content="https://macdeck.net/download">
+<link rel="canonical" href="https://macdeck.net/">
+<meta property="og:title" content="MacDeck: your Mac, in your hand">
+<meta property="og:description" content="See and control your Mac from iPhone, iPhone Duo and iPad, at home or away.">
+<meta property="og:url" content="https://macdeck.net/">
 <meta property="og:type" content="website">
 
 <link rel="icon" href="/favicon.png">
@@ -17,7 +17,7 @@
 <link rel="preload" href="/fonts/instrument.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<body class="home">
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar"><nav aria-label="Main">
 <a class="brand" href="/"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M7.5 17 8.6 5.6h14.8L24.500 17z" fill="url(#mk)" stroke="#fff" stroke-opacity=".7"/><path d="M7.500 18h17l3.200 8.400H4.300z" fill="#fff" fill-opacity=".16" stroke="#fff" stroke-opacity=".45"/><path d="M6.500 17.500h19" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/><defs><linearGradient id="mk" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8f9bff"/><stop offset=".5" stop-color="#b06be0"/><stop offset="1" stop-color="#ff9a6a"/></linearGradient></defs></svg>MacDeck</a>
@@ -26,21 +26,74 @@
 <a href="/support">Support</a>
 <a class="pill" href="/download"><span>Get the </span>Mac app</a>
 </nav></header>
-<main id="main" class="text">
-<h1>Get MacDeck for Mac</h1>
-<p class="lead">This free app sits in your Mac’s menu bar and connects it to MacDeck on your iPhone or iPad.</p>
-<!-- When the Mac app is out, swap this note for: <p><a class="button" href="https://github.com/haqinam/macdeck/releases/latest/download/MacDeck.zip">Download for Mac</a></p> -->
-<div class="note"><p><b>The download opens here soon.</b> The first public version is almost ready. The iPhone and iPad app, MacDeck Remote, is on its way to the App Store.</p></div>
-<p class="small">Needs macOS 13 or later. The iPhone and iPad app needs iOS or iPadOS 26 or later.</p>
-<h2>Set up</h2>
-<ol>
-<li>Install <a href="https://tailscale.com/download">Tailscale</a> on your Mac and on your iPhone or iPad, and sign in with the same account. It connects them privately, at home or away.</li>
-<li>Download MacDeck on your Mac, open the zip, and move MacDeck to Applications. Then open it.</li>
-<li>Allow <b>Screen Recording</b> and <b>Accessibility</b> when macOS asks. MacDeck needs them to show the screen and move the pointer. macOS may ask you to quit and reopen it.</li>
-<li>Click MacDeck in the Mac’s menu bar, and scan its code with MacDeck on your iPhone or iPad.</li>
-</ol>
-<p>No Mac nearby? Tap <b>Try a Sample Mac</b> in the app.</p>
-<p>Something not working? See <a href="/support">Support</a>.</p>
+<main id="main">
+<section class="stage" data-bleed>
+<div class="hold">
+<canvas aria-hidden="true"></canvas>
+<div class="say"><h1>Your Mac, in&nbsp;your&nbsp;hand.</h1><p>See and control your Mac from iPhone Duo, iPhone and iPad. At home, or anywhere you have a connection.</p><p class="acts"><a class="button" href="/download">Get the Mac app</a><a class="button ghost" href="#try">Try it right here</a></p></div>
+<div class="say"><h2>Touch here. It&nbsp;happens there.</h2><p>Slide a finger on the Duo and your Mac’s pointer follows. Tap, and the Mac clicks.</p></div>
+<div class="say"><h2>Open it for the full&nbsp;picture.</h2><p>Your whole desktop on the 7.6-inch display. Pinch to look closer.</p></div>
+<div class="say"><h2>Close it and keep&nbsp;going.</h2><p>The outer screen still has the picture, the trackpad and every key.</p></div>
+<div class="hint" aria-hidden="true"></div>
+</div>
+</section>
+
+<section class="try wrap" id="try">
+<div class="head" data-rise><h2>Go ahead, use&nbsp;it.</h2><p>This phone controls the sample Mac next to it. Slide on its trackpad, tap to click, switch apps, or type a note.</p></div>
+<div class="pair" data-rise>
+<figure class="mac"><div class="lid"><canvas width="1512" height="982" role="img" aria-label="A sample Mac desktop with Notes, Music and Files"></canvas></div><div class="foot2"></div></figure>
+<div class="phone" role="group" aria-label="Phone controls for the sample Mac">
+<canvas width="1512" height="982" aria-hidden="true"></canvas>
+<div class="crease"></div>
+<div class="pad" tabindex="0" role="application" aria-label="Trackpad. Use the arrow keys to move and Return to click."><i></i></div>
+<div class="apps"><button data-app="files" aria-label="Open Files"></button><button data-app="notes" aria-label="Open Notes"></button><button data-app="music" aria-label="Open Music"></button><button data-app="terminal" aria-label="Open Terminal"></button></div>
+<div class="keys">
+<button data-do="left" aria-label="Window to the left half"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M4 6h8v12H4z" class="f"/></svg></button>
+<button data-do="right" aria-label="Window to the right half"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M12 6h8v12h-8z" class="f"/></svg></button>
+<button data-do="play" aria-label="Pause music"><svg viewBox="0 0 24 24"><path d="M5 6l8 6-8 6zM16 6v12M20 6v12"/></svg></button>
+<button data-do="light" aria-label="Light appearance" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/></svg></button>
+</div>
+<input type="text" maxlength="240" placeholder="Type on the Mac" aria-label="Type on the sample Mac" autocomplete="off">
+</div>
+</div>
+</section>
+
+<div id="features">
+<!--desk-->
+<section class="shot" data-rise><div class="wrap"><h2>One desktop. Two&nbsp;screens.</h2><p>What’s on your Mac is on your phone, with the Mac’s sound if you want it. Copy on one and paste on the other. If the connection drops, MacDeck keeps trying until your Mac answers, and you don’t pair again.</p></div></section>
+<!--/desk-->
+<!--keys-->
+<section class="shot flip" data-rise><div class="wrap"><h2>Half open, it’s a tiny&nbsp;laptop.</h2><p>The Mac stays above the fold. Below it you get a trackpad, or a full Mac keyboard with esc, tab, arrows and ⌘. Tap ⌘ once for the next key, or twice to keep it on. The line of light in the fold shows how the connection is doing.</p></div></section>
+<!--/keys-->
+<!--trio-->
+<section class="shot" data-rise><div class="wrap"><h2>More than a remote&nbsp;screen.</h2><dl class="list">
+<div><dt>Files</dt><dd>Browse your Mac’s folders, open what you need, and send photos and files back.</dd></div>
+<div><dt>Controls</dt><dd>Switch apps, arrange windows, and change the volume and brightness.</dd></div>
+<div><dt>Commands</dt><dd>Save the Terminal commands you use most and run them with one tap.</dd></div>
+<div><dt>Quick replies</dt><dd>Send “Yes, go ahead” to whatever is waiting on your Mac.</dd></div>
+</dl></div></section>
+<!--/trio-->
+<!--pad-->
+<section class="shot flip" data-rise><div class="wrap"><h2>iPad gets the whole&nbsp;desk.</h2><p>Touch the Mac’s screen directly, or use the iPad as a trackpad with the gestures you know. Attach a keyboard and your shortcuts go to the Mac. Apple Pencil points as precisely as a mouse.</p></div></section>
+<!--/pad-->
+</div>
+
+<section class="ask wrap" data-rise><h2>Ask Your&nbsp;Mac</h2><p class="big">“Find last week’s invoice and put it on the desktop.”</p><p>Describe a task and watch your Mac do it. MacDeck shows the plan and asks before it clicks, types or runs anything. This part is optional and experimental. It uses NVIDIA’s open-source NOCA, which you install yourself, and an AI model you choose. <a href="/ask">See what it takes</a></p></section>
+
+<section class="private" data-rise><div class="wrap"><div class="wire" aria-hidden="true"><span>Your Mac</span><i></i><span>Your iPhone</span></div><h2>Nothing in&nbsp;between.</h2><p>Your screen, files and typing go straight between your own devices, encrypted by Tailscale. MacDeck has no accounts, no ads and no tracking, and we don’t collect any data from the apps. You can also have it ask for Face ID each time it opens. <a href="/privacy">Read the privacy policy</a></p></div></section>
+
+<section class="price wrap" id="price" data-rise><div><h2>$4.99. Once.</h2><p>Download it free and use everything for 3 days. Then one payment unlocks it for good. There’s no subscription, and the Mac app is free.</p><p class="small">US price. The App Store shows the price in your currency.</p></div>
+<div class="need"><h3>What you need</h3><ul><li>A Mac with macOS 13 or later</li><li>An iPhone or iPad with iOS or iPadOS 26 or later</li><li><a href="https://tailscale.com/download">Tailscale</a> on both, a separate app that connects them privately</li></ul></div></section>
+
+<section class="faq wrap" data-rise><h2>Good to know</h2>
+<details><summary>When can I get it?</summary><p>MacDeck Remote for iPhone and iPad is on its way to the App Store. The Mac app’s download opens on <a href="/download">its page</a> at the same time.</p></details>
+<details><summary>Does it work away from home?</summary><p>Yes. Tailscale links your Mac and your phone over any internet connection, without opening ports on your router. The Mac has to be on, awake and signed in.</p></details>
+<details><summary>What happens if my Mac restarts?</summary><p>It waits for your password before any app can open. Sign in at the Mac once, and MacDeck opens by itself. MacDeck keeps a plugged-in Mac awake in the meantime.</p></details>
+<details><summary>Do I need an iPhone Duo?</summary><p>No. MacDeck works on any iPhone or iPad that runs iOS or iPadOS 26. The Duo adds the half-open laptop view.</p></details>
+<details><summary>Can I try it without a Mac?</summary><p>Yes. The app has a sample Mac inside. Tap Try a Sample Mac.</p></details>
+</section>
+
+<section class="end"><h2>Leave the Mac on the&nbsp;desk.</h2><p><a class="button" href="/download">Get the Mac app</a></p></section>
 
 </main>
 <footer class="foot">
@@ -48,5 +101,6 @@
 <nav aria-label="Footer"><a href="/download">Mac app</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://github.com/haqinam/macdeck">Source code</a><a href="mailto:support@macdeck.net">support@macdeck.net</a></nav></div>
 <p>MacDeck is an independent app. It isn’t made or endorsed by Apple, Tailscale or NVIDIA. Mac, macOS, iPhone, iPhone Duo, iPad, Face ID, Mission Control and Spotlight are trademarks of Apple Inc.</p>
 </footer>
+<script type="module" src="/js/main.js"></script>
 </body>
 </html>

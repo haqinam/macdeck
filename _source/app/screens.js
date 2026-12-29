@@ -107,6 +107,7 @@ export function desktop(c, S, papers = {}) {
   text(c, 'Tue Jun 9  9:41 AM', MAC.w - 20, 9, 14, { weight: 500, align: 'right' }); ['BatteryMedium', 'Wifi', 'Volume2'].forEach((n, i) => icon(c, n, MAC.w - 190 - i * 34, 17, 18))
   const d = dockAt(0); box(c, d.x - 13, d.y - 8, 290 + 26, 84, 26, `rgba(255,255,255,${D ? .17 : .38})`, 'rgba(255,255,255,.25)')
   appNames.forEach((a, i) => { const p = dockAt(i); appIcon(c, a, p.x, p.y, p.s); if (S.windows.some(w => w.app === a)) { c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(p.x + 31, p.y + 67, 2, 0, 7); c.fill() } })
+  if (S.pointer) arrow(c, S.pointer.x, S.pointer.y, 2)
 }
 export function arrow(c, x, y, s = 1) {
   c.save(); c.translate(x - 2 * s, y - 2 * s); c.scale(s, s); c.beginPath();[[2, 2], [2, 18.5], [6, 14.8], [8.7, 21], [11.6, 19.7], [9, 13.8], [14.4, 13.6]].forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath()

@@ -6,6 +6,10 @@ const root = dirname(fileURLToPath(import.meta.url)), out = join(root, 'dist')
 rmSync(out, { recursive: true, force: true }); mkdirSync(out)
 cpSync(join(root, 'public'), out, { recursive: true })
 cpSync(join(root, 'src/style.css'), join(out, 'style.css'))
+import { build } from 'esbuild'
+if (existsSync(join(root, 'app'))) await build({ entryPoints: [join(root, 'app/main.js')], bundle: true, splitting: true, minify: true, format: 'esm', target: 'es2022', outdir: join(out, 'js'), entryNames: '[name]', chunkNames: '[name]-[hash]' })
+// Pictures appear once they are rendered. Until then their section shows words only.
+const pictures = html => html.replace(/<figure>\{\{(\w+)\|(.*?)\}\}<\/figure>/g, (_, n, alt) => existsSync(join(root, `public/img/${n}-2400.avif`)) ? `<figure><picture><source type="image/avif" srcset="/img/${n}-1200.avif 1200w, /img/${n}-2400.avif 2400w" sizes="100vw"><img src="/img/${n}-1600.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="${alt}"></picture></figure>` : '')
 const mark = '<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M7.5 17 8.6 5.6h14.8L24.500 17z" fill="url(#mk)" stroke="#fff" stroke-opacity=".7"/><path d="M7.500 18h17l3.200 8.400H4.300z" fill="#fff" fill-opacity=".16" stroke="#fff" stroke-opacity=".45"/><path d="M6.500 17.500h19" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/><defs><linearGradient id="mk" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8f9bff"/><stop offset=".5" stop-color="#b06be0"/><stop offset="1" stop-color="#ff9a6a"/></linearGradient></defs></svg>'
 const layout = ({ title, description, path, body, home, head = '', foot = '' }) => `<!doctype html>
 <html lang="en">
@@ -55,7 +59,7 @@ const pages = [
   ['404', 'Page not found', 'This page doesn’t exist.'],
 ]
 for (const [name, title, description] of pages) writeFileSync(join(out, name + '.html'), layout({ title, description, path: '/' + name, body: readFileSync(join(root, `src/${name}.html`), 'utf8') }))
-if (existsSync(join(root, 'src/home.html'))) writeFileSync(join(out, 'index.html'), layout({ home: true, title: 'MacDeck: your Mac, in your hand', description: 'See and control your Mac from iPhone, iPhone Duo and iPad, at home or away.', path: '/', body: readFileSync(join(root, 'src/home.html'), 'utf8'), foot: '<script type="module" src="/app.js"></script>\n' }))
+if (existsSync(join(root, 'src/home.html'))) writeFileSync(join(out, 'index.html'), layout({ home: true, title: 'MacDeck: your Mac, in your hand', description: 'See and control your Mac from iPhone, iPhone Duo and iPad, at home or away.', path: '/', body: pictures(readFileSync(join(root, 'src/home.html'), 'utf8')), foot: '<script type="module" src="/js/main.js"></script>\n' }))
 else writeFileSync(join(out, 'index.html'), readFileSync(join(out, 'download.html')))
 // The old address of the support page.
 writeFileSync(join(out, 'help.html'), '<!doctype html><meta charset="utf-8"><title>MacDeck Support</title><link rel="canonical" href="https://macdeck.net/support"><meta http-equiv="refresh" content="0;url=/support"><a href="/support">MacDeck Support</a>')

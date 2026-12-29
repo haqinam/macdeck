@@ -1,6 +1,6 @@
 // The folding Duo and the Mac behind it, in one scene that follows the scroll.
 import * as T from 'three'
-import { render, LAPTOP, CLOSED, MAC, sample } from './screens.js'
+import { render, LAPTOP, CLOSED, MAC, sample, dockAt } from './screens.js'
 
 let air = null
 const W = 117.8, H = 82.3, D = 5.2, BEZEL = 2.4
@@ -40,12 +40,18 @@ const twin = (g, map) => { const p = g.attributes.position, a = new Float32Array
 function dot(size, stops) { const v = document.createElement('canvas'); v.width = v.height = 128; const c = v.getContext('2d'), g = c.createRadialGradient(64, 64, 0, 64, 64, 64); stops.forEach(([p, k]) => g.addColorStop(p, k)); c.fillStyle = g; c.fillRect(0, 0, 128, 128); return new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshBasicMaterial({ map: new T.CanvasTexture(v), transparent: true, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending })) }
 function pointer(size) { const v = document.createElement('canvas'); v.width = 128; v.height = 160; const c = v.getContext('2d'); c.scale(7, 7); c.beginPath();[[1.5, 1.5], [1.5, 18], [5.5, 14.3], [8.2, 20.500], [11.1, 19.2], [8.500, 13.300], [13.9, 13.1]].forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.lineJoin = 'round'; c.lineWidth = 2.4; c.strokeStyle = '#fff'; c.stroke(); c.fillStyle = '#000'; c.fill(); const t = new T.CanvasTexture(v); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const g = new T.PlaneGeometry(size * .8, size); g.translate(size * .32, -size * .43, 0); return new T.Mesh(g, new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })) }
 
+/** The sample Mac with one app brought to the front. */
+function showing(app) {
+  const S = sample(); let w = S.windows.find(w => w.app === app)
+  if (!w) { w = { app, x: 300, y: 190, w: 800, h: 500 }; S.log = 'Last login: today on ttys001\nsample@mac ~ % ls\nDesktop    Documents    Downloads    Pictures\nsample@mac ~ % cd site && git pull\nAlready up to date.\nsample@mac ~ % ' }
+  S.windows = [...S.windows.filter(o => o !== w), w]; return S
+}
 export function makeStage(canvas, { small, still }) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
   renderer.setClearColor(0x0a0b1c, 1); renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05
-  const scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 1, 10, 4000); scene.environment = air = room(renderer)
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 1, 80, 4000); scene.environment = air = room(renderer)
   const key = new T.DirectionalLight(0xffb48a, 1.6); key.position.set(300, 120, 200); scene.add(key); const rim = new T.DirectionalLight(0x8890ff, 1.3); rim.position.set(-300, 260, 60); scene.add(rim)
-  const S = sample(), k = small ? 1.25 : 2, tex = (n, s) => paint(render(n, s, S), renderer)
+  const S = sample(), k = small ? 1.25 : 2, tex = (n, s, state = S) => paint(render(n, s, state), renderer)
   const shots = { laptop: tex('duoLaptop', k), open: tex('duoOpen', k), closed: tex('duoClosed', small ? 2 : 3), mac: tex('desktop', small ? 1.1 : 2) }
 
   const shell = new T.MeshPhysicalMaterial({ color: 0x6d759f, metalness: 1, roughness: .24, clearcoat: .5, clearcoatRoughness: .15 })
@@ -92,12 +98,12 @@ export function makeStage(canvas, { small, still }) {
   const mac = new T.Group(); scene.add(mac); const MW = 312, MH = 206
   {
     const alu = new T.MeshPhysicalMaterial({ color: 0x9ea1bd, metalness: .6, roughness: .4 }), top = new T.Group(); mac.add(top); top.rotation.x = -.2
-    top.add(new T.Mesh(slab(plate(MW, MH, 9, 2), 4.4, .8), alu)); const f = new T.Mesh(new T.ShapeGeometry(plate(MW - 1.6, MH - 1, 8.4, 1), 24), black); f.position.set(0, .4, .02); top.add(f)
-    const w = MW - 9, h = w * MAC.h / MAC.w, g = twin(flat(plate(w, h, 5, 0), (x, y) => [x / w + .5, y / h]), () => [0, 0]); const m = new T.Mesh(g, screen(shots.mac)); m.position.set(0, 4.4, .1); top.add(m)
+    top.add(new T.Mesh(slab(plate(MW, MH, 9, 2), 4.4, .8), alu)); const f = new T.Mesh(new T.ShapeGeometry(plate(MW - 1.6, MH - 1, 8.4, 1), 24), black); f.position.set(0, .4, .12); top.add(f)
+    const w = MW - 9, h = w * MAC.h / MAC.w, g = twin(flat(plate(w, h, 5, 0), (x, y) => [x / w + .5, y / h]), () => [0, 0]); const m = new T.Mesh(g, screen(shots.mac)); m.position.set(0, 4.4, .35); top.add(m)
     const p = pointer(15); p.position.z = .6; top.add(p); mac.userData = { w, h, p, m }
     const deck = new T.Mesh(slab(plate(MW, 216, 10, 2), 9, 1.6), alu); deck.rotation.x = Math.PI / 2; deck.scale.y = 1; deck.position.set(0, -5, 2); deck.rotation.x = Math.PI / 2 ; mac.add(deck)
     const keys = new T.Mesh(new T.ShapeGeometry(plate(268, 96, 4, 4), 8), black); keys.rotation.x = -Math.PI / 2; keys.position.set(0, 4.15, 118); mac.add(keys)
-    const cap = new T.MeshPhysicalMaterial({ color: 0x14151f, roughness: .55 }), one = new T.BoxGeometry(15.4, 1.6, 14.4), caps = new T.InstancedMesh(one, cap, 78), M = new T.Matrix4(); let n = 0
+    const cap = new T.MeshPhysicalMaterial({ color: 0x2b2d3e, roughness: .55 }), one = new T.BoxGeometry(16.6, 1, 12.6), caps = new T.InstancedMesh(one, cap, 78), M = new T.Matrix4(); let n = 0
     for (let r = 0; r < 6; r++) for (let q = 0; q < 13; q++) caps.setMatrixAt(n++, M.makeTranslation(-111 - 4.5 + q * 19.25, 4.6, 30.5 + r * 15.9)); caps.count = n; mac.add(caps)
     const tp = new T.Mesh(new T.ShapeGeometry(plate(126, 76, 5, 5), 12), new T.MeshPhysicalMaterial({ color: 0x9a9db4, metalness: .9, roughness: .28 })); tp.rotation.x = -Math.PI / 2; tp.position.set(0, 4.14, 206); mac.add(tp)
   }
@@ -123,30 +129,50 @@ export function makeStage(canvas, { small, still }) {
         c = mix(c, vec3(.039,.043,.110), smoothstep(.17, -.02, p.y)); c += (hash2(v * size + fract(time)) - .5) * .014; gl_FragColor = vec4(c, 1.); }` }))
   sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky)
 
+  // What the phone taps on: an app in the Dock comes to the front on both screens at once.
+  const views = [{ app: 'notes', laptop: shots.laptop, mac: shots.mac }], more = still ? [] : ['terminal', 'music']
+  const dock = { files: 0, notes: 1, music: 2, terminal: 3 }, spot = app => ({ x: (dockAt(dock[app]).x + 31) / MAC.w, y: (dockAt(dock[app]).y + 31) / MAC.h })
+  let view = 0, tapped = -9, pulse = 9
+  const load = () => { const app = more.shift(); if (!app) return; const state = showing(app); const v = { app, laptop: tex('duoLaptop', k, state), mac: tex('desktop', small ? 1.1 : 2, state) }; renderer.initTexture(v.laptop); setTimeout(() => { renderer.initTexture(v.mac); views.push(v); setTimeout(load, 500) }, 120) }
+  setTimeout(load, 3200)
+  const show = i => { view = i; inner.emissiveMap = views[i].laptop; mac.userData.m.material.emissiveMap = views[i].mac }
+  // The light that runs from the phone to the Mac with every tap.
+  const sparks = Array.from({ length: 22 }, (_, i) => { const d = dot(i ? 15 - i * .5 : 30, [[0, 'rgba(255,255,255,1)'], [.2, 'rgba(255,205,225,.7)'], [.55, 'rgba(190,110,255,.16)'], [1, 'rgba(0,0,0,0)']]); d.renderOrder = 5; d.material.depthTest = false; scene.add(d); return d }), path = new T.QuadraticBezierCurve3(new T.Vector3(), new T.Vector3(), new T.Vector3())
+  const ring = new T.Mesh(new T.RingGeometry(.86, 1, 48), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending })); ring.position.z = .5; base.add(ring)
+  const tap = () => { tapped = performance.now() / 1000; pulse = 0 }
+
   // Poses: fold angle, how the phone is turned, where it is, how big the scene is, and where the Mac waits.
   const Q = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z, 'YXZ')), R = Math.PI
   const poses = {
-    shut: { fold: 0, q: Q(.04, R / 2 + .5, 0).multiply(Q(0, 0, R / 2)), p: [0, 0, 0], dist: 520, mac: 0 },
-    laptop: { fold: 112 * R / 180, q: Q(-.3, -.42, 0), p: [0, 0, 0], dist: 540, mac: 0 },
-    open: { fold: R, q: Q(-.1, .26, 0).multiply(Q(0, 0, R / 2)), p: [0, 0, 0], dist: 560, mac: 0 },
-    pocket: { fold: 0, q: Q(-.06, R / 2 - .34, 0).multiply(Q(0, 0, R / 2)), p: [0, 0, 0], dist: 430, mac: 0 },
-    desk: { fold: 114 * R / 180, q: Q(-.98, -.3, 0), p: [124, -52, 150], dist: 900, mac: 1 },
+    shut: { fold: 0, q: Q(.04, R / 2 + .5, 0).multiply(Q(0, 0, R / 2)), p: [0, 0, 0], box: [104, 128], up: 0, mac: 0 },
+    laptop: { fold: 112 * R / 180, q: Q(-.3, -.42, 0), p: [0, 0, 0], box: [152, 146], up: 0, mac: 0 },
+    open: { fold: R, q: Q(-.1, .26, 0).multiply(Q(0, 0, R / 2)), p: [0, 0, 0], box: [172, 126], up: 0, mac: 0 },
+    pocket: { fold: 0, q: Q(-.06, R / 2 - .34, 0).multiply(Q(0, 0, R / 2)), p: [0, 0, 0], box: [100, 128], up: 0, mac: 0 },
+    desk: { fold: 114 * R / 180, q: Q(-.98, -.3, 0), p: [112, -52, 150], box: [430, 268], up: 14, mac: 1 },
   }
-  const order = ['laptop', 'open', 'pocket', 'desk']
-  const st = { q: new T.Quaternion(), p: new T.Vector3(), fold: 0, dist: 520, mac: 0, turn: 0, shut: 0 }
-  const blend = (a, b, t) => { st.q.slerpQuaternions(a.q, b.q, t); st.p.set(...a.p.map((v, i) => mix(v, b.p[i], t))); st.fold = mix(a.fold, b.fold, t); st.dist = mix(a.dist, b.dist, t); st.mac = mix(a.mac, b.mac, t) }
+  const order = ['laptop', 'desk', 'open', 'pocket']
+  // How far back the camera stands so a pose fits the part of the view that words leave free.
+  const fit = ({ box }) => { const k = Math.tan(13 * Math.PI / 180) * 2, { w, h } = layout; return Math.max(box[0] / (k * aspect * w), box[1] / (k * h)) + 60 }
+  const st = { q: new T.Quaternion(), p: new T.Vector3(), fold: 0, dist: 520, up: 0, mac: 0 }
+  const blend = (a, b, t) => { st.q.slerpQuaternions(a.q, b.q, t); st.p.set(...a.p.map((v, i) => mix(v, b.p[i], t))); st.fold = mix(a.fold, b.fold, t); st.dist = mix(fit(a), fit(b), t); st.up = mix(a.up, b.up, t); st.mac = mix(a.mac, b.mac, t) }
 
-  let intro = still ? 1 : 0, scroll = 0, shown = 0, last = 0, want = { x: .5, y: .5 }, at = { x: .5, y: .5 }, held = 0, look = { x: 0, y: 0 }, aspect = 1, visible = true, needs = 3, layout = { y: 0, scale: 1 }
+  let intro = still ? 1 : 0, scroll = 0, shown = 0, last = 0, want = { x: .5, y: .5 }, at = { x: .5, y: .5 }, held = 0, look = { x: 0, y: 0 }, aspect = 1, visible = true, needs = 3, layout = { x: 0, y: 0, w: .8, h: .7 }
   function place(m, x, y) { m.position.x = x; m.position.y = y }
   function draw(now) {
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now
     if (intro < 1 && document.visibilityState === 'visible') intro = Math.min(1, intro + dt / 2.6)
-    shown = still ? scroll : mix(shown, scroll, 1 - Math.exp(-dt * 9))
+    shown = still ? Math.round(scroll) : mix(shown, scroll, 1 - Math.exp(-dt * 9))
     const i = Math.min(order.length - 2, Math.floor(shown)), t = shown - i
     if (intro < 1) blend(poses.shut, poses.laptop, ease(clamp((intro - .12) / .88))); else blend(poses[order[i]], poses[order[i + 1]], ease(clamp((t - .18) / .64)))
     // Without a visitor's pointer, the phone moves its own.
     held = Math.max(0, held - dt); const s = now / 1000
-    if (!held && !still) want = { x: .5 + .3 * Math.sin(s * .62) + .06 * Math.sin(s * 1.9), y: .47 + .25 * Math.sin(s * .85 + 1) }
+    if (!held && !still) {
+      // Wander, then go to the Dock and tap the next app.
+      const beat = s % 5.2, next = (view + 1) % views.length
+      if (views.length > 1 && beat > 2.6 && st.mac + (st.fold > .5 && st.fold < 3 ? 1 : 0) > .5) { want = spot(views[next].app); if (beat > 4.1 && s - tapped > 3) tap() }
+      else want = { x: .5 + .3 * Math.sin(s * .9), y: .44 + .22 * Math.sin(s * 1.3 + 1) }
+    }
+    if (pulse < 9) { const before = pulse; pulse += dt; if (before < .22 && pulse >= .22 && views.length > 1) show((view + 1) % views.length) }
     const f = still ? 1 : 1 - Math.exp(-dt * (held ? 16 : 4)); at.x = mix(at.x, want.x, f); at.y = mix(at.y, want.y, f)
     const wob = still ? 0 : 1
     duo.quaternion.copy(st.q).premultiply(Q(look.y * .1 + wob * Math.sin(s * .7) * .018, look.x * .16 + wob * Math.sin(s * .5) * .03, 0)); duo.position.copy(st.p); duo.position.y += wob * Math.sin(s * .9) * 1.6 * (1 - st.mac)
@@ -168,20 +194,25 @@ export function makeStage(canvas, { small, still }) {
     arrowC.visible = touchC.visible = outer.userData.power.value > .6
     const U = mac.userData; U.p.position.x = (at.x - .5) * U.w; U.p.position.y = 4.4 + U.h * (1 - at.y)
     mac.visible = st.mac > .01; mac.position.set(-56, -62 - (1 - st.mac) * 260, -110 - (1 - st.mac) * 500); mac.rotation.y = .16 + look.x * .04
-    const narrow = clamp((1.25 - aspect) / .8); camera.position.set(0, 0, st.dist * mix(1, aspect < 1 ? .86 / Math.max(aspect, .42) : 1.05, narrow) * layout.scale); camera.position.y = st.mac * 330; camera.lookAt(0, 0, 0)
+    camera.position.set(0, 0, st.dist); camera.position.y = st.mac * st.dist * .36; camera.lookAt(0, st.up, 0)
+    mac.userData.p.updateWorldMatrix(true, false); duo.updateWorldMatrix(true, true)
+    { const t = clamp(pulse / .5), on = st.mac > .9 && pulse < .62; if (on) { duo.localToWorld(path.v0.set(0, 0, 4)); mac.userData.m.localToWorld(path.v2.set(MW * .12, 4, 6)); path.v1.copy(path.v0).add(path.v2).multiplyScalar(.5); path.v1.y += 78 }
+      sparks.forEach((d, i) => { const q = t * 1.25 - i * .016; d.visible = on && q > 0 && q < 1; if (d.visible) { path.getPoint(q, d.position); d.quaternion.copy(camera.quaternion); d.material.opacity = 1 - i / 22 } })
+      const age = s - tapped; ring.visible = age < .6 && lap > .5; if (ring.visible) { ring.position.x = touch.position.x; ring.position.y = touch.position.y; ring.scale.setScalar(3 + age * 26); ring.material.opacity = (.6 - age) * 1.3 } }
     const u2 = sky.material.uniforms; u2.late.value = clamp(shown / 3); u2.time.value = still ? 0 : s; u2.pan.value.set(look.x + shown * .5, look.y); renderer.getDrawingBufferSize(u2.size.value)
     renderer.render(scene, camera)
   }
+  // Moves the picture aside or down, away from the words.
+  function aim() { const w = canvas.clientWidth, h = canvas.clientHeight; camera.setViewOffset(w, h, -w * layout.x, -h * layout.y, w, h) }
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; aspect = w / h
     renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 2 : 2)); renderer.setSize(w, h, false); camera.aspect = aspect
-    // Leaves the upper part of the first view to the headline.
-    const drop = layout.drop ?? 0; camera.setViewOffset(w, h, 0, -h * drop, w, h); camera.updateProjectionMatrix(); needs = 3
+    aim(); camera.updateProjectionMatrix(); needs = 3
   }
   function frame(now) { if (visible) { if (!still || needs-- > 0) draw(now) } requestAnimationFrame(frame) }
   resize(); requestAnimationFrame(frame)
   return {
-    resize, setScroll(v) { scroll = v; needs = 3 }, setDrop(v) { layout.drop = v; const w = canvas.clientWidth, h = canvas.clientHeight; camera.setViewOffset(w, h, 0, -h * v, w, h); needs = 3 },
-    setVisible(v) { visible = v }, steer(x, y) { want = { x: clamp(x, .02, .97), y: clamp(y, .02, .95) }; look = { x: x - .5, y: y - .5 }; held = 2.5; needs = 3 }, lookAt(x, y) { look = { x, y } }, debug(v) { intro = v; still = true; needs = 3; shown = scroll }, order,
+    resize, setScroll(v) { scroll = v; needs = 3 }, setLayout(v) { layout = v; aim(); needs = 3 },
+    setVisible(v) { visible = v }, steer(x, y) { want = { x: clamp(x, .02, .97), y: clamp(y, .02, .95) }; look = { x: x - .5, y: y - .5 }; held = 2.5; needs = 3 }, tap() { held = 2.5; if (views.length > 1 && pulse > .5) tap() }, lookAt(x, y) { look = { x, y } }, bare() { duo.visible = mac.visible = false; duo.scale.setScalar(0); mac.scale.setScalar(0); beneath.scale.setScalar(0) }, debug(v) { intro = v; still = true; needs = 3; shown = scroll }, order,
   }
 }
