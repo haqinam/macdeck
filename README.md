@@ -48,7 +48,7 @@ Native Kotlin and Compose, for Android 9 and later, in `apps/android`. It lays i
 ./gradlew assembleRelease -PincludesEverything=true   # a copy for testers, fully unlocked
 ```
 
-Tester copies are signed with your debug key. Keep using the same key, or Android won't install one over another and the pairing is lost. Without `includesEverything`, the app is free for 7 days and then needs the one-time unlock from Google Play.
+Tester copies are signed with your debug key. Keep using the same key, or Android won't install one over another and the pairing is lost. Without `includesEverything`, the app is free for 3 days and then needs the one-time unlock from Google Play.
 
 ## Development
 

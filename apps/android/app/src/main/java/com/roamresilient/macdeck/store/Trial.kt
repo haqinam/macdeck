@@ -3,7 +3,7 @@ package com.roamresilient.macdeck.store
 import android.content.SharedPreferences
 
 /**
- * The free week. Google Play has no free purchases, so MacDeck keeps the record itself.
+ * The free trial. Google Play has no free purchases, so MacDeck keeps the record itself.
  * [record] is backed up and follows a reinstall. [device] never leaves this device.
  */
 class Trial(private val record: SharedPreferences, private val device: SharedPreferences) {
@@ -17,7 +17,7 @@ class Trial(private val record: SharedPreferences, private val device: SharedPre
         device.edit().putLong("uptime", uptime).apply()
     }
 
-    /** Only ever goes forward, so winding the clock back doesn't make the week longer. */
+    /** Only ever goes forward, so winding the clock back doesn't make it longer. */
     fun check(clock: Long, uptime: Long) {
         val used = used ?: return
         val last = device.getLong("uptime", uptime)

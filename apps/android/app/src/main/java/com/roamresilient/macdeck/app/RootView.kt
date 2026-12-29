@@ -45,8 +45,7 @@ fun RootView(isLocked: Boolean, onUnlock: () -> Unit) {
     LaunchedEffect(session.phase == MacSession.Phase.Live) {
         if (session.phase != MacSession.Phase.Live) return@LaunchedEffect
         // In time to decide, and not in the middle of something.
-        val left = store.daysLeft?.takeIf { it <= 2 } ?: return@LaunchedEffect
-        session.show(if (left == 1) "Last day of your trial. Unlock in Settings." else "2 days left in your trial", seconds = 6.0)
+        if (store.daysLeft == 1) session.show("Last day of your trial. Unlock in Settings.", seconds = 6.0)
     }
 
     val view = LocalView.current
