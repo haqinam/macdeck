@@ -9,10 +9,37 @@ final class SampleTourTests: XCTestCase {
 
     /// The app's own picture, because an iPhone Duo has two screens and refuses one of the screen that's off.
     private func keep(_ name: String) {
-        let picture = XCTAttachment(screenshot: XCUIScreen.screens.count > 1 ? app.screenshot() : XCUIScreen.main.screenshot())
+        let picture = XCUIScreen.screens.count > 1
+            ? XCTAttachment(image: upright(app.screenshot().image), quality: .original)
+            : XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         picture.name = name
         picture.lifetime = .keepAlways
         add(picture)
+    }
+
+    /// An open Duo's picture comes out on its side when the app is wider than it is tall.
+    /// Asks the window, because the app itself still gives its upright size.
+    private func upright(_ image: UIImage) -> UIImage {
+        let frame = app.windows.firstMatch.frame.size
+        let turn = (frame.width > frame.height) != (image.size.width > image.size.height)
+        let size = turn ? CGSize(width: image.size.height, height: image.size.width) : image.size
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = image.scale
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            if turn {
+                context.cgContext.translateBy(x: size.width, y: 0)
+                context.cgContext.rotate(by: .pi / 2)
+            }
+            image.draw(at: .zero)
+        }
+    }
+
+    /// The strip of buttons hides by itself after four seconds on an open screen. Waits for that and brings it back,
+    /// so it can't go away halfway through a press.
+    private func showStrip() {
+        let show = app.buttons["Show controls"].firstMatch
+        if show.waitForExistence(timeout: 6) { show.tap() }
     }
 
     /// 9:41 this morning on the sample Mac too, like the status bar in `scripts/shots.sh`.
@@ -22,15 +49,12 @@ final class SampleTourTests: XCTestCase {
         app.launch()
     }
 
-    /// Drags inside the controls, which fill only the lower part of the screen.
+    /// Drags inside the list of controls, between two columns so it doesn't move a slider.
     private func scrollControls(to label: String) {
-        let size = app.frame.size
-        let next = app.buttons["Next"].firstMatch
-        let x = next.exists ? next.frame.midX : size.width / 2
-        let bottom = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: size.height * 0.88))
-        let top = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: size.height * 0.68))
+        let list = app.scrollViews.containing(NSPredicate(format: "label == 'Next'")).firstMatch
         for _ in 0..<8 where !app.buttons[label].firstMatch.isHittable {
-            bottom.press(forDuration: 0.05, thenDragTo: top)
+            list.coordinate(withNormalizedOffset: CGVector(dx: 0.49, dy: 0.85))
+                .press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.49, dy: 0.35)))
             usleep(400_000)
         }
     }
@@ -80,6 +104,7 @@ final class SampleTourTests: XCTestCase {
             _ = fold(to: 180)
         }
 
+        showStrip()
         if press("Keyboard") {
             sleep(2)
             keep("2-keyboard")
@@ -87,6 +112,7 @@ final class SampleTourTests: XCTestCase {
             sleep(2)
         }
 
+        showStrip()
         if press("Controls") {
             sleep(2)
             keep("3-controls")
@@ -105,6 +131,7 @@ final class SampleTourTests: XCTestCase {
             sleep(2)
         }
 
+        showStrip()
         if press("Ask Your Mac") {
             sleep(2)
             // By its hint, because the view that takes the Mac's typing is a text view too.
@@ -142,13 +169,21 @@ final class SampleTourTests: XCTestCase {
         _ = fold(to: 180)
         guard press("Try a Sample Mac") else { return }
         sleep(6)
+        showStrip()
         guard press("Controls") else { return }
         sleep(2)
         scrollControls(to: "Settings")
+        sleep(1)
         guard press("Settings") else { return }
-        sleep(2)
-        let unlock = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Unlock MacDeck'")).firstMatch
-        for _ in 0..<4 where !unlock.isHittable { app.swipeUp() }
+        // A tap while the list still moves only stops it.
+        if !app.navigationBars["Settings"].waitForExistence(timeout: 5) { press("Settings") }
+        // The first row, so there's nothing to scroll.
+        let unlock = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Unlock MacDeck'")).firstMatch
+        guard unlock.waitForExistence(timeout: 8) else {
+            print("SCREEN without the unlock: \(app.debugDescription)")
+            keep("8-settings")
+            return XCTFail("No Unlock MacDeck")
+        }
         unlock.tap()
         XCTAssertTrue(app.buttons["Start 3-Day Trial"].firstMatch.waitForExistence(timeout: 20))
         sleep(1)

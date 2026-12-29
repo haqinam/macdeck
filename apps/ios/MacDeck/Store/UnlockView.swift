@@ -12,12 +12,13 @@ struct UnlockView: View {
     var body: some View {
         ViewThatFits(in: [.horizontal, .vertical]) {
             tall
-            // An open Duo is too short for one column.
-            HStack(spacing: 56) {
-                header.frame(width: 320)
-                extras
+            // An open Duo is too short for the drawing.
+            VStack(spacing: 16) {
+                title
+                extras(spacing: 12)
             }
-            .padding(24)
+            .frame(maxWidth: 380)
+            .padding(12)
             ScrollView { tall.frame(maxWidth: .infinity) }
                 .scrollBounceBehavior(.basedOnSize)
         }
@@ -31,27 +32,25 @@ struct UnlockView: View {
 
     private var tall: some View {
         VStack(spacing: 24) {
-            header
-            extras
+            FoldMark(openness: 1)
+                .frame(width: 104, height: 76)
+            title
+            extras(spacing: 16)
         }
         .frame(maxWidth: 380)
         .padding(24)
     }
 
-    private var header: some View {
-        VStack(spacing: 24) {
-            FoldMark(openness: 1)
-                .frame(width: 104, height: 76)
-            VStack(spacing: 8) {
-                Text(store.canStartTrial ? "Your Mac is ready" : "Unlock MacDeck").font(.system(.title, weight: .semibold))
-                Text(summary).foregroundStyle(.white.opacity(0.85))
-            }
-            .multilineTextAlignment(.center)
+    private var title: some View {
+        VStack(spacing: 8) {
+            Text(store.canStartTrial ? "Your Mac is ready" : "Unlock MacDeck").font(.system(.title, weight: .semibold))
+            Text(summary).foregroundStyle(.white.opacity(0.85))
         }
+        .multilineTextAlignment(.center)
     }
 
-    private var extras: some View {
-        VStack(alignment: .leading, spacing: 16) {
+    private func extras(spacing: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: spacing) {
             Extra("Your Mac's screen, trackpad and keyboard", "macbook")
             Extra("Apps, windows, volume and playback", "square.grid.2x2")
             Extra("Ask Your Mac", "sparkles")
