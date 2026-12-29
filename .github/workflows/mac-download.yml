@@ -1,0 +1,29 @@
+name: Mac download
+on:
+  push:
+    branches: [app-store]
+    paths: ["scripts/*-mac.sh", "mac-agent/**", "web-client/**", ".github/workflows/mac-download.yml"]
+concurrency:
+  group: mac-download-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  download:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the app people download, and open it
+        run: |
+          set -eo pipefail
+          bash scripts/package-mac.sh "$RUNNER_TEMP/out" --test-only
+          mkdir "$RUNNER_TEMP/try" && ditto -x -k "$RUNNER_TEMP/out/MacDeck.zip" "$RUNNER_TEMP/try"
+          codesign -dvv --entitlements - "$RUNNER_TEMP/try/MacDeck.app" 2>&1 | grep -E 'flags|apple-events'
+          for arch in arm64 x86_64; do
+            if [[ $arch == x86_64 ]] && ! arch -x86_64 /usr/bin/true 2>/dev/null; then echo "::notice::no Rosetta here"; continue; fi
+            arch -$arch "$RUNNER_TEMP/try/MacDeck.app/Contents/MacOS/MacDeckAgent" > "$RUNNER_TEMP/$arch.log" 2>&1 & pid=$!
+            curl -s --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:9455/api/health | tee "$RUNNER_TEMP/health"
+            grep -q '"' "$RUNNER_TEMP/health" && echo "::notice::$arch answers"
+            kill $pid; wait $pid || true
+          done
