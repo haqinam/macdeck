@@ -1,6 +1,6 @@
 package com.roamresilient.macdeck.store
 
-/** Whether MacDeck is open to use: free for a week, then until it's unlocked. */
+/** Whether MacDeck is open to use: free for a few days, then until it's unlocked. */
 data class Access(
     /** The person's own builds come with everything, so a test build never costs anyone their way into their Mac. */
     val isTestBuild: Boolean = false,
@@ -22,7 +22,7 @@ data class Access(
     val canStartTrial get() = canBuy && !isTestBuild && !isUnlocked && trialUsed == null
 
     companion object {
-        const val TRIAL_DAYS = 7
+        const val TRIAL_DAYS = 3
         const val DAY = 86_400_000L
     }
 }

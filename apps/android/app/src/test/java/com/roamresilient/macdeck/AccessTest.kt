@@ -24,8 +24,8 @@ class AccessTest {
     }
 
     @Test fun locksWhenTheTrialEnds() {
-        assertTrue(Access(trialUsed = days(6.99), canBuy = true).isOpen)
-        assertFalse(Access(trialUsed = days(7.0), canBuy = true).isOpen)
+        assertTrue(Access(trialUsed = days(2.99), canBuy = true).isOpen)
+        assertFalse(Access(trialUsed = days(3.0), canBuy = true).isOpen)
     }
 
     @Test fun waitsForTheTrialToBeStarted() {
@@ -35,9 +35,9 @@ class AccessTest {
     }
 
     @Test fun daysLeftCountsToday() {
-        assertEquals(7, Access(trialUsed = 0).daysLeft)
-        assertEquals(1, Access(trialUsed = days(6.5)).daysLeft)
-        assertNull(Access(trialUsed = days(7.0)).daysLeft)
+        assertEquals(3, Access(trialUsed = 0).daysLeft)
+        assertEquals(1, Access(trialUsed = days(2.5)).daysLeft)
+        assertNull(Access(trialUsed = days(3.0)).daysLeft)
     }
 
     @Test fun nobodyIsShutOutWithoutAWayToPay() {
