@@ -1,11 +1,12 @@
 # MacDeck
 
-Control your Mac from an iPhone, iPhone Duo or iPad. You see the Mac's screen, move its pointer, type, switch apps and change its volume, brightness and windows. Connections go over [Tailscale](https://tailscale.com), so it works away from home without opening ports on your router.
+Control your Mac from an iPhone, iPhone Duo, iPad or Android phone. You see the Mac's screen, move its pointer, type, switch apps and change its volume, brightness and windows. Connections go over [Tailscale](https://tailscale.com), so it works away from home without opening ports on your router.
 
 | Folder | What it is |
 | --- | --- |
 | `mac-agent/` | The Mac app. It sits in the menu bar, streams the screen and carries out input. macOS 13 or later. |
 | `apps/ios/` | The iPhone and iPad app. iOS or iPadOS 26 or later. |
+| `apps/android/` | The Android app, for phones, tablets and foldables. Android 9 or later. |
 | `web-client/` | A web app the Mac serves, for any other device. It also has files and a terminal, which the iOS app doesn't. |
 | `demo-server/` | A pretend Mac, for working on the clients without a real one. |
 
@@ -37,6 +38,17 @@ Each code works once. To remove a device, click **Remove** next to it on the Mac
 ## The iPhone and iPad app
 
 Open `apps/ios/MacDeck.xcodeproj` in Xcode 27.1 or later, choose your device and run. To send it to TestFlight, see [docs/TESTFLIGHT.md](docs/TESTFLIGHT.md).
+
+## The Android app
+
+Native Kotlin and Compose, for Android 9 and later, in `apps/android`. It lays itself out for phones, tablets and foldables, and speaks the same protocol as the iPhone app. Open the folder in Android Studio, or build it there with:
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew assembleRelease -PincludesEverything=true   # a copy for testers, fully unlocked
+```
+
+Tester copies are signed with your debug key. Keep using the same key, or Android won't install one over another and the pairing is lost. Without `includesEverything`, the app is free for 3 days and then needs the one-time unlock from Google Play.
 
 ## Development
 

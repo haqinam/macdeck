@@ -91,8 +91,13 @@ render(tile, 1024).save(APPS.parent / "mac-agent/MacDeck.icns")
 res = APPS / "android/app/src/main/res/drawable-nodpi"
 res.mkdir(parents=True, exist_ok=True)
 render(room, 432).convert("RGB").save(res / "icon_background.png")
-render(f'<g transform="translate(174 170) scale(.66)">{art}</g>', 432).save(res / "icon_foreground.png")
-render(f'<g transform="translate(174 170) scale(.66)" fill="#fff"><path d="{LID}"/><path d="{BASE}" opacity=".55"/></g>', 432).save(res / "icon_monochrome.png")
+def safe(body):
+    return f'<g transform="translate(205 202) scale(.6)">{body}</g>'
+render(safe(art), 432).save(res / "icon_foreground.png")
+# One color, so the pointer is cut out of the lid.
+cut = f'<mask id="cut"><rect width="1024" height="1024" fill="#fff"/><path d="{ARROW}" stroke="#000" stroke-width="14" stroke-linejoin="round"/></mask>'
+flat = f'{cut}<path d="{LID}" fill="#fff" mask="url(#cut)"/><path d="{BASE}" fill="#fff" opacity=".5"/>{light}'
+render(safe(f'<g transform="translate(-61 -52) scale(1.12)">{flat}</g>'), 432).save(res / "icon_monochrome.png")
 
 # Web app, and a flat copy for listings.
 full.convert("RGB").save(HERE / "icon-1024.png")
