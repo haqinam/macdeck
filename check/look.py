@@ -12,9 +12,9 @@ def alive():
 def nodes():
     alive()
     for _ in range(6):
-        sh("rm -f /sdcard/u.xml"); sh("uiautomator dump /sdcard/u.xml")
+        sh("rm -f /sdcard/u.xml"); sh("uiautomator dump --windows /sdcard/u.xml")
         x = sh("cat /sdcard/u.xml")
-        if "<hierarchy" in x:
+        if "<node" in x:
             return [n.attrib for n in ET.fromstring(x[x.index("<?xml"):] if "<?xml" in x else x).iter("node")]
         time.sleep(1)
     return []
@@ -50,7 +50,6 @@ def step(f):
     try: f()
     except Exception as e: print("ERROR", f.__name__, repr(e), flush=True); shot("error-" + f.__name__)
 
-sh("pm disable-user --user 0 com.google.android.inputmethod.latin")
 sh("settings put global animator_duration_scale 0.5")
 sh("settings put secure immersive_mode_confirmations confirmed")
 print(adb("install", "-r", glob.glob("apk/*.apk")[0]))
@@ -89,12 +88,6 @@ def replies(tag):
         x, y = centre(a); sh(f"input swipe {x} {y} {max(x - 220, 8)} {y} 500"); time.sleep(1.5)
     shot(f"{tag}-replies-end")
     if tap("Edit quick replies"): shot(f"{tag}-replies"); check(f"{tag} replies sheet", bool(find("New reply"))); back()
-def replies_add(tag):
-    if find("Type a command"): back()
-    if not find("Types into"): tap("Controls", exact=True)
-    replies_open()
-    tap("New reply"); write("ship it"); sh("input keyevent 66"); time.sleep(2)
-    check(f"{tag} Enter adds a reply", bool(find("Remove ship it"))); shot(f"{tag}-reply-added")
 def replies_open():
     for _ in range(5):
         if tap("Edit quick replies", 1): return
@@ -115,12 +108,15 @@ def openfile():
     tap("More for Welcome"); tap("Share"); time.sleep(4); shot("share"); print("focus after share:", sh("dumpsys window | grep mCurrentFocus").strip())
     back(); time.sleep(3)
 def upload():
+    if not find("More for Welcome"): tap("Desktop")
     before = set(os.listdir(SAND + "/Desktop"))
     for i in (1, 2):
-        tap("Send to Mac"); tap("Send Photos"); time.sleep(4); shot(f"picker-{i}")
-        tap("Photo taken") or tap("Media item") ; tap("Add") or tap("Done"); time.sleep(8); shot(f"sent-{i}")
+        tap("Send to Mac"); tap("Send Photos"); time.sleep(5); shot(f"picker-{i}")
+        if not (tap("Photo taken", 1) or tap("Media item", 1) or tap("Photo", 1)): print("picker shows", [v for n in nodes() for v in (n.get("content-desc"), n.get("text")) if v][:40])
+        time.sleep(2)
+        tap("Add", 1) or tap("Done", 1); time.sleep(6); shot(f"sent-{i}")
     new = sorted(set(os.listdir(SAND + "/Desktop")) - before); print("arrived:", new); check("two photos, two names", len(new) == 2)
-    if find("Type Path"): tap("Type Path"); time.sleep(1); shot("typed-path")
+    if find("Type Path"): tap("Type Path"); time.sleep(3); shot("typed-path"); print("picture shows typed path in typed-path.png")
 def closes():
     if not find("Search this folder"): return
     for _ in range(4):
@@ -133,15 +129,39 @@ def commands(tag):
     if tap("Run Free disk") or tap("Free disk"): time.sleep(3); shot(f"{tag}-output"); back()
     if tap("Edit Free disk"): shot(f"{tag}-editor"); back()
     print("shown after editor:", [n.get("text") for n in nodes() if n.get("text")][:14])
+def close_to(label):
+    for _ in range(4):
+        if find(label) and not find("Run again"): return True
+        back()
+    return False
 def once():
     tap("Type a command"); write("echo ran >> ran.txt; wc -l ran.txt"); sh("input keyevent 66"); time.sleep(3)
-    if find("Type a command"): tap("Run", exact=True); time.sleep(3)
+    entered = bool(find("Run again")); check("Enter runs a command", entered)
+    if not entered: tap("Run", exact=True); time.sleep(3)
     shot("run-once"); sh("input keyevent 3"); time.sleep(3); sh(f"am start -n {APP}/.MainActivity"); time.sleep(6)
     f = SAND + "/ran.txt"; lines = len(open(f).readlines()) if os.path.exists(f) else 0
-    print("runs:", lines); check("command ran once", lines == 1); back()
-    tap("Type a command"); sh("input keyevent --longpress 67"); sh("input keycombination 113 29"); sh("input keyevent 67"); write("ls /nowhere"); sh("input keyevent 66"); time.sleep(3)
-    if find("Type a command"): tap("Run", exact=True); time.sleep(3)
-    shot("failing"); check("failure is said", bool(find("Failed with code"))); back(); back()
+    print("runs:", lines); check("command ran once", lines == 1)
+    if not close_to("Type a command"): return
+    if not find("echo ran"): print("draft was cleared")
+    tap("Clear") if find("Clear") else None
+    n = find("Type a command"); x, y = centre(n); sh(f"input tap {x} {y}"); time.sleep(1)
+    sh("input keyevent 123; " + "input keyevent " + " ".join(["67"] * 40)); time.sleep(1)
+    write("ls /nowhere"); shot("failing-typed"); tap("Run", exact=True); time.sleep(4)
+    shot("failing"); check("failure is said", bool(find("Failed with code")))
+    close_to("Type a command")
+def replies_add(tag):
+    for _ in range(3):
+        if find("Types into"): break
+        back() if find("Type a command") else tap("Controls", exact=True)
+    sh("true"); tap("Controls", exact=True); tap("Controls", exact=True)
+    replies_open()
+    for word, how in (("ship it", "Enter"), ("go ahead", "Done")):
+        tap("New reply", 1) or tap("ship it", 1); write(word)
+        if how == "Enter": sh("input keyevent 66"); time.sleep(2)
+        else: shot(f"{tag}-keyboard"); print("keyboard:", [n.get("content-desc") for n in nodes() if "inputmethod" in n.get("package", "")][-8:]); tap("Done", 1, exact=True) or tap("Enter", 1, exact=True)
+        ok = bool(find(f"Remove {word}")); check(f"{tag} {how} adds a reply", ok)
+        if not ok: tap("Add", exact=True)
+    shot(f"{tag}-reply-added")
 
 step(pair)
 for tag, size, dens in [x for x in (("cover", "540x1260", 210), ("inner", "984x1092", 187)) if x[0] == sys.argv[1]]:
