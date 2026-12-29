@@ -24,6 +24,7 @@ jobs:
         if: always()
         run: |
           cd "$RUNNER_TEMP/shots" || exit 0
+          [[ -n "$(ls)" ]] || exit 0
           git init -q -b "store-shots-${{ matrix.part }}"
           git add -A
           git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Pictures of the sample Mac"

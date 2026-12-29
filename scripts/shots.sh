@@ -13,21 +13,25 @@ mkdir -p "$OUT"
 cd "$ROOT_DIR/apps/ios"
 STATUS=0
 
-pick() { # pick <name pattern>: the newest iOS, and the newest device of that name it supports
+pick() { # pick <name pattern>: the newest iOS, and the newest devices of that name it supports
   xcrun simctl list runtimes -j | python3 -c '
-import json, re, sys
+import json, re, subprocess, sys
 ready = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["name"].startswith("iOS")]
 newest = max(ready, key=lambda r: [int(n) for n in r["version"].split(".")])
-kinds = [t for t in newest["supportedDeviceTypes"] if re.search(sys.argv[1], t["name"])]
+# A fresh Mac sometimes lists no devices for a runtime that works.
+known = newest["supportedDeviceTypes"] or json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devicetypes", "-j"]))["devicetypes"]
+kinds = [t for t in known if re.search(sys.argv[1], t["name"])]
 kinds.sort(key=lambda t: [int(n) for n in re.findall(r"\d+", t["name"])])
-print(newest["identifier"], kinds[-1]["identifier"])' "$1"
+print(newest["identifier"], *(k["identifier"] for k in reversed(kinds[-3:])))' "$1"
 }
 make_device() { # make_device <name> <name pattern>. The simulator service can take a while on a fresh Mac.
-  local runtime type
+  local runtime types type
   DEVICE=""
   for _ in {1..30}; do
-    read -r runtime type < <(pick "$2")
-    DEVICE="$(xcrun simctl create "$1" "$type" "$runtime")" && return
+    read -r runtime types < <(pick "$2")
+    for type in $types; do
+      DEVICE="$(xcrun simctl create "$1" "$type" "$runtime")" && return
+    done
     sleep 10
   done
   echo "::error::no simulator for $2, ${runtime:-no iOS}"
