@@ -23,6 +23,8 @@ struct WelcomeView: View {
                     .padding(.horizontal, 32)
                     .padding(.bottom, isWide ? 0 : 28)
                     .frame(maxWidth: .infinity, maxHeight: isWide ? .infinity : nil)
+                    // On a short screen, such as a closed Duo's, the drawing gives way and not the words.
+                    .layoutPriority(isWide ? 0 : 1)
             }
         }
         .onAppear {

@@ -219,6 +219,14 @@ final class SampleDesktop {
         isPlaying = true
     }
 
+    /// The menu bar's clock. Tests set it to match the pictures' status bar.
+    private static var now: Date {
+        #if DEBUG
+        if let time = ProcessInfo.processInfo.environment["MACDECK_SAMPLE_TIME"].flatMap(TimeInterval.init) { return Date(timeIntervalSince1970: time) }
+        #endif
+        return .now
+    }
+
     func showLevel(_ symbol: String, _ value: Int) { level = (symbol, value, Date.now + 1.5) }
 
     /// Called every second. Returns whether the picture changed.
@@ -297,7 +305,7 @@ final class SampleDesktop {
         for (index, item) in [front?.name ?? "Files", "File", "Edit", "View", "Window", "Help"].enumerated() {
             x += Self.text(item, size: 14, weight: index == 0 ? .bold : .medium, color: .white, at: CGPoint(x: x, y: 8)) + 22
         }
-        let time = Date.now.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute())
+        let time = Self.now.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute())
         Self.text(time, size: 14, weight: .medium, color: .white, at: CGPoint(x: Self.size.width - 20, y: 8), endsThere: true)
         for (index, name) in ["battery.75percent", "wifi", "speaker.wave.2.fill"].enumerated() {
             Self.symbol(name, size: 15, weight: .medium, color: .white, center: CGPoint(x: Self.size.width - 214 - CGFloat(index) * 36, y: Self.bar / 2))

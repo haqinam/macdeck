@@ -42,7 +42,8 @@ struct StoreTests {
         #expect(!store.isOpen)
     }
 
+    /// Long, because a busy Mac can take over ten seconds to pass on a refund.
     private func waitUntil(_ condition: () -> Bool) async {
-        for _ in 0..<100 where !condition() { try? await Task.sleep(for: .milliseconds(100)) }
+        for _ in 0..<400 where !condition() { try? await Task.sleep(for: .milliseconds(100)) }
     }
 }

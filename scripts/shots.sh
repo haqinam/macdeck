@@ -52,7 +52,7 @@ for kind in "phone:iPhone.*Pro$" "duo:iPhone Duo" "pad:iPad Pro.*13-inch"; do
   make_device "$name" "${kind#*:}"
   xcrun simctl boot "$DEVICE"
   xcrun simctl bootstatus "$DEVICE" > /dev/null
-  xcrun simctl status_bar "$DEVICE" override --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+  xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
   xcodebuild test -project MacDeck.xcodeproj -scheme MacDeckUITests -only-testing:MacDeckUITests/SampleTourTests -destination "id=$DEVICE" \
     -derivedDataPath "$WORK/dd" -resultBundlePath "$WORK/$name.xcresult" > "$OUT/$name.log" 2>&1 || STATUS=1
   errors "$OUT/$name.log"

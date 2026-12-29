@@ -7,13 +7,31 @@ final class SampleTourTests: XCTestCase {
 
     override func setUp() { continueAfterFailure = true }
 
-    /// Every screen, because an iPhone Duo has two.
+    /// The app's own picture, because an iPhone Duo has two screens and refuses one of the screen that's off.
     private func keep(_ name: String) {
-        for (index, screen) in XCUIScreen.screens.enumerated() {
-            let picture = XCTAttachment(screenshot: screen.screenshot())
-            picture.name = index == 0 ? name : "\(name)-screen\(index + 1)"
-            picture.lifetime = .keepAlways
-            add(picture)
+        let picture = XCTAttachment(screenshot: XCUIScreen.screens.count > 1 ? app.screenshot() : XCUIScreen.main.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+
+    /// 9:41 this morning on the sample Mac too, like the status bar in `scripts/shots.sh`.
+    private func launch() {
+        let time = Calendar.current.date(bySettingHour: 9, minute: 41, second: 0, of: .now) ?? .now
+        app.launchEnvironment["MACDECK_SAMPLE_TIME"] = String(time.timeIntervalSince1970)
+        app.launch()
+    }
+
+    /// Drags inside the controls, which fill only the lower part of the screen.
+    private func scrollControls(to label: String) {
+        let size = app.frame.size
+        let next = app.buttons["Next"].firstMatch
+        let x = next.exists ? next.frame.midX : size.width / 2
+        let bottom = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: size.height * 0.88))
+        let top = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: size.height * 0.68))
+        for _ in 0..<8 where !app.buttons[label].firstMatch.isHittable {
+            bottom.press(forDuration: 0.05, thenDragTo: top)
+            usleep(400_000)
         }
     }
 
@@ -21,7 +39,10 @@ final class SampleTourTests: XCTestCase {
     private func fold(to degrees: Double) -> Bool {
         guard XCUIDevice.shared.responds(to: NSSelectorFromString("hinge")),
               let hinge = XCUIDevice.shared.value(forKey: "hinge") as? NSObject,
-              hinge.responds(to: NSSelectorFromString("setAngle:")) else { return false }
+              hinge.responds(to: NSSelectorFromString("setAngle:")) else {
+            print("FOLD: no hinge")
+            return false
+        }
         hinge.setValue(degrees * .pi / 180, forKey: "angle")
         sleep(3)
         return true
@@ -40,7 +61,12 @@ final class SampleTourTests: XCTestCase {
     }
 
     func testTour() throws {
-        app.launch()
+        launch()
+        // A new Duo starts closed.
+        if fold(to: 0) {
+            keep("0-closed")
+            _ = fold(to: 180)
+        }
         sleep(3)
         keep("0-welcome")
         guard press("Try a Sample Mac") else { return }
@@ -64,7 +90,7 @@ final class SampleTourTests: XCTestCase {
         if press("Controls") {
             sleep(2)
             keep("3-controls")
-            for _ in 0..<3 where !app.buttons["Files"].firstMatch.isHittable { app.swipeUp() }
+            scrollControls(to: "Files")
             if press("Files") {
                 sleep(2)
                 app.staticTexts["Documents"].firstMatch.tap()
@@ -112,12 +138,13 @@ final class SampleTourTests: XCTestCase {
         let store = try SKTestSession(contentsOf: products)
         store.disableDialogs = true
         store.clearTransactions()
-        app.launch()
+        launch()
+        _ = fold(to: 180)
         guard press("Try a Sample Mac") else { return }
         sleep(6)
         guard press("Controls") else { return }
         sleep(2)
-        for _ in 0..<4 where !app.buttons["Settings"].firstMatch.isHittable { app.swipeUp() }
+        scrollControls(to: "Settings")
         guard press("Settings") else { return }
         sleep(2)
         let unlock = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Unlock MacDeck'")).firstMatch
