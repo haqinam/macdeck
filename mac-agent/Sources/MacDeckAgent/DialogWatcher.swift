@@ -84,6 +84,7 @@ final class DialogWatcher {
         guard AXIsProcessTrusted() else { return }
         var found: [Sighting] = []
         for (pid, source) in Self.askers() {
+            print("asker \(pid) \(source) windows \(Self.windows(of: pid).count)")
             for window in Self.windows(of: pid) {
                 let (content, _) = Self.read(window)
                 guard !content.buttons.isEmpty || !content.texts.isEmpty else { continue }
@@ -156,7 +157,9 @@ final class DialogWatcher {
 
     private static func children(_ element: AXUIElement, _ attribute: String) -> [AXUIElement] {
         var value: CFTypeRef?
-        AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
+        let began = Date()
+        let error = AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
+        if error != .success { print("AX \(attribute): error \(error.rawValue) after \(Date().timeIntervalSince(began))") }
         return value as? [AXUIElement] ?? []
     }
 }

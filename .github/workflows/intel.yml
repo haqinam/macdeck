@@ -1,0 +1,17 @@
+name: Intel dialogs experiment
+on: { push: { branches: [check-intel-dialogs] } }
+permissions: { contents: read }
+jobs:
+  look:
+    strategy: { fail-fast: false, matrix: { kind: [plain, signed, patient] } }
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          if [[ $KIND == patient ]]; then sed -i '' 's/SetMessagingTimeout(app, 1)/SetMessagingTimeout(app, 10)/' mac-agent/Sources/MacDeckAgent/DialogWatcher.swift; fi
+          if [[ $KIND == signed ]]; then
+            sed -i '' 's|^say "macOS|codesign --force --sign - "$AGENT"; say "macOS|' scripts/test-dialogs.sh; fi
+          bash scripts/test-dialogs.sh && echo "::notice::$KIND passed" || echo "::notice::$KIND did not pass"
+          codesign -dv mac-agent/.build/debug/MacDeckAgent 2>&1 | head -4 || true
+        env: { KIND: "${{ matrix.kind }}" }
