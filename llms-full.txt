@@ -1,15 +1,15 @@
 # MacDeck
 
-> MacDeck lets you see and control your Mac from an iPhone, iPhone Duo or iPad, at home or away. The iPhone and iPad app is called MacDeck Remote on the App Store. A free Mac app runs in the menu bar.
+> MacDeck lets you see and control your Mac from an iPhone, iPhone Duo, iPad, or Android phone or tablet, at home or away. The phone and tablet app is called MacDeck Remote. A free Mac app runs in the menu bar.
 
-- Status: MacDeck Remote is on its way to the App Store. The free Mac app is out now: https://macdeck.net/download
+- Status: MacDeck Remote for Android is out now on Google Play: https://play.google.com/store/apps/details?id=com.roamresilient.macdeck. MacDeck Remote for iPhone and iPad is on its way to the App Store. The free Mac app is out now: https://macdeck.net/download
 - Price: free for 3 days with everything included, then $4.99 (US) once. No subscription. The Mac app is free.
-- Needs: a Mac with macOS 13 or later, an iPhone or iPad with iOS or iPadOS 26 or later, and Tailscale (a separate app) on both.
+- Needs: a Mac with macOS 13 or later, an iPhone or iPad with iOS or iPadOS 26 or later, or a phone or tablet with Android 9 or later, and Tailscale (a separate app) on both.
 - iPhone Duo: half open, the Mac's screen is above the fold and a trackpad or Mac keyboard below. Open flat it shows the whole desktop. Closed, it works on the outer screen. An iPhone Duo is not required.
 - Features: live screen, trackpad, full Mac keyboard, a grid of the Mac's own apps to open or switch to with a tap, window arranging, volume and brightness, copy and paste between devices, Mac sound, file browsing and transfer, saved Terminal commands, quick replies, and a sample Mac to try without a Mac.
 - Privacy: no accounts, ads, analytics or tracking. The connection goes between the user's own devices, encrypted by Tailscale.
 - Limits: the Mac has to be on, awake and signed in. After a restart someone has to enter the password at the Mac before MacDeck can open.
-- MacDeck is independent. It isn't made or endorsed by Apple, Tailscale or NVIDIA.
+- MacDeck is independent. It isn't made or endorsed by Apple, Google, Tailscale or NVIDIA.
 
 ---
 
@@ -17,9 +17,11 @@ Page: https://macdeck.net/
 
 ## Your Mac, wherever you are.
 
-See it and use it from your iPhone Duo, iPhone or iPad.
+Use it from your phone or tablet.
 
-[Get the Mac app](https://macdeck.net/download)[Try it right here](#try)
+[Get the Mac app](https://macdeck.net/download)[Get it on Google Play](https://play.google.com/store/apps/details?id=com.roamresilient.macdeck)
+
+Coming soon to the App Store
 
 ### It never left home.
 
@@ -74,25 +76,25 @@ Your MacYour iPhone
 
 ### Nothing in between.
 
-Your screen, files and typing go straight between your own devices, encrypted by Tailscale. MacDeck has no accounts, no ads and no tracking, and we don’t collect any data from the apps. You can also have it ask for Face ID each time it opens. [Read the privacy policy](https://macdeck.net/privacy)
+Your screen, files and typing go straight between your own devices, encrypted by Tailscale. MacDeck has no accounts, no ads and no tracking, and we don’t collect any data from the apps. You can also have it ask for Face ID, or your Android phone’s own lock, each time it opens. [Read the privacy policy](https://macdeck.net/privacy)
 
 ### $4.99. Once.
 
 Download it free and use everything for 3 days. Then one payment unlocks it for good. There’s no subscription, and the Mac app is free.
 
-US price. The App Store shows the price in your currency.
+US price. The store shows the price in your currency.
 
 #### What you need
 
 - A Mac with macOS 13 or later
-- An iPhone or iPad with iOS or iPadOS 26 or later
+- An iPhone or iPad with iOS or iPadOS 26 or later, or a phone or tablet with Android 9 or later
 - [Tailscale](https://tailscale.com/download) on both, a separate app that connects them privately
 
 ### Good to know
 
 ### When can I get it?
 
-MacDeck Remote for iPhone and iPad is on its way to the App Store. The free Mac app is [ready to download](https://macdeck.net/download) now.
+MacDeck Remote for Android is [on Google Play](https://play.google.com/store/apps/details?id=com.roamresilient.macdeck) now. For iPhone and iPad it’s on its way to the App Store. The free Mac app is [ready to download](https://macdeck.net/download) now.
 
 ### Does it work away from home?
 
@@ -110,13 +112,19 @@ Install Tailscale on both, open MacDeck on the Mac, and scan its code with your 
 
 No. MacDeck works on any iPhone or iPad that runs iOS or iPadOS 26. The Duo adds the half-open laptop view.
 
+### Does it work on Android?
+
+Yes, on phones, tablets and foldables with Android 9 or later. It’s called MacDeck Remote [on Google Play](https://play.google.com/store/apps/details?id=com.roamresilient.macdeck), and the unlock is bought separately from the App Store’s.
+
 ### Can I try it without a Mac?
 
 Yes. The app has a sample Mac inside. Tap Try a Sample Mac.
 
 ### Leave the Mac on the desk.
 
-[Get the Mac app](https://macdeck.net/download)
+[Get the Mac app](https://macdeck.net/download)[Get it on Google Play](https://play.google.com/store/apps/details?id=com.roamresilient.macdeck)
+
+Coming soon to the App Store for iPhone and iPad
 
 ---
 
@@ -124,7 +132,7 @@ Page: https://macdeck.net/privacy
 
 ## Privacy Policy
 
-December 28, 2026. For MacDeck Remote on iPhone, iPad and Android, MacDeck for Mac, and macdeck.net. The Android app isn’t out yet. Its developer on Google Play is RREV (Roam Resilient Expedition Vehicles Inc.).
+December 28, 2026. For MacDeck Remote on iPhone, iPad and Android, MacDeck for Mac, and macdeck.net. The Android app’s developer on Google Play is RREV (Roam Resilient Expedition Vehicles Inc.).
 
 MacDeck’s makers don’t collect any data about you through the apps. MacDeck has no accounts, ads, analytics or tracking.
 
@@ -172,7 +180,7 @@ Page: https://macdeck.net/terms
 
 ## Terms of Use
 
-December 28, 2026. For the MacDeck apps for iPhone, iPad and Mac, and for macdeck.net.
+December 28, 2026. For MacDeck Remote on iPhone, iPad and Android, MacDeck for Mac, and macdeck.net.
 
 Use MacDeck with Macs that are yours, or that you have permission to control. By using MacDeck you agree to these terms.
 
@@ -180,15 +188,21 @@ Use MacDeck with Macs that are yours, or that you have permission to control. By
 
 Your license for the iPhone and iPad app is Apple’s [standard license agreement](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/). The terms on this page add to it. If the two disagree, Apple’s agreement decides.
 
+### The app from Google Play
+
+You may use the Android app under the terms on this page and [Google Play’s terms of service](https://play.google.com/about/play-terms/).
+
 ### What a paired device can do
 
-A paired iPhone or iPad has full control of your Mac account. It can see the screen, type, open and send files, and run commands. Pair only devices you trust. If you lose one, click **Remove** next to it in MacDeck on the Mac.
+A paired phone or tablet has full control of your Mac account. It can see the screen, type, open and send files, and run commands. Pair only devices you trust. If you lose one, click **Remove** next to it in MacDeck on the Mac.
 
 You are responsible for what is done on your Mac through devices you paired. Don’t use MacDeck to reach a computer without permission, to watch someone without their knowledge, or to break the law.
 
 ### Trial and unlock
 
-The app is free to download and has every feature for 3 days. After that, a one-time purchase unlocks it. It is not a subscription. The App Store shows the price in your currency before you buy, and Apple handles payment and [refunds](https://support.apple.com/118223). You can restore the unlock on your other devices with the same Apple Account.
+The app is free to download and has every feature for 3 days. After that, a one-time purchase unlocks it. It is not a subscription. The App Store or Google Play shows the price in your currency before you buy.
+
+For an iPhone or iPad, Apple handles payment and [refunds](https://support.apple.com/118223), and you can restore the unlock on your other devices with the same Apple Account. For Android, Google Play handles payment and [refunds](https://support.google.com/googleplay/answer/2479637), and you can restore the unlock with the same Google Account. An unlock from one store doesn’t carry over to the other.
 
 ### Ask Your Mac
 
@@ -217,8 +231,6 @@ Page: https://macdeck.net/support
 ## Support
 
 Most problems have a quick fix below. For anything else, write to [support@macdeck.net](mailto:support@macdeck.net).
-
-MacDeck Remote is for iPhone and iPad. The Android app isn’t out yet, and the notes about it here are for when it is.
 
 ### It can’t find my Mac
 
@@ -260,23 +272,31 @@ Page: https://macdeck.net/download
 
 ## Get MacDeck for Mac
 
-This free app sits in your Mac’s menu bar and connects it to MacDeck on your iPhone or iPad.
+This free app sits in your Mac’s menu bar and connects it to MacDeck on your phone or tablet.
 
 [Download for Mac](https://github.com/haqinam/macdeck/releases/latest/download/MacDeck.zip)
 
 Version 2.0, 2.3 MB, for Apple silicon and Intel. Notarized by Apple.
 
-Needs macOS 13 or later. The iPhone and iPad app, MacDeck Remote, needs iOS or iPadOS 26 or later and is on its way to the App Store.
+Needs macOS 13 or later.
+
+### On your phone or tablet
+
+The app is called MacDeck Remote. It needs Android 9 or later, or iOS or iPadOS 26 or later.
+
+[Get it on Google Play](https://play.google.com/store/apps/details?id=com.roamresilient.macdeck)
+
+Coming soon to the App Store for iPhone and iPad
 
 ### Set up
 
-1. Install [Tailscale](https://tailscale.com/download) on your Mac and on your iPhone or iPad, and sign in with the same account. It connects them privately, at home or away.
+1. Install [Tailscale](https://tailscale.com/download) on your Mac and on your phone or tablet, and sign in with the same account. It connects them privately, at home or away.
 
 2. Download MacDeck on this page from your Mac, open the zip, and move MacDeck to Applications. Then open it.
 
 3. Allow **Screen Recording** and **Accessibility** when macOS asks. MacDeck needs them to show the screen and move the pointer. macOS may ask you to quit and reopen it.
 
-4. Click MacDeck in the Mac’s menu bar, and scan its code with MacDeck on your iPhone or iPad.
+4. Click MacDeck in the Mac’s menu bar, and scan its code with MacDeck on your phone or tablet.
 
 No Mac nearby? Tap **Try a Sample Mac** in the app.
 

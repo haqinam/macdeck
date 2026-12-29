@@ -119,3 +119,12 @@ body:not(.home)::before{content:"";position:absolute;inset:0 0 auto;height:26rem
 @media(min-width:701px) and (max-width:1000px){.scene{grid-template-columns:minmax(0,46fr) minmax(0,54fr)}.scene .mac{margin:0 0 20% -14%}}
 .half .a{clip-path:inset(-9rem -9rem 0)}.half .b{clip-path:inset(0 -9rem -9rem)}
 .half::after{display:none}
+@media(max-width:480px){.acts .wide{display:none}.stage .acts{flex-wrap:nowrap;gap:.5rem}.stage .acts .button{padding:.65rem 1rem;white-space:nowrap}}
+@media(min-width:1200px){.stage.live .say:has(h1){max-width:none;width:max-content}.stage.live .say h1{max-width:none;white-space:nowrap}}
+
+/* Google's badge has its clear space inside the picture: 41 of 250 above and below, a quarter of the badge. */
+.play{display:block;--h:3rem;height:var(--h);width:calc(var(--h)*564/168);margin:0;flex:none}.play img{display:block;height:calc(var(--h)*250/168);width:auto;max-width:none;margin:calc(var(--h)*-41/168)}
+.acts{align-items:center}.stage .acts .play{--h:2.9rem}.soon{font-size:.95rem!important;color:#d3cfe6;margin:1rem 0 0!important}.say .soon,.end .soon{margin-inline:auto!important}.stage.live .say .soon{margin-top:.7rem!important}.stores{margin:1.2rem 0 0}
+@media(max-width:480px){.stage .acts{gap:.8rem}.stage .acts .play{--h:2.7rem}}
+@media(max-height:520px) and (min-aspect-ratio:1/1){.stage.live .say .soon{display:none}}
+@media(max-height:720px) and (min-aspect-ratio:1/1){.stage.live .say p{margin-top:.45rem}.stage.live .say .acts{margin-top:.65rem!important}.stage.live .say .soon{margin-top:.4rem!important;font-size:.9rem!important}.stage .acts .play{--h:2.5rem}.stage .acts .button{padding:.5rem 1.05rem}}
