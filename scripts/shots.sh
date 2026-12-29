@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Tests the iPhone and iPad app, then walks through the sample Mac on each size of screen and keeps the pictures.
+# Runs one part, so parts can run side by side: `tests` for the app's tests, or `phone`, `duo` or `pad` to walk
+# through the sample Mac on that screen and keep the pictures.
 set -uo pipefail
-OUT="${1:?Usage: scripts/shots.sh <folder>}"
+OUT="${1:?Usage: scripts/shots.sh <folder> <tests|phone|duo|pad>}"
+PART="${2:?Which part?}"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="$(mktemp -d)"
 mkdir -p "$OUT"
@@ -21,14 +23,18 @@ errors() { grep -E "error:|XCTAssert|failed -|Executed .* tests|PICTURE" "$1" | 
 xcodebuild -version | tr '\n' ' '
 xcrun simctl list devicetypes | grep -E "Duo|Max|13-inch" | tail -8
 
-read -r RUNTIME TYPE < <(pick "iPhone.*Pro$")
-PHONE="$(xcrun simctl create Tests "$TYPE" "$RUNTIME")"
-xcodebuild test -project MacDeck.xcodeproj -scheme MacDeck -destination "id=$PHONE" -derivedDataPath "$WORK/dd" > "$OUT/tests.log" 2>&1 || STATUS=1
-errors "$OUT/tests.log"
-xcrun simctl delete "$PHONE"
+if [[ $PART == tests ]]; then
+  read -r RUNTIME TYPE < <(pick "iPhone.*Pro$")
+  PHONE="$(xcrun simctl create Tests "$TYPE" "$RUNTIME")"
+  xcodebuild test -project MacDeck.xcodeproj -scheme MacDeck -destination "id=$PHONE" -derivedDataPath "$WORK/dd" > "$OUT/tests.log" 2>&1 || STATUS=1
+  errors "$OUT/tests.log"
+  xcrun simctl delete "$PHONE"
+  exit $STATUS
+fi
 
 for kind in "phone:iPhone.*Pro Max" "duo:iPhone Duo" "pad:iPad Pro.*13-inch"; do
   name="${kind%%:*}"
+  [[ $name == "$PART" ]] || continue
   read -r RUNTIME TYPE < <(pick "${kind#*:}")
   [[ -n "$TYPE" ]] || { echo "::notice::no $name"; continue; }
   DEVICE="$(xcrun simctl create "$name" "$TYPE" "$RUNTIME")"

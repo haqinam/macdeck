@@ -11,12 +11,16 @@ permissions:
 jobs:
   sample:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [tests, phone, duo, pad]
     steps:
       - uses: actions/checkout@v4
-      - run: bash scripts/shots.sh "$RUNNER_TEMP/shots"
+      - run: bash scripts/shots.sh "$RUNNER_TEMP/shots" ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shots
+          name: shots-${{ matrix.part }}
           path: ${{ runner.temp }}/shots
