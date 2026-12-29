@@ -46,7 +46,7 @@ ${body}
 </main>
 <footer class="foot">
 <div class="footrow"><a class="brand" href="/">${mark}MacDeck</a>
-<nav aria-label="Footer"><a href="/download">Mac app</a><a href="https://play.google.com/store/apps/details?id=com.roamresilient.macdeck">Android app</a><a href="/support">Support</a><a href="/control-mac-from-iphone">Control your Mac from iPhone</a><a href="/keep-your-mac-reachable">Keep your Mac reachable</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://github.com/haqinam/macdeck">Source code</a><a href="mailto:support@macdeck.net">support@macdeck.net</a></nav></div>
+<nav aria-label="Footer"><a href="/download">Mac app</a><a href="https://play.google.com/store/apps/details?id=com.roamresilient.macdeck">Android app</a><a href="/support">Support</a><a href="/control-mac-from-iphone">Control your Mac from a phone</a><a href="/keep-your-mac-reachable">Keep your Mac reachable</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://github.com/haqinam/macdeck">Source code</a><a href="mailto:support@macdeck.net">support@macdeck.net</a></nav></div>
 <p>MacDeck is an independent app. It isn’t made or endorsed by Apple, Google, Tailscale or NVIDIA. Mac, macOS, iPhone, iPhone Duo, iPad, Face ID, Mission Control and Spotlight are trademarks of Apple Inc. App Store is a service mark of Apple Inc. Android, Google Play and the Google Play logo are trademarks of Google LLC.</p>
 </footer>
 ${foot}</body>
@@ -58,7 +58,7 @@ const day = '2026-12-28', site = 'https://macdeck.net', pages = [
   ['support', 'MacDeck Support: fixes for common problems', 'What to do if MacDeck can’t find your Mac, shows a black screen, or stops after a restart, and how to reach us.'],
   ['download', 'Get MacDeck for Mac: free app and setup', 'Set up the free MacDeck app for macOS 13 or later, then pair your iPhone, iPad or Android device by scanning a code.'],
   ['ask', 'Ask Your Mac: describe a task, approve each step', 'Describe a task and watch your Mac do it, one approved action at a time. What it needs and what to know first.'],
-  ['control-mac-from-iphone', 'How to control your Mac from your iPhone', 'The main ways to see and control a Mac from an iPhone or iPad, at home or away, with setup steps and what each one needs.'],
+  ['control-mac-from-iphone', 'How to control your Mac from your iPhone or Android phone', 'The main ways to see and control a Mac from an iPhone, iPad or Android device, at home or away, with setup steps and what each one needs.'],
   ['keep-your-mac-reachable', 'How to keep your Mac reachable when you’re away', 'Stop your Mac from sleeping, restarting or signing out while you’re away, and get back in after a FileVault restart.'],
   ['404', 'Page not found', 'This page doesn’t exist.'],
 ]
@@ -69,7 +69,7 @@ const ld = (...graph) => `<script type="application/ld+json">${JSON.stringify({ 
 const maker = { '@type': 'Organization', '@id': site + '/#org', name: 'MacDeck', url: site + '/', logo: site + '/icon.png', email: 'support@macdeck.net', sameAs: ['https://github.com/haqinam/macdeck'] }
 const crumbs = (name, path) => ({ '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'MacDeck', item: site + '/' }, { '@type': 'ListItem', position: 2, name, item: site + path }] })
 const play = 'https://play.google.com/store/apps/details?id=com.roamresilient.macdeck'
-const about = 'See and control your Mac from iPhone, iPhone Duo, iPad and Android, at home or away. Trackpad, Mac keyboard, files and saved commands. 3 days free, then $4.99 once.'
+const about = 'See and control your Mac from Android phones, foldables and tablets, iPhone, iPhone Duo and iPad, at home or away. Trackpad, Mac keyboard, files and saved commands. 3 days free, then $4.99 once.'
 const guides = ['control-mac-from-iphone', 'keep-your-mac-reachable']
 for (const [name, title, description] of pages) {
   const path = '/' + name, body = read(name)
@@ -77,9 +77,9 @@ for (const [name, title, description] of pages) {
   writeFileSync(join(out, name + '.html'), layout({ title, description, path, body, head: facts.length ? ld(...facts) : '' }))
 }
 const home = read('home'), faq = [...home.matchAll(/<summary>(.*?)<\/summary>(.*?)<\/details>/gs)].map(m => [plain(m[1]), plain(m[2])])
-writeFileSync(join(out, 'index.html'), layout({ home: true, title: 'MacDeck: control your Mac from iPhone, iPad and Android', description: about, path: '/', body: pictures(home), foot: '<script type="module" src="/js/main.js"></script>\n', head: ld(maker,
+writeFileSync(join(out, 'index.html'), layout({ home: true, title: 'MacDeck: control your Mac from Android, iPhone and iPad', description: about, path: '/', body: pictures(home), foot: '<script type="module" src="/js/main.js"></script>\n', head: ld(maker,
   { '@type': 'WebSite', '@id': site + '/#site', name: 'MacDeck', alternateName: ['MacDeck Remote', 'macdeck.net'], url: site + '/', publisher: { '@id': site + '/#org' } },
-  { '@type': 'MobileApplication', '@id': site + '/#app', name: 'MacDeck Remote', alternateName: 'MacDeck', url: site + '/', description: about, applicationCategory: 'UtilitiesApplication', operatingSystem: 'iOS 26 or later, iPadOS 26 or later', publisher: { '@id': site + '/#org' }, image: site + '/img/share.jpg', offers: { '@type': 'Offer', price: '4.99', priceCurrency: 'USD', description: 'One payment after 3 free days. No subscription.' }, featureList: ['Live view of the Mac’s screen', 'Trackpad and full Mac keyboard', 'Half-open laptop view on iPhone Duo', 'Browse, open and send files', 'Saved Terminal commands', 'All the Mac’s apps, opened and switched with a tap', 'Windows, volume and brightness'] },
+  { '@type': 'MobileApplication', '@id': site + '/#app', name: 'MacDeck Remote', alternateName: 'MacDeck', url: site + '/', description: about, applicationCategory: 'UtilitiesApplication', operatingSystem: 'iOS 26 or later, iPadOS 26 or later', publisher: { '@id': site + '/#org' }, image: site + '/img/share.jpg', offers: { '@type': 'Offer', price: '4.99', priceCurrency: 'USD', description: 'One payment after 3 free days. No subscription.' }, featureList: ['Live view of the Mac’s screen', 'Trackpad and full Mac keyboard', 'Half-open laptop view on foldable phones', 'Browse, open and send files', 'Saved Terminal commands', 'All the Mac’s apps, opened and switched with a tap', 'Windows, volume and brightness'] },
   { '@type': 'MobileApplication', '@id': site + '/#android', name: 'MacDeck Remote', alternateName: 'MacDeck', url: play, installUrl: play, sameAs: play, description: about, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Android 9 or later', publisher: { '@id': site + '/#org' }, image: site + '/img/share.jpg', offers: { '@type': 'Offer', price: '4.99', priceCurrency: 'USD', availability: 'https://schema.org/InStock', url: play, description: 'One payment after 3 free days. No subscription.' } },
   { '@type': 'SoftwareApplication', '@id': site + '/#mac', name: 'MacDeck for Mac', url: site + '/download', downloadUrl: 'https://github.com/haqinam/macdeck/releases/latest/download/MacDeck.zip', softwareVersion: '2.0', applicationCategory: 'UtilitiesApplication', operatingSystem: 'macOS 13 or later', publisher: { '@id': site + '/#org' }, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
   { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }) }))
@@ -92,12 +92,13 @@ const md = h => h.replace(/<img [^>]*alt="([^"]*)"[^>]*>/g, '$1').replace(/<!--.
 const listed = pages.filter(([n]) => n !== '404'), line = n => { const [, t, d] = pages.find(p => p[0] === n); return `- [${t}](${site}/${n}): ${d}` }
 const facts = `# MacDeck
 
-> MacDeck lets you see and control your Mac from an iPhone, iPhone Duo, iPad, or Android phone or tablet, at home or away. The phone and tablet app is called MacDeck Remote. A free Mac app runs in the menu bar.
+> MacDeck lets you see and control your Mac from an Android phone, foldable or tablet, or an iPhone, iPhone Duo or iPad, at home or away. The phone and tablet app is called MacDeck Remote. A free Mac app runs in the menu bar.
 
 - Status: MacDeck Remote for Android is out now on Google Play: ${play}. MacDeck Remote for iPhone and iPad is on its way to the App Store. The free Mac app is out now: ${site}/download
 - Price: free for 3 days with everything included, then $4.99 (US) once. No subscription. The Mac app is free.
 - Needs: a Mac with macOS 13 or later, an iPhone or iPad with iOS or iPadOS 26 or later, or a phone or tablet with Android 9 or later, and Tailscale (a separate app) on both.
 - iPhone Duo: half open, the Mac's screen is above the fold and a trackpad or Mac keyboard below. Open flat it shows the whole desktop. Closed, it works on the outer screen. An iPhone Duo is not required.
+- Android foldables: half open, they get the same laptop view, with the Mac's screen above the fold and the controls below.
 - Features: live screen, trackpad, full Mac keyboard, a grid of the Mac's own apps to open or switch to with a tap, window arranging, volume and brightness, copy and paste between devices, Mac sound, file browsing and transfer, saved Terminal commands, quick replies, and a sample Mac to try without a Mac.
 - Privacy: no accounts, ads, analytics or tracking. The connection goes between the user's own devices, encrypted by Tailscale.
 - Limits: the Mac has to be on, awake and signed in. After a restart someone has to enter the password at the Mac before MacDeck can open.

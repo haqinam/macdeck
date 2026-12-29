@@ -92,7 +92,6 @@ body:not(.home)::before{content:"";position:absolute;inset:0 0 auto;height:26rem
 @media(max-width:900px){.draw{overflow:hidden;overflow-clip-margin:0}.draw::before{-webkit-mask:linear-gradient(90deg,transparent,#000 20%,#000 75%,transparent);mask:linear-gradient(90deg,transparent,#000 20%,#000 75%,transparent)}}
 @media(max-width:640px){.draw{height:27rem}.draw.folds{height:27rem}.three{gap:.7rem}.three .dev{width:29vw}.draw.trio{height:25rem}.draw.ipad{height:22rem}}
 @media(min-width:380px) and (max-width:384px){.stage canvas{-webkit-mask:linear-gradient(90deg,#000 86%,transparent);mask:linear-gradient(90deg,#000 86%,transparent)}}
-@media(max-height:520px) and (min-aspect-ratio:1/1){.stage.live .say p:not(.acts){display:none}.stage.live .hold{padding-top:4.8rem}}
 
 /* The app deck */
 .deck{padding-bottom:clamp(5rem,11vw,10rem)}.scene{position:relative;margin-top:clamp(2rem,4vw,3.5rem);display:grid;grid-template-columns:minmax(0,37fr) minmax(0,63fr);align-items:center;perspective:1700px}
@@ -126,5 +125,11 @@ body:not(.home)::before{content:"";position:absolute;inset:0 0 auto;height:26rem
 .play{display:block;--h:3rem;height:var(--h);width:calc(var(--h)*564/168);margin:0;flex:none}.play img{display:block;height:calc(var(--h)*250/168);width:auto;max-width:none;margin:calc(var(--h)*-41/168)}
 .acts{align-items:center}.stage .acts .play{--h:2.9rem}.soon{font-size:.95rem!important;color:#d3cfe6;margin:1rem 0 0!important}.say .soon,.end .soon{margin-inline:auto!important}.stage.live .say .soon{margin-top:.7rem!important}.stores{margin:1.2rem 0 0}
 @media(max-width:480px){.stage .acts{gap:.8rem}.stage .acts .play{--h:2.7rem}}
-@media(max-height:520px) and (min-aspect-ratio:1/1){.stage.live .say .soon{display:none}}
 @media(max-height:720px) and (min-aspect-ratio:1/1){.stage.live .say p{margin-top:.45rem}.stage.live .say .acts{margin-top:.65rem!important}.stage.live .say .soon{margin-top:.4rem!important;font-size:.9rem!important}.stage .acts .play{--h:2.5rem}.stage .acts .button{padding:.5rem 1.05rem}}
+/* Measured by film.js, because a phone browser's max-height can count the part under its toolbars. */
+.say p:has(+.acts){max-width:46rem;text-wrap:balance}.stage .acts .soon{flex-basis:100%}
+.stage.live.brief .hold{padding-top:4.6rem}.stage.live.brief .say:not(:first-of-type) p{display:none}.stage.live.brief .say h1{font-size:min(6.2vw,3.3rem)}.stage.live.brief .say p{font-size:1rem;margin-top:.3rem}.stage.live.brief .say .acts{margin-top:.55rem!important}.stage.brief .acts .play{--h:2.2rem}.stage.brief .acts .button{padding:.4rem 1rem;font-size:.9rem}.stage.live.brief .acts .soon{flex-basis:auto;margin:0!important}
+@media(max-height:400px) and (min-aspect-ratio:1/1){.stage.live.brief .say p:not(.acts){display:none}}
+@media(max-width:480px){.stage .acts{flex-wrap:wrap}}
+.stage.live .say .acts{row-gap:.35rem}.stage.live .say .acts .soon{margin:0!important;line-height:1.2;color:#fff;font-weight:500;text-shadow:0 0 2px rgba(30,10,60,.5),0 1px 16px rgba(30,10,60,.85),0 0 34px rgba(30,10,60,.6)}
+@media(max-aspect-ratio:1/1) and (max-height:720px){.stage.live .say h1{font-size:min(10.6vw,6.1svh)}.stage.live .say p{margin-top:.5rem;font-size:1rem}.stage.live .say .acts{margin-top:.7rem!important}}

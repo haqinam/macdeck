@@ -64,8 +64,8 @@ export function makeFilm(canvas, { small, still }) {
     const e = (R - fold) / 2; lid.rotation.x = e; base.rotation.x = -e; lid.userData.spine.visible = base.userData.spine.visible = fold < R - .02; view3.set(0, 0, H / 2 * Math.cos(fold / 2)).applyQuaternion(duo.quaternion); duo.position.sub(view3)
     const turned = Math.abs(2 * (q.x * q.y + q.w * q.z)); inner.userData.blend.value = clamp((turned - .4) / .3); pointer(s, now, 1 - inner.userData.blend.value)
     // Camera
-    const bx = side ? [150, 176] : s > 1.5 ? [mix(150, 96, late), mix(176, 150, late)] : [138, 152], box = tall ? .82 : .62, high = side ? (tall || h < 420 ? .45 : .62) : s > 1.5 ? mix(.62, .60, late) : tall ? .46 : h < 520 ? .48 : .55, far = Math.max(bx[0] / (2 * TAN * asp * box), bx[1] / (2 * TAN * high)) + 50
-    const pw = 2 * ih, ph = pw * MAC.h / MAC.w, close = Math.min(ph, pw / asp) * .985 / (2 * TAN) + .1, z = s < 1.5 ? log(far, close, part(s, .30, .96)) : far, drop = (side ? (tall || h < 420 ? .19 : .07) : s > 1.5 ? mix(.08, .13, late) : tall ? .18 : .165) * (s < 1.5 ? 1 - part(s, .18, .80) : 1)
+    const bx = side ? [150, 176] : s > 1.5 ? [mix(150, 96, late), mix(176, 150, late)] : [138, 152], box = tall ? .82 : .62, high = side ? (tall || h < 420 ? .45 : .62) : s > 1.5 ? mix(.62, .60, late) : tall ? .46 : h < 420 ? .42 : h < 520 ? .48 : .55, far = Math.max(bx[0] / (2 * TAN * asp * box), bx[1] / (2 * TAN * high)) + 50
+    const pw = 2 * ih, ph = pw * MAC.h / MAC.w, close = Math.min(ph, pw / asp) * .985 / (2 * TAN) + .1, z = s < 1.5 ? log(far, close, part(s, .30, .96)) : far, drop = (side ? (tall || h < 420 ? .19 : .07) : s > 1.5 ? mix(.08, .13, late) : tall ? .18 : h < 420 ? .195 : .165) * (s < 1.5 ? 1 - part(s, .18, .80) : 1)
     camA.aspect = asp; camA.position.set(0, 0, z); camA.lookAt(0, 0, 0); camA.setViewOffset(w, h, 0, -h * drop, w, h); camA.updateProjectionMatrix()
     // Lake
     const U = lake.u, zoom = s < 1.5 ? mix(1, .62, dive) : 1; U.asp.value = asp; U.span.value = (tall ? .92 : .80) * zoom; U.hy.value = tall ? .33 : .335; U.time.value = still ? 40 : now; U.pan.value = soft.x * .03; U.px.value = 1 / h; lake.night.value = clamp((s - 2.75) / .85); sun.intensity = 2.4 * (1 - lake.night.value) + .1; cool.intensity = 1.1 + lake.night.value * .5
@@ -111,7 +111,7 @@ export function makeFilm(canvas, { small, still }) {
     }
     renderer.setScissorTest(false)
   }
-  function resize() { CW = canvas.clientWidth; CH = canvas.clientHeight; if (!CW || !CH) return; renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * quality); renderer.setSize(CW, CH, false); needs = 5 }
+  function resize() { CW = canvas.clientWidth; CH = canvas.clientHeight; if (!CW || !CH) return; canvas.closest('.stage').classList.toggle('brief', CH <= 520 && CW > CH); renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * quality); renderer.setSize(CW, CH, false); needs = 5 }
   let ticks = 0, prev = 0, before = 0, settled = false
   function frame(ms) {
     if (visible) { if (!still || needs-- > 0) draw(ms)

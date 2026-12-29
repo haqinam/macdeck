@@ -1,11 +1,12 @@
 # MacDeck
 
-> MacDeck lets you see and control your Mac from an iPhone, iPhone Duo, iPad, or Android phone or tablet, at home or away. The phone and tablet app is called MacDeck Remote. A free Mac app runs in the menu bar.
+> MacDeck lets you see and control your Mac from an Android phone, foldable or tablet, or an iPhone, iPhone Duo or iPad, at home or away. The phone and tablet app is called MacDeck Remote. A free Mac app runs in the menu bar.
 
 - Status: MacDeck Remote for Android is out now on Google Play: https://play.google.com/store/apps/details?id=com.roamresilient.macdeck. MacDeck Remote for iPhone and iPad is on its way to the App Store. The free Mac app is out now: https://macdeck.net/download
 - Price: free for 3 days with everything included, then $4.99 (US) once. No subscription. The Mac app is free.
 - Needs: a Mac with macOS 13 or later, an iPhone or iPad with iOS or iPadOS 26 or later, or a phone or tablet with Android 9 or later, and Tailscale (a separate app) on both.
 - iPhone Duo: half open, the Mac's screen is above the fold and a trackpad or Mac keyboard below. Open flat it shows the whole desktop. Closed, it works on the outer screen. An iPhone Duo is not required.
+- Android foldables: half open, they get the same laptop view, with the Mac's screen above the fold and the controls below.
 - Features: live screen, trackpad, full Mac keyboard, a grid of the Mac's own apps to open or switch to with a tap, window arranging, volume and brightness, copy and paste between devices, Mac sound, file browsing and transfer, saved Terminal commands, quick replies, and a sample Mac to try without a Mac.
 - Privacy: no accounts, ads, analytics or tracking. The connection goes between the user's own devices, encrypted by Tailscale.
 - Limits: the Mac has to be on, awake and signed in. After a restart someone has to enter the password at the Mac before MacDeck can open.
@@ -17,11 +18,9 @@ Page: https://macdeck.net/
 
 ## Your Mac, wherever you are.
 
-Use it from your phone or tablet.
+Use it from your Android phone, foldable or tablet, iPhone or iPad.
 
-[Get the Mac app](https://macdeck.net/download)[Get it on Google Play](https://play.google.com/store/apps/details?id=com.roamresilient.macdeck)
-
-Coming soon to the App Store
+[Get the Mac app](https://macdeck.net/download)[Get it on Google Play](https://play.google.com/store/apps/details?id=com.roamresilient.macdeck)Coming soon to the App Store
 
 ### It never left home.
 
@@ -62,9 +61,9 @@ The Mac stays above the fold. Below it you get a trackpad, or a full Mac keyboar
 
 - Quick replies: Send “Yes, go ahead” to whatever is waiting on your Mac.
 
-### iPad gets the whole desk.
+### A tablet gets the whole desk.
 
-Touch the Mac’s screen directly, or use the iPad as a trackpad with the gestures you know. Attach a keyboard and your shortcuts go to the Mac. Apple Pencil points as precisely as a mouse.
+Touch the Mac’s screen directly on your Android tablet or iPad, or use the tablet as a trackpad. On iPad, shortcuts from an attached keyboard go to the Mac, and Apple Pencil points as precisely as a mouse.
 
 ### Ask Your Mac
 
@@ -72,7 +71,7 @@ Touch the Mac’s screen directly, or use the iPad as a trackpad with the gestur
 
 Describe a task and watch your Mac do it. MacDeck shows the plan and asks before it clicks, types or runs anything. This part is optional and experimental. It uses NVIDIA’s open-source NOCA, which you install yourself, and an AI model you choose. [See what it takes](https://macdeck.net/ask)
 
-Your MacYour iPhone
+Your MacYour phone
 
 ### Nothing in between.
 
@@ -104,13 +103,13 @@ Yes. Tailscale links your Mac and your phone over any internet connection, witho
 
 It waits for your password before any app can open. Sign in at the Mac once, and MacDeck opens by itself. MacDeck keeps a plugged-in Mac awake in the meantime.
 
-### How do I control my Mac from my iPhone?
+### How do I control my Mac from my iPhone or Android phone?
 
-Install Tailscale on both, open MacDeck on the Mac, and scan its code with your iPhone. You then see the Mac’s screen and move its pointer with a finger. The [guide](https://macdeck.net/control-mac-from-iphone) has each step and the other ways to do it.
+Install Tailscale on both, open MacDeck on the Mac, and scan its code with your phone. You then see the Mac’s screen and move its pointer with a finger. The [guide](https://macdeck.net/control-mac-from-iphone) has each step and the other ways to do it.
 
 ### Do I need an iPhone Duo?
 
-No. MacDeck works on any iPhone or iPad that runs iOS or iPadOS 26. The Duo adds the half-open laptop view.
+No. MacDeck works on Android phones, foldables and tablets with Android 9 or later, and on any iPhone or iPad that runs iOS or iPadOS 26. The half-open laptop view works on the Duo and on Android foldables.
 
 ### Does it work on Android?
 
@@ -326,9 +325,9 @@ You don’t need this to use the rest of MacDeck. The sample Mac in the app show
 
 Page: https://macdeck.net/control-mac-from-iphone
 
-## How to control your Mac from your iPhone
+## How to control your Mac from your iPhone or Android phone
 
-You need an app on the iPhone, something on the Mac that shares its screen, and a private connection between the two. Here are the main ways to do it, and how to set it up with MacDeck.
+You need an app on the phone, something on the Mac that shares its screen, and a private connection between the two. Here are the main ways to do it, and how to set it up with MacDeck.
 
 ### Ways to do it
 
@@ -338,7 +337,7 @@ You need an app on the iPhone, something on the Mac that shares its screen, and 
 
 MacDeck | Using the Mac by touch, with a trackpad, a Mac keyboard, app switching, files and saved commands | Needs the free Mac app and Tailscale. 3 days free, then $4.99 once |
 
-| Screen Sharing and a VNC app | Seeing and clicking the desktop without installing anything on the Mac | macOS has Screen Sharing built in, and the iPhone needs a separate VNC app. Away from home it also needs a VPN such as Tailscale |
+| Screen Sharing and a VNC app | Seeing and clicking the desktop without installing anything on the Mac | macOS has Screen Sharing built in, and the phone needs a separate VNC app. Away from home it also needs a VPN such as Tailscale |
 
 | SSH app | Terminal work only | Turn on Remote Login on the Mac. There’s no screen or pointer |
 
@@ -346,13 +345,13 @@ Apple’s iPhone Mirroring goes the other way: it shows your iPhone on your Mac.
 
 ### Set it up with MacDeck
 
-1. Install [Tailscale](https://tailscale.com/download) on the Mac and the iPhone. Sign in with the same account on both.
+1. Install [Tailscale](https://tailscale.com/download) on the Mac and the phone or tablet. Sign in with the same account on both.
 
 2. Put the free [MacDeck app](https://macdeck.net/download) on the Mac and open it. It sits in the menu bar.
 
 3. Allow **Screen Recording** and **Accessibility** when macOS asks. The first lets it show the screen, the second lets it move the pointer and type.
 
-4. Click MacDeck in the Mac’s menu bar and scan its code with MacDeck on the iPhone.
+4. Click MacDeck in the Mac’s menu bar and scan its code with MacDeck on the phone. MacDeck for Android is [on Google Play](https://play.google.com/store/apps/details?id=com.roamresilient.macdeck), and the iPhone and iPad app is on its way to the App Store.
 
 ### What you can do then
 
@@ -434,4 +433,4 @@ On Apple silicon with macOS 26 or later, you can [enter the FileVault password o
 
 **Try it once while you’re next to the Mac** before you rely on it.
 
-New to this? Start with [how to control your Mac from your iPhone](https://macdeck.net/control-mac-from-iphone).
+New to this? Start with [how to control your Mac from your phone](https://macdeck.net/control-mac-from-iphone).
