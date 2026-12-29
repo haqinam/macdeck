@@ -1,3 +1,4 @@
+import StoreKitTest
 import XCTest
 
 /// Walks through the sample Mac and keeps a picture of each stop. `scripts/shots.sh` turns them into App Store screenshots.
@@ -102,5 +103,27 @@ final class SampleTourTests: XCTestCase {
         sleep(8)
         keep("7-landscape")
         XCUIDevice.shared.orientation = .portrait
+    }
+
+    /// The purchase screen, which App Review wants to see for each purchase.
+    func testUnlockPicture() throws {
+        let products = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../MacDeckTests/MacDeck.storekit").standardized
+        let store = try SKTestSession(contentsOf: products)
+        store.disableDialogs = true
+        store.clearTransactions()
+        app.launch()
+        guard press("Try a Sample Mac") else { return }
+        sleep(6)
+        guard press("Controls") else { return }
+        sleep(2)
+        for _ in 0..<4 where !app.buttons["Settings"].firstMatch.isHittable { app.swipeUp() }
+        guard press("Settings") else { return }
+        sleep(2)
+        let unlock = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Unlock MacDeck'")).firstMatch
+        for _ in 0..<4 where !unlock.isHittable { app.swipeUp() }
+        unlock.tap()
+        XCTAssertTrue(app.buttons["Start 3-Day Trial"].firstMatch.waitForExistence(timeout: 20))
+        sleep(1)
+        keep("8-unlock")
     }
 }
