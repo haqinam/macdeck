@@ -45,7 +45,8 @@ if [[ $PART == tests ]]; then
   exit $STATUS
 fi
 
-for kind in "phone:iPhone.*Pro Max" "duo:iPhone Duo" "pad:iPad Pro.*13-inch"; do
+# App Store Connect takes the 6.3-inch size, 1206 x 2622, and scales it for the other iPhones.
+for kind in "phone:iPhone.*Pro$" "duo:iPhone Duo" "pad:iPad Pro.*13-inch"; do
   name="${kind%%:*}"
   [[ $name == "$PART" ]] || continue
   make_device "$name" "${kind#*:}"
