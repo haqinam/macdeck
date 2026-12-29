@@ -133,3 +133,6 @@ body:not(.home)::before{content:"";position:absolute;inset:0 0 auto;height:26rem
 @media(max-width:480px){.stage .acts{flex-wrap:wrap}}
 .stage.live .say .acts{row-gap:.35rem}.stage.live .say .acts .soon{margin:0!important;line-height:1.2;color:#fff;font-weight:500;text-shadow:0 0 2px rgba(30,10,60,.5),0 1px 16px rgba(30,10,60,.85),0 0 34px rgba(30,10,60,.6)}
 @media(max-aspect-ratio:1/1) and (max-height:720px){.stage.live .say h1{font-size:min(10.6vw,6.1svh)}.stage.live .say p{margin-top:.5rem;font-size:1rem}.stage.live .say .acts{margin-top:.7rem!important}}
+/* The Mac button is exactly as wide and high as Google's badge, which can't be reshaped. */
+.acts{--h:3rem}.stage .acts{--h:2.9rem}.acts .play,.stage .acts .play,.stage.brief .acts .play{--h:inherit}.acts .button,.stage .acts .button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:var(--h);width:calc(var(--h)*564/168);padding:0;font-size:calc(var(--h)*.345);white-space:nowrap}
+@media(max-height:720px) and (min-aspect-ratio:1/1){.stage .acts{--h:2.6rem}}@media(max-width:480px){.stage .acts{--h:2.7rem}}.stage.brief .acts{--h:2.4rem}
