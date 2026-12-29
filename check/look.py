@@ -39,13 +39,16 @@ def tap(t, tries=2, long=False, exact=False):
         time.sleep(1.5)
     print("MISSING", t, [v for n in nodes() for v in (n.get("content-desc"), n.get("text")) if v][:40]); return False
 def check(n, ok): print("ok  " if ok else "FAIL", n, flush=True)
-def write(s): sh("input text '" + s.replace(" ", "%s") + "'"); time.sleep(1)
+def write(s):
+    # A letter at a time: this phone draws slowly and drops letters that come at once.
+    sh("; ".join("input text '" + ("%s" if c == " " else c) + "'; sleep 0.15" for c in s)); time.sleep(2)
 def back(): sh("input keyevent 4"); time.sleep(1.5)
 def step(f):
     print(f"-- {time.time() - START:.0f} s", flush=True)
     try: f()
     except Exception as e: print("ERROR", f.__name__, repr(e), flush=True); shot("error-" + f.__name__)
 
+sh("pm disable-user --user 0 com.google.android.inputmethod.latin")
 sh("settings put global hide_error_dialogs 1")
 sh("settings put secure immersive_mode_confirmations confirmed")
 print(adb("install", "-r", glob.glob("apk/*.apk")[0]))
@@ -60,8 +63,9 @@ sh(f"am start -n {APP}/.MainActivity"); time.sleep(12)
 def pair():
     tap("Enter Address Instead"); tap("Tailscale name"); write("10.0.2.2:9555")
     tap("6-digit"); write("246810"); sh("input keyevent 66"); time.sleep(6)
-    if find("6-digit"): tap("Pair", exact=True); time.sleep(6)
-    shot("00-paired")
+    if find("Pair", True): tap("Pair", exact=True); time.sleep(6)
+    shot("00-paired"); check("paired", not find("Enter Address"))
+    if find("Enter Address"): os._exit(1)
 def panel(tag):
     if not find("Edit quick replies"):
         if not tap("Controls", 2): tap("Show controls"); tap("Controls")
