@@ -1,13 +1,17 @@
 // Writes the finished site to dist/. Run: node build.mjs
 import { cpSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { createHash } from 'node:crypto'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const root = dirname(fileURLToPath(import.meta.url)), out = join(root, 'dist')
 rmSync(out, { recursive: true, force: true }); mkdirSync(out)
 cpSync(join(root, 'public'), out, { recursive: true })
-cpSync(join(root, 'src/style.css'), join(out, 'style.css'))
+// Names carry a hash of the contents, so a browser never pairs a new page with an old saved style or script.
+const look = readFileSync(join(root, 'src/style.css')), css = `/style-${createHash('sha256').update(look).digest('hex').slice(0, 10)}.css`
+writeFileSync(join(out, css), look)
 import { build } from 'esbuild'
-if (existsSync(join(root, 'app'))) await build({ entryPoints: [join(root, 'app/main.js'), join(root, 'app/land.js')], bundle: true, splitting: true, minify: true, format: 'esm', target: 'es2022', outdir: join(out, 'js'), entryNames: '[name]', chunkNames: '[name]-[hash]' })
+const { metafile } = await build({ entryPoints: [join(root, 'app/main.js'), join(root, 'app/land.js')], bundle: true, splitting: true, minify: true, format: 'esm', target: 'es2022', outdir: join(out, 'js'), entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]', metafile: true })
+const js = n => { const [f] = Object.entries(metafile.outputs).find(([, o]) => o.entryPoint?.endsWith(`app/${n}.js`)); return '/js/' + basename(f) }
 // Pictures appear once they are rendered. Until then their section shows words only.
 const pictures = html => html.replace(/<figure>\{\{(\w+)\|(.*?)\}\}<\/figure>/g, (_, n, alt) => existsSync(join(root, `public/img/${n}-2400.avif`)) ? `<figure><picture><source type="image/avif" srcset="/img/${n}-1200.avif 1200w, /img/${n}-2400.avif 2400w" sizes="100vw"><img src="/img/${n}-1600.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="${alt}"></picture></figure>` : '')
 const mark = '<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M7.5 17 8.6 5.6h14.8L24.500 17z" fill="url(#mk)" stroke="#fff" stroke-opacity=".7"/><path d="M7.500 18h17l3.200 8.400H4.300z" fill="#fff" fill-opacity=".16" stroke="#fff" stroke-opacity=".45"/><path d="M6.500 17.500h19" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/><defs><linearGradient id="mk" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8f9bff"/><stop offset=".5" stop-color="#b06be0"/><stop offset="1" stop-color="#ff9a6a"/></linearGradient></defs></svg>'
@@ -30,7 +34,7 @@ ${existsSync(join(root, 'public/img/share.jpg')) ? '<meta property="og:image" co
 <link rel="icon" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/instrument.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="${css}">
 ${head}</head>
 <body${home ? ' class="home"' : ''}>
 <a class="skip" href="#main">Skip to content</a>
@@ -77,7 +81,7 @@ for (const [name, title, description] of pages) {
   writeFileSync(join(out, name + '.html'), layout({ title, description, path, body, head: facts.length ? ld(...facts) : '' }))
 }
 const home = read('home'), faq = [...home.matchAll(/<summary>(.*?)<\/summary>(.*?)<\/details>/gs)].map(m => [plain(m[1]), plain(m[2])])
-writeFileSync(join(out, 'index.html'), layout({ home: true, title: 'MacDeck: control your Mac from Android, iPhone and iPad', description: about, path: '/', body: pictures(home), foot: '<script type="module" src="/js/main.js"></script>\n', head: ld(maker,
+writeFileSync(join(out, 'index.html'), layout({ home: true, title: 'MacDeck: control your Mac from Android, iPhone and iPad', description: about, path: '/', body: pictures(home), foot: `<script type="module" src="${js('main')}" data-land="${js('land')}"></script>\n`, head: ld(maker,
   { '@type': 'WebSite', '@id': site + '/#site', name: 'MacDeck', alternateName: ['MacDeck Remote', 'macdeck.net'], url: site + '/', publisher: { '@id': site + '/#org' } },
   { '@type': 'MobileApplication', '@id': site + '/#app', name: 'MacDeck Remote', alternateName: 'MacDeck', url: site + '/', description: about, applicationCategory: 'UtilitiesApplication', operatingSystem: 'iOS 26 or later, iPadOS 26 or later', publisher: { '@id': site + '/#org' }, image: site + '/img/share.jpg', offers: { '@type': 'Offer', price: '4.99', priceCurrency: 'USD', description: 'One payment after 3 free days. No subscription.' }, featureList: ['Live view of the Mac’s screen', 'Trackpad and full Mac keyboard', 'Half-open laptop view on foldable phones', 'Browse, open and send files', 'Saved Terminal commands', 'All the Mac’s apps, opened and switched with a tap', 'Windows, volume and brightness'] },
   { '@type': 'MobileApplication', '@id': site + '/#android', name: 'MacDeck Remote', alternateName: 'MacDeck', url: play, installUrl: play, sameAs: play, description: about, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Android 9 or later', publisher: { '@id': site + '/#org' }, image: site + '/img/share.jpg', offers: { '@type': 'Offer', price: '4.99', priceCurrency: 'USD', availability: 'https://schema.org/InStock', url: play, description: 'One payment after 3 free days. No subscription.' } },

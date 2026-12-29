@@ -16,7 +16,7 @@ export function makeFilm(canvas, { small, still }) {
   const mirror = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType }); lake.u.duo.value = mirror.texture
 
   // The mountains grow in a worker.
-  let grown = -1; const worker = new Worker(new URL('/js/land.js', location.href), { type: 'module' }); worker.onmessage = e => { lake.setLand(e.data); grown = 0; needs = 5; worker.terminate() }; worker.onerror = e => console.error('land', e.message); worker.postMessage({ small })
+  let grown = -1; const worker = new Worker(new URL(document.querySelector('[data-land]').dataset.land, location.href), { type: 'module' }); worker.onmessage = e => { lake.setLand(e.data); grown = 0; needs = 5; worker.terminate() }; worker.onerror = e => console.error('land', e.message); worker.postMessage({ small })
 
   // What the phone taps on: an app in the Dock comes to the front on both screens at once.
   const views = [{ app: 'notes', laptop: shots.laptop, mac: shots.mac }], more = still ? [] : ['terminal', 'music'], place = { files: 0, notes: 1, music: 2, terminal: 3 }, spot = app => ({ x: (dockAt(place[app]).x + 31) / MAC.w, y: (dockAt(place[app]).y + 31) / MAC.h })
