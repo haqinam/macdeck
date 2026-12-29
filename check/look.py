@@ -37,26 +37,28 @@ def tap(t, tries=2, long=False, exact=False):
             x, y = centre(n)
             sh(f"input swipe {x} {y} {x} {y} 900" if long else f"input tap {x} {y}"); time.sleep(1.5); return True
         time.sleep(1.5)
-    print("MISSING", t, [v for n in nodes() for v in (n.get("content-desc"), n.get("text")) if v][:40]); return False
+    print("MISSING", t, [v for n in nodes() for v in (n.get("content-desc"), n.get("text")) if v][:12]); return False
 def check(n, ok): print("ok  " if ok else "FAIL", n, flush=True)
 def write(s):
     # A letter at a time: this phone draws slowly and drops letters that come at once.
     sh("; ".join("input text '" + ("%s" if c == " " else c) + "'; sleep 0.15" for c in s)); time.sleep(2)
 def back(): sh("input keyevent 4"); time.sleep(1.5)
 def step(f):
+    if APP not in sh("dumpsys window | grep mCurrentFocus") and not find("Files"):
+        print("app is not in front:", sh("dumpsys window | grep mCurrentFocus").strip(), flush=True); shot("not-in-front"); sh(f"am start -n {APP}/.MainActivity"); time.sleep(12)
     print(f"-- {time.time() - START:.0f} s", flush=True)
     try: f()
     except Exception as e: print("ERROR", f.__name__, repr(e), flush=True); shot("error-" + f.__name__)
 
 sh("pm disable-user --user 0 com.google.android.inputmethod.latin")
-sh("settings put global hide_error_dialogs 1")
+sh("settings put global animator_duration_scale 0.5")
 sh("settings put secure immersive_mode_confirmations confirmed")
 print(adb("install", "-r", glob.glob("apk/*.apk")[0]))
 from PIL import Image
 Image.new("RGB", (900, 600), (90, 120, 255)).save("/tmp/shot one.jpg")
 adb("push", "/tmp/shot one.jpg", "/sdcard/Pictures/shot one.jpg")
 sh("content call --uri content://media --method scan_volume --arg external_primary")
-size, dens = {"cover": ("1080x2520", 420), "inner": ("1968x2184", 374)}[sys.argv[1]]
+size, dens = {"cover": ("540x1260", 210), "inner": ("984x1092", 187)}[sys.argv[1]]
 sh(f"wm size {size}"); sh(f"wm density {dens}"); time.sleep(45)
 sh(f"am start -n {APP}/.MainActivity"); time.sleep(12)
 
@@ -64,15 +66,15 @@ def pair():
     tap("Enter Address Instead"); tap("Tailscale name"); write("10.0.2.2:9555")
     tap("6-digit"); write("246810"); sh("input keyevent 66"); time.sleep(6)
     if find("Pair", True): tap("Pair", exact=True); time.sleep(6)
-    shot("00-paired"); check("paired", not find("Enter Address"))
-    if find("Enter Address"): os._exit(1)
+    shot("00-paired"); check("paired", bool(find("Controls") or find("Show controls") or find("Files")))
+    if not (find("Controls") or find("Show controls") or find("Files")): (print(adb("logcat", "-d", "-t", "400", "*:W")[-6000:]), os._exit(1))
 def panel(tag):
     if not find("Edit quick replies"):
         if not tap("Controls", 2): tap("Show controls"); tap("Controls")
     shot(f"{tag}-panel"); check(f"{tag} panel shows replies", bool(find("continue")))
 def files(tag):
     n = find("Files", True)
-    if not n: sh("input swipe 540 1900 540 1300 400"); time.sleep(1)
+    if not n: sh("input swipe 270 1000 270 600 400"); time.sleep(1)
     tap("Files", exact=True); shot(f"{tag}-files-home")
     tap("Desktop"); shot(f"{tag}-files-folder"); check(f"{tag} folder lists file", bool(find("Welcome-MacDeck")))
     tap("More for Welcome"); shot(f"{tag}-files-menu"); back()
@@ -96,7 +98,7 @@ def closes():
         if find("Search this folder"): back()
     check("back closes files, app still open", not find("Search this folder") and APP in sh("dumpsys window | grep mCurrentFocus"))
 def commands(tag):
-    if not find("Commands", True): sh("input swipe 540 1900 540 1300 400"); time.sleep(1)
+    if not find("Commands", True): sh("input swipe 270 1000 270 600 400"); time.sleep(1)
     tap("Commands", exact=True); shot(f"{tag}-commands")
     tap("Run Free disk"); time.sleep(3); shot(f"{tag}-output"); back()
     tap("Edit Free disk"); shot(f"{tag}-editor"); back()
@@ -113,7 +115,7 @@ def replies(tag):
     tap("Edit quick replies"); shot(f"{tag}-replies"); back()
 
 step(pair)
-for tag, size, dens in [x for x in (("cover", "1080x2520", 420), ("inner", "1968x2184", 374)) if x[0] == sys.argv[1]]:
+for tag, size, dens in [x for x in (("cover", "540x1260", 210), ("inner", "984x1092", 187)) if x[0] == sys.argv[1]]:
     if not find("Controls") and not find("Edit quick"): sh(f"am start -n {APP}/.MainActivity"); time.sleep(6)
     for f in (panel, replies, files):
         step(lambda f=f: f(tag))
