@@ -44,8 +44,11 @@ final class AnswerFromNotificationTests: XCTestCase {
         XCTAssertTrue(allow.waitForExistence(timeout: 10), "The notification has no Allow button")
         XCTAssertTrue(springboard.buttons["Don't Allow"].firstMatch.exists)
         allow.tap()
-        // The app answers in the background, without coming to the front.
-        sleep(12)
+        // The app answers in the background, without coming to the front. On a slow machine its start alone takes a while.
+        // If something went wrong it says so in a second notification, which is also how a made-up question ends.
+        let problem = springboard.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS 'Not answered' OR label CONTAINS 'Already answered'")).firstMatch
+        print("AFTER ALLOW: \(problem.waitForExistence(timeout: 40) ? problem.label : "no second notification")")
         XCTAssertNotEqual(app.state, .runningForeground)
     }
 }

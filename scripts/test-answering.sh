@@ -33,7 +33,8 @@ import json, sys
 ready = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["name"].startswith("iOS")]
 newest = max(ready, key=lambda r: [int(n) for n in r["version"].split(".")])
 phones = [t for t in newest["supportedDeviceTypes"] if t["name"].startswith("iPhone") and t["name"].endswith("Pro")]
-print(newest["identifier"], phones[-1]["identifier"])' 2>> "$WORK/sim.log")
+number = lambda t: int("".join(c for c in t["name"].split()[1] if c.isdigit()) or 0)
+print(newest["identifier"], max(phones, key=number)["identifier"])' 2>> "$WORK/sim.log")
   PHONE="$(xcrun simctl create Answering "$TYPE" "$RUNTIME" 2>> "$WORK/sim.log")" && break
   sleep 10
 done
@@ -81,5 +82,7 @@ print(json.dumps({"aps": {"alert": {"title": "Mac", "body": asked["title"]}, "so
 PY
 xcrun simctl push "$PHONE" com.roamresilient.macdeck "$WORK/push.json" || fail "the notification wasn't delivered"
 wait $TEST || fail "the iPhone side failed"
+say "$(grep -h "AFTER ALLOW" "$WORK/ui.log" | head -1)"
+say "still asked on the Mac: $(curl -s -m 10 -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:9455/api/dialogs' | cut -c1-300)"
 say "answered from the iPhone's notification: $(cat "$WORK/result.txt" 2>/dev/null || echo nothing)"
 [[ "$(cat "$WORK/result.txt" 2>/dev/null)" == allowed ]] || fail "the answer didn't arrive"
