@@ -112,13 +112,16 @@ export function makeFilm(canvas, { small, still }) {
     renderer.setScissorTest(false)
   }
   function resize() { CW = canvas.clientWidth; CH = canvas.clientHeight; if (!CW || !CH) return; renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * quality); renderer.setSize(CW, CH, false); needs = 5 }
-  let ticks = 0, prev = 0
+  let ticks = 0, prev = 0, before = 0, settled = false
   function frame(ms) {
     if (visible) { if (!still || needs-- > 0) draw(ms)
-      // Lower the resolution a step if this device can't keep up.
-      if (!still && intro === 1 && grown === 1) { const gap = ms - prev; if (gap < 200) { slow += gap; ticks++ } if (ticks === 50) { if (slow / 50 > 23 && quality > .56) { quality *= .84; resize() } slow = ticks = 0 } } prev = ms }
+      // Lower the resolution a step if this device can't keep up. If that doesn't help, the wait is not ours, so go back.
+      if (!still && !settled && intro === 1 && grown === 1) { const gap = ms - prev; if (gap < 200) { slow += gap; ticks++ } if (ticks === 50) { const mean = slow / 50; if (before && mean > before * .9) { quality = Math.min(1, quality / .8); settled = true; resize() } else if (mean > 22 && quality > .6) { before = mean; quality *= .8; resize() } else before = 0; slow = ticks = 0 } prev = ms }
+    }
     requestAnimationFrame(frame)
   }
   resize(); requestAnimationFrame(frame)
-  return { resize, setScroll(v) { scroll = v; needs = 5 }, setVisible(v) { visible = v }, steer(x, y) { want = { x: clamp(x, .02, .97), y: clamp(y, .02, .95) }; look = { x: x - .5, y: y - .5 }; held = 2.5; needs = 5 }, tap() { held = 2.5; if (views.length > 1 && pulse > 1) tap() }, get quality() { return quality }, get ready() { return grown >= 1 && intro >= 1 }, debug(v) { intro = 1; if (grown >= 0) grown = 1; shown = scroll = v } }
+  return { resize, setScroll(v) { scroll = v; needs = 5 }, setVisible(v) { visible = v }, steer(x, y) { want = { x: clamp(x, .02, .97), y: clamp(y, .02, .95) }; look = { x: x - .5, y: y - .5 }; held = 2.5; needs = 5 }, tap() { held = 2.5; if (views.length > 1 && pulse > 1) tap() }, get quality() { return quality },
+    /** Milliseconds for one picture, measured to the last pixel. */
+    time(at, n = 12) { const c = renderer.getContext(), px = new Uint8Array(4), was = scroll; scroll = shown = at; intro = 1; const end = () => c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, px); draw(performance.now()); end(); const t = performance.now(); for (let i = 0; i < n; i++) draw(performance.now()); end(); scroll = shown = was; return (performance.now() - t) / n }, get ready() { return grown >= 1 && intro >= 1 }, debug(v) { intro = 1; if (grown >= 0) grown = 1; shown = scroll = v } }
 }
