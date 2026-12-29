@@ -31,10 +31,11 @@ for _ in {1..6}; do
   read -r RUNTIME TYPE < <(xcrun simctl list runtimes -j 2>> "$WORK/sim.log" | python3 -c '
 import json, sys
 ready = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["name"].startswith("iOS")]
-newest = max(ready, key=lambda r: [int(n) for n in r["version"].split(".")])
-phones = [t for t in newest["supportedDeviceTypes"] if t["name"].startswith("iPhone") and t["name"].endswith("Pro")]
 number = lambda t: int("".join(c for c in t["name"].split()[1] if c.isdigit()) or 0)
-print(newest["identifier"], max(phones, key=number)["identifier"])' 2>> "$WORK/sim.log")
+# Some runtimes are for one new phone only.
+pairs = [([int(n) for n in r["version"].split(".")], number(t), r["identifier"], t["identifier"])
+         for r in ready for t in r["supportedDeviceTypes"] if t["name"].startswith("iPhone") and t["name"].endswith("Pro")]
+print(*max(pairs)[2:])' 2>> "$WORK/sim.log")
   PHONE="$(xcrun simctl create Answering "$TYPE" "$RUNTIME" 2>> "$WORK/sim.log")" && break
   sleep 10
 done
