@@ -53,7 +53,7 @@ EOF
 codesign --force --options runtime --entitlements "$OUT/entitlements.plist" --sign - "$APP"
 
 if [[ "${2:-}" == --test-only ]]; then
-  ditto -c -k --keepParent "$APP" "$OUT/MacDeck.zip"
+  ditto -c -k --norsrc --noextattr --keepParent "$APP" "$OUT/MacDeck.zip"
   echo "Made $OUT/MacDeck.zip for testing. Don't give it to anyone."
   exit 0
 fi
@@ -108,6 +108,7 @@ codesign --verify --strict --deep "$APP"
 codesign -dvv "$APP" 2>&1 | grep -E 'Authority=Developer ID Application' || fail "it isn't signed with Developer ID."
 xcrun stapler validate "$APP"
 spctl --assess --type execute -vv "$APP"
-ditto -c -k --keepParent "$APP" "$OUT/MacDeck.zip"
+# Without the notes macOS keeps about each file, which Terminal's unzip would leave inside the app.
+ditto -c -k --norsrc --noextattr --keepParent "$APP" "$OUT/MacDeck.zip"
 echo "MacDeck $VERSION ($BUILD_NUMBER) is ready: $OUT/MacDeck.zip"
 shasum -a 256 "$OUT/MacDeck.zip"
