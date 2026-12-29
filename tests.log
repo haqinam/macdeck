@@ -1,0 +1,1163 @@
+Command line invocation:
+    /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/xcodebuild test -project MacDeck.xcodeproj -scheme MacDeck -destination id=6522FC70-C164-45A1-9302-89A1B3272D8E -derivedDataPath /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (2 targets)
+    Target 'MacDeckTests' in project 'MacDeck'
+        ➜ Explicit dependency on target 'MacDeck' in project 'MacDeck'
+    Target 'MacDeck' in project 'MacDeck' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/AppIcon.icon
+
+ExecuteExternalTool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+ExecuteExternalTool /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+Build description signature: 057960268bf75dabd93ca9edbcada3a6
+Build description path: /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/XCBuildData/057960268bf75dabd93ca9edbcada3a6.xcbuilddata
+CreateBuildDirectory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules
+    cd /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck.xcodeproj
+    builtin-create-build-directory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules
+
+CreateBuildDirectory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/CompilationCache.noindex
+    cd /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck.xcodeproj
+    builtin-create-build-directory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/CompilationCache.noindex
+
+CreateBuildDirectory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex
+    cd /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck.xcodeproj
+    builtin-create-build-directory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex
+
+CreateBuildDirectory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products
+    cd /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck.xcodeproj
+    builtin-create-build-directory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products
+
+CreateBuildDirectory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex
+    cd /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck.xcodeproj
+    builtin-create-build-directory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex
+
+ClangStatCache /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKStatCaches.noindex/iphonesimulator27.1-24A94232-e829b21a6f8c9b70876ba0858053c0444d9d9db8bd6230e456490c80ea63f8ae.sdkstatcache
+    cd /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck.xcodeproj
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk -o /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKStatCaches.noindex/iphonesimulator27.1-24A94232-e829b21a6f8c9b70876ba0858053c0444d9d9db8bd6230e456490c80ea63f8ae.sdkstatcache
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck-efa706a9d17b2bacb37e3e38c6ce539d-VFS-iphonesimulator/all-product-headers.yaml
+    cd /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck.xcodeproj
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck-efa706a9d17b2bacb37e3e38c6ce539d-VFS-iphonesimulator/all-product-headers.yaml
+
+CreateBuildDirectory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator
+    cd /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck.xcodeproj
+    builtin-create-build-directory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator
+
+CreateBuildDirectory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck.xcodeproj
+    builtin-create-build-directory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/PrecompiledHeaders
+    cd /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck.xcodeproj
+    builtin-create-build-directory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/PrecompiledHeaders
+
+CreateBuildDirectory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck.xcodeproj
+    builtin-create-build-directory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+    cd /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck.xcodeproj
+    builtin-create-build-directory /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/empty-MacDeckTests.plist (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/empty-MacDeckTests.plist
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests_const_extract_protocols.json (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests_const_extract_protocols.json
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.SwiftFileList (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.SwiftFileList
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.SwiftConstValuesFileList (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.LinkFileList (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.LinkFileList
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests-OutputFileMap.json (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests-OutputFileMap.json
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests.hmap (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests.hmap
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests.DependencyStaticMetadataFileList (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests.DependencyMetadataFileList (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests.DependencyMetadataFileList
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-project-headers.hmap (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-project-headers.hmap
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-own-target-headers.hmap (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-own-target-headers.hmap
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-generated-files.hmap (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-generated-files.hmap
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-all-target-headers.hmap (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-all-target-headers.hmap
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-all-non-framework-target-headers.hmap (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck_const_extract_protocols.json (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck_const_extract_protocols.json
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.SwiftFileList (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.SwiftFileList
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.SwiftConstValuesFileList (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.LinkFileList (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.LinkFileList
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck-OutputFileMap.json (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck-OutputFileMap.json
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.hmap (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.hmap
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.DependencyStaticMetadataFileList (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.DependencyMetadataFileList (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.DependencyMetadataFileList
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-project-headers.hmap (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-project-headers.hmap
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-own-target-headers.hmap (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-own-target-headers.hmap
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-generated-files.hmap (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-generated-files.hmap
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-all-target-headers.hmap (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-all-target-headers.hmap
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-all-non-framework-target-headers.hmap (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-DebugDylibPath-normal-arm64.txt (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-DebugDylibPath-normal-arm64.txt
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-DebugDylibInstallName-normal-arm64.txt (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-DebugDylibInstallName-normal-arm64.txt
+
+WriteAuxiliaryFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources/Entitlements-Simulated.plist (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    write-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources/Entitlements-Simulated.plist
+
+MkDir /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    /bin/mkdir -p /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest
+
+MkDir /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    /bin/mkdir -p /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns
+
+MkDir /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    /bin/mkdir -p /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app
+
+ProcessProductPackaging /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck.entitlements /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.app.xcent (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    
+    Entitlements:
+    
+    {
+}
+    
+    builtin-productPackagingUtility /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck.entitlements -entitlements -format xml -o /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.app.xcent
+
+ProcessProductPackaging /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck.entitlements /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.app-Simulated.xcent (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    
+    Entitlements:
+    
+    {
+    "application-identifier" = "446XQ84FJC.com.roamresilient.macdeck";
+    "aps-environment" = development;
+    "com.apple.developer.usernotifications.time-sensitive" = 1;
+}
+    
+    builtin-productPackagingUtility /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck.entitlements -entitlements -format xml -o /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.app-Simulated.xcent
+
+ProcessProductPackagingDER /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.app.xcent /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.app.xcent.der (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    /usr/bin/derq query -f xml -i /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.app.xcent -o /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.app.xcent.der --raw
+
+ProcessProductPackagingDER /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.app-Simulated.xcent /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.app-Simulated.xcent.der (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    /usr/bin/derq query -f xml -i /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.app-Simulated.xcent -o /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.app-Simulated.xcent.der --raw
+
+Ld /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/__preview.dylib normal (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.0-simulator -dynamiclib -isysroot /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk -Os -Xlinker -no_warn_duplicate_libraries -L/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -F/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -install_name @rpath/MacDeck.debug.dylib -Xlinker -dead_strip -rdynamic -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck_dependency_info.dat -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.app-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.app-Simulated.xcent.der -Xlinker -no_adhoc_codesign -o /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/__preview.dylib
+
+MkDir /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_output/unthinned (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    /bin/mkdir -p /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_output/unthinned
+
+MkDir /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_output/thinned (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    /bin/mkdir -p /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_output/thinned
+
+GenerateAssetSymbols /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/AppIcon.icon (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/actool /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/AppIcon.icon --compile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app --output-format human-readable-text --notices --warnings --export-dependency-info /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_dependencies --output-partial-info-plist /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_generated_info.plist --app-icon AppIcon --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --target-device ipad --minimum-deployment-target 26.0 --platform iphonesimulator --bundle-identifier com.roamresilient.macdeck --generate-swift-asset-symbol-extensions NO --generate-swift-asset-symbols /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources/GeneratedAssetSymbols.swift --generate-objc-asset-symbols /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources/GeneratedAssetSymbols.h --generate-asset-symbol-index /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/* com.apple.actool.compilation-results */
+/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources/GeneratedAssetSymbols.h
+/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources/GeneratedAssetSymbols.swift
+
+
+CpResource /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PrivacyInfo.xcprivacy /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/PrivacyInfo.xcprivacy (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/PrivacyInfo.xcprivacy /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app
+
+CompileAssetCatalogVariant thinned /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/AppIcon.icon (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/actool /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/AppIcon.icon --compile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_dependencies_thinned --output-partial-info-plist /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --compress-pngs --enable-on-demand-resources YES --filter-for-thinning-device-configuration iPhone19,2 --filter-for-device-os-version 27.2 --development-region en --target-device iphone --target-device ipad --minimum-deployment-target 26.0 --platform iphonesimulator
+/* com.apple.actool.compilation-results */
+/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_generated_info.plist_thinned
+/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_output/thinned/AppIcon60x60@2x.png
+/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_output/thinned/AppIcon76x76@2x~ipad.png
+/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_output/thinned/Assets.car
+
+
+SwiftDriver MacDeck normal arm64 com.apple.xcode.tools.swift.compiler (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftDriver -- /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name MacDeck -Onone @/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk -target arm64-apple-ios26.0-simulator -g -module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Index.noindex/DataStore -swift-version 5 -I /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -F /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -emit-localized-strings -emit-localized-strings-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64 -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKStatCaches.noindex/iphonesimulator27.1-24A94232-e829b21a6f8c9b70876ba0858053c0444d9d9db8bd6230e456490c80ea63f8ae.sdkstatcache -output-file-map /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex -sdk-module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck_const_extract_protocols.json -Xcc -iquote -Xcc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-generated-files.hmap -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-own-target-headers.hmap -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-all-target-headers.hmap -Xcc -iquote -Xcc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-project-headers.hmap -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources-normal/arm64 -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources/arm64 -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources -emit-objc-header -emit-objc-header-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck-Swift.h -working-directory /Users/runner/work/macdeck/macdeck/apps/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/_Builtin_stdbool-CNX18JTK360C3H8HNQ0VH07FU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/_Builtin_stdarg-9VGGIHD721KGEUE5AFIDK4M9K.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/_Builtin_float-6AR4XTLI941BUYM7U6GKAB245.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/_AvailabilityInternal-V628RTO1M4OC1XL1X2ER7VRI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/_Builtin_stddef-7MFSX8TXLV5O1XNQ4Z3J2DPHL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/SwiftShims-3ZF8BJSHEGVJ63T33MTLC0M9L.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/ptrcheck-DN4UMFUUEE9JRP568VW9JE66E.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/_SwiftConcurrencyShims-8LLURY6IXC6RB8XRYDV2YH2EW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/_DarwinFoundation1-93AFNN5K324NSZS2O6YDWN455.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/_StoreKit_SwiftUI-47246BJK4SC9SXWFQ3J9E4KCO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/ptrauth-6TRJ69UO1120MUQJ5FZEBUG98.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/DeveloperToolsSupport-41R7KTOIYKZ2LE2AWT4Y0ZEI3.pcm
+
+LinkAssetCatalog /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/AppIcon.icon (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-linkAssetCatalog --thinned /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_output/thinned --thinned-dependencies /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_generated_info.plist_thinned --unthinned /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_output/unthinned --unthinned-dependencies /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_generated_info.plist_unthinned --output /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app --plist-output /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_generated_info.plist
+note: Emplaced /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/AppIcon60x60@2x.png (in target 'MacDeck' from project 'MacDeck')
+note: Emplaced /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/Assets.car (in target 'MacDeck' from project 'MacDeck')
+note: Emplaced /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/AppIcon76x76@2x~ipad.png (in target 'MacDeck' from project 'MacDeck')
+
+ProcessInfoPlistFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/Info.plist /Users/runner/work/macdeck/macdeck/apps/ios/Info.plist (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-infoPlistUtility /Users/runner/work/macdeck/macdeck/apps/ios/Info.plist -producttype com.apple.product-type.application -genpkginfo /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/assetcatalog_generated_info.plist -o /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/Info.plist
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/ExtensionFoundation-9M1V8OU162SLBPEXAGYRXZD4T.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/_Builtin_limits-3RQCCT1UZB9FAMOBEADHY0JN4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/_DarwinFoundation2-56MRGC8TLGAE0CIXU7DZKTE1F.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/_Builtin_stdint-2FIC9F9JA968W0QBOV24ZTIIN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/_Builtin_tgmath-DWR5V6QRU71G94A018KLEQWA0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/string_h-1LCPL6D7HEYEC8NKZQWYSESE9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/sys_types-E34OKF7QG7GNCOSIDFYDPC.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/_Builtin_stdatomic-DQRO9HBLIFA1H5DHG2TRLELQK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/_DarwinFoundation3-61XF29EHGLLA50QTTQTZ88KOQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/_Builtin_intrinsics-ED3CVQBLZUFD4X65QWFKH39JJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/_Builtin_inttypes-DQUPI5WZACH7LAPGG326TRL3Q.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/Darwin-1HLFAFO33OUW454PRQYWU1OIY.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/simd-10RS0E0Y4JFSPTD7WE423OKF6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/MachO-62ER4JTBKO7OG7XIIBX6ABB6I.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/ObjectiveC-4VQLXHFWUVL513E0X1ER84T1J.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/os_object-BVW5KVKQE7V816ILH4E7Z0XNJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/os_workgroup-4AYS5EEIPA6DFUHSW4FYWDNAM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/Dispatch-65XLQPHHQLHQ4MGF0NK5LQZA1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/Spatial-EF4HL0PD6EQ9AUPDPB8SIDRI7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/XPC-20WVAF6PYFE5FNAIG25UA9VMN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/dnssd-109WJQW2GNAB0Q1O6GHV6R5R.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/CoreFoundation-B813J21ATNO5A9IQWJ5O592HG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/os-BYJGJDT4FMOIOYFTJR7EPY5EX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/CFNetwork-7I89UDC5XHHOUYUYM3U6WCMX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/CoreAudioTypes-D7NMVLEAUB1U3BC6IDR17VI8U.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/Security-41Q7J8601FBV5WFMEIQ66P5S.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/CoreGraphics-200TC4RZJ42V79WRG8NMIV46L.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/CoreAudio-19KHHXVD4TKG2LDGYONFWTTOP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/Foundation-1661DJ4YDDC06R7FXLUTEMH5W.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/ImageIO-77KYJOWB9XHDI2LWMZAC8TJ9W.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/CoreText-7OA2PJJWEP7IXYYR3V9OZ7BYG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/Symbols-ALWQ2VITVY5O2GKJKC1OWKZTT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/Accessibility-1WTAQ3087GI7Y5V97AZ0IBY2.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/CoreTransferable-4LWTHBSMNZNDI1H6RR1M29AU5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/UniformTypeIdentifiers-6VG9EXKX6WE3WS3S1WEC86IIJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/CoreMIDI-BYJZLO7D660BHQU855R74132G.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/_LocationEssentials-EY81COUKMUPLI4OULK5VBPC5Z.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/OSLog-8UVQXALX8GXLA20R40KIUIJ0E.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/QuickLookThumbnailing-2HB7U8WCXBS4DWX1JX1JROFQ4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/CoreLocation-C1908GNVTFXOLAKWBXP1VDSUS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/IOSurface-7H04K8JKMQI9N229MQ57DC5LY.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/RelevanceKit-AHDSZ6SFW64493EODLL7J32XR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/AppIntentsTypeSupport-1FK5CFZJRJ46GV7NI3QL9OZL3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/UIUtilities-4NALQT6C0ZVTCV6C8H8T5G571.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/OpenGLES-8QMSJLBFFGTZAN1JVF0BY96JB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/CloudKit-BRBYUCY9FYH9XDP15RQV8WU02.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/FileProvider-1EMVB5R3WGDPV2ZERJA6JE38J.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/CoreMotion-11ETI9PAMZ8YETT16QGQSLOQ3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/AudioToolbox-7RTAXG3PON57FWV1JA6R7FT3C.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/CoreSpotlight-DGTLGL2R0QT1FMBZEFV2S3R1L.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/BackgroundAssets-BCLIMIOFX3616H0Y13Q2WZPEU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/LocalAuthentication-9WJ91B7OKKH004O5KXMZSXV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/Network-83V556BV7IORYKQOKXRBUNCPL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/CoreData-ALIQ8ZMZ685ZCYPP7F7KJ3BVR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/Metal-CMQEPKC8ZU3ZUB9QWWNU6ZMYQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/DataDetection-D81S9S8HUMA9NOX2AB4CKWJ7O.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/AVRouting-9V3Z6W31Q56AWSUD36B5FZCCQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/AppIntents-Q9644SX573KNWM16PI75UHN3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/UserNotifications-F5F6AB7NRED36X2H023J2T4XD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/CoreVideo-AW4SI74TZ169AK12ATHLKSQE8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/QuartzCore-6J7L7X9QJA8NSUKNKS8UZRNEV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/CoreImage-1I644AME5YH4C65PI2FT6UAD4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/CoreMedia-CVUJMCLNMVA1N9H5OVU2IE6GE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/SwiftUICore-6BLP7LNS17H05UB4JTVMV6FRE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/UIKit-5ERZWPJQ5ZAKF5KE5CH2G86ST.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/AVFAudio-AYUY7YZV5408COMO20F7BO8IK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/MediaToolbox-RYZUXYE4MI36IZDRBM0OBNVX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/VideoToolbox-8X891X59XGPE55WP37W4FO7LB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/AVFoundation-592YZYPGL2YQ7A6OXQX3VMNKR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/Photos-9IUP66MUL9PR9XBV1HA4ZO7HZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/ExtensionKit-C5Z22JDGGZKAO8A85OBSNBFCN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/PDFKit-7MCNM2KGYZFOVVEPST5O37XM0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/SwiftUI-4OU2YK3SM4TG2YZH8HXOY52H1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/GameController-36PTU83O2AT7AJLWED361TDOY.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/PhotosUI-4VB46UF1QYGKESTL8OIRSEFD4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/StoreKit-BYY8UMYYIYPMCIRUYIQ9THBN9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/QuickLook-7ZZ47KWVIPR6P2NRUZ00OS0N1.pcm
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ MacDeck (in target 'MacDeck' from project 'MacDeck')
+
+SwiftCompile normal arm64 (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    
+
+SwiftCompile normal arm64 Compiling\ Alerts.swift,\ DialogAnswer.swift,\ DialogCard.swift,\ MacDialog.swift,\ AppLock.swift,\ FoldMark.swift,\ Links.swift,\ MacCommands.swift,\ MacDeckApp.swift,\ RootView.swift,\ SettingsView.swift,\ StayingConnectedView.swift,\ AskSheet.swift,\ AssistantPanel.swift,\ CommandsView.swift,\ ControlPanel.swift,\ Crease.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Alerts/Alerts.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Alerts/DialogAnswer.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Alerts/DialogCard.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Alerts/MacDialog.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/App/AppLock.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/App/FoldMark.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/App/Links.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/App/MacCommands.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/App/MacDeckApp.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/App/RootView.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/App/SettingsView.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/App/StayingConnectedView.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Deck/AskSheet.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Deck/AssistantPanel.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Deck/CommandsView.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Deck/ControlPanel.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Deck/Crease.swift (in target 'MacDeck' from project 'MacDeck')
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Alerts/Alerts.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile Alerts.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Alerts/DialogAnswer.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile DialogAnswer.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Alerts/DialogCard.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile DialogCard.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Alerts/MacDialog.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile MacDialog.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/App/AppLock.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile AppLock.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/App/FoldMark.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile FoldMark.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/App/Links.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile Links.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/App/MacCommands.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile MacCommands.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/App/MacDeckApp.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile MacDeckApp.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/App/RootView.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile RootView.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/App/SettingsView.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile SettingsView.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/App/StayingConnectedView.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile StayingConnectedView.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Deck/AskSheet.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile AskSheet.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Deck/AssistantPanel.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile AssistantPanel.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Deck/CommandsView.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile CommandsView.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Deck/ControlPanel.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile ControlPanel.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Deck/Crease.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile Crease.swift
+
+SwiftCompile normal arm64 Compiling\ DeckView.swift,\ FilesView.swift,\ MacKeyboard.swift,\ QuickReplies.swift,\ KeyCapture.swift,\ KeyMap.swift,\ TouchPad.swift,\ AssistantStatus.swift,\ AudioFeed.swift,\ MacRemote.swift,\ MacSession.swift,\ MacSocket.swift,\ MacState.swift,\ PointerPredictor.swift,\ Preferences.swift,\ SavedLists.swift,\ VideoFeed.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Deck/DeckView.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Deck/FilesView.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Deck/MacKeyboard.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Deck/QuickReplies.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Input/KeyCapture.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Input/KeyMap.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Input/TouchPad.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/AssistantStatus.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/AudioFeed.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/MacRemote.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/MacSession.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/MacSocket.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/MacState.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/PointerPredictor.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/Preferences.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/SavedLists.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/VideoFeed.swift (in target 'MacDeck' from project 'MacDeck')
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Deck/DeckView.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile DeckView.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Deck/FilesView.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile FilesView.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Deck/MacKeyboard.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile MacKeyboard.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Deck/QuickReplies.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile QuickReplies.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Input/KeyCapture.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile KeyCapture.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Input/KeyMap.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile KeyMap.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Input/TouchPad.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile TouchPad.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/AssistantStatus.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile AssistantStatus.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/AudioFeed.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile AudioFeed.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/MacRemote.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile MacRemote.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/MacSession.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile MacSession.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/MacSocket.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile MacSocket.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/MacState.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile MacState.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/PointerPredictor.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile PointerPredictor.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/Preferences.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile Preferences.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/SavedLists.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile SavedLists.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/VideoFeed.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile VideoFeed.swift
+
+SwiftCompile normal arm64 Compiling\ VideoPacket.swift,\ MacFinder.swift,\ SavedMac.swift,\ ScannerView.swift,\ WelcomeView.swift,\ SampleDesktop.swift,\ SampleMac.swift,\ SampleServer.swift,\ ConnectionCard.swift,\ MacScreen.swift,\ StageControls.swift,\ StagePlan.swift,\ StageView.swift,\ Access.swift,\ Store.swift,\ UnlockView.swift,\ GeneratedAssetSymbols.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/VideoPacket.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Pairing/MacFinder.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Pairing/SavedMac.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Pairing/ScannerView.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Pairing/WelcomeView.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Sample/SampleDesktop.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Sample/SampleMac.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Sample/SampleServer.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Stage/ConnectionCard.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Stage/MacScreen.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Stage/StageControls.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Stage/StagePlan.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Stage/StageView.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Store/Access.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Store/Store.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Store/UnlockView.swift /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'MacDeck' from project 'MacDeck')
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Link/VideoPacket.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile VideoPacket.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Pairing/MacFinder.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile MacFinder.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Pairing/SavedMac.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile SavedMac.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Pairing/ScannerView.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile ScannerView.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Pairing/WelcomeView.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile WelcomeView.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Sample/SampleDesktop.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile SampleDesktop.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Sample/SampleMac.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile SampleMac.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Sample/SampleServer.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile SampleServer.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Stage/ConnectionCard.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile ConnectionCard.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Stage/MacScreen.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile MacScreen.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Stage/StageControls.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile StageControls.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Stage/StagePlan.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile StagePlan.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Stage/StageView.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile StageView.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Store/Access.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile Access.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Store/Store.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile Store.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeck/Store/UnlockView.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile UnlockView.swift
+
+SwiftCompile normal arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile GeneratedAssetSymbols.swift
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for MacDeck (in target 'MacDeck' from project 'MacDeck')
+
+SwiftDriver\ Compilation\ Requirements MacDeck normal arm64 com.apple.xcode.tools.swift.compiler (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name MacDeck -Onone @/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk -target arm64-apple-ios26.0-simulator -g -module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Index.noindex/DataStore -swift-version 5 -I /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -F /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -emit-localized-strings -emit-localized-strings-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64 -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKStatCaches.noindex/iphonesimulator27.1-24A94232-e829b21a6f8c9b70876ba0858053c0444d9d9db8bd6230e456490c80ea63f8ae.sdkstatcache -output-file-map /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex -sdk-module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck_const_extract_protocols.json -Xcc -iquote -Xcc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-generated-files.hmap -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-own-target-headers.hmap -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-all-target-headers.hmap -Xcc -iquote -Xcc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-project-headers.hmap -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources-normal/arm64 -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources/arm64 -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources -emit-objc-header -emit-objc-header-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck-Swift.h -working-directory /Users/runner/work/macdeck/macdeck/apps/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling Alerts.swift, DialogAnswer.swift, DialogCard.swift, MacDialog.swift, AppLock.swift, FoldMark.swift, Links.swift, MacCommands.swift, MacDeckApp.swift, RootView.swift, SettingsView.swift, StayingConnectedView.swift, AskSheet.swift, AssistantPanel.swift, CommandsView.swift, ControlPanel.swift, Crease.swift (in target 'MacDeck' from project 'MacDeck')
+
+SwiftMergeGeneratedHeaders /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources/MacDeck-Swift.h /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck-Swift.h (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-swiftHeaderTool -arch arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck-Swift.h -o /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources/MacDeck-Swift.h
+
+Copy /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.swiftmodule/arm64-apple-ios-simulator.swiftmodule /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.swiftmodule (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.swiftmodule /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.swiftmodule/arm64-apple-ios-simulator.swiftdoc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.swiftdoc (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.swiftdoc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.swiftmodule/arm64-apple-ios-simulator.abi.json /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.abi.json (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.abi.json /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.swiftsourceinfo (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.swiftsourceinfo /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftDriver MacDeckTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftDriver -- /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name MacDeckTests -Onone @/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.SwiftFileList -DDEBUG -plugin-path /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk -target arm64-apple-ios26.0-simulator -g -module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Index.noindex/DataStore -swift-version 5 -I /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk/Developer/Library/Frameworks -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKStatCaches.noindex/iphonesimulator27.1-24A94232-e829b21a6f8c9b70876ba0858053c0444d9d9db8bd6230e456490c80ea63f8ae.sdkstatcache -output-file-map /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex -sdk-module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests_const_extract_protocols.json -Xcc -iquote -Xcc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-generated-files.hmap -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-own-target-headers.hmap -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-all-target-headers.hmap -Xcc -iquote -Xcc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-project-headers.hmap -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/DerivedSources-normal/arm64 -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/DerivedSources/arm64 -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/DerivedSources -emit-objc-header -emit-objc-header-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests-Swift.h -working-directory /Users/runner/work/macdeck/macdeck/apps/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling VideoPacket.swift, MacFinder.swift, SavedMac.swift, ScannerView.swift, WelcomeView.swift, SampleDesktop.swift, SampleMac.swift, SampleServer.swift, ConnectionCard.swift, MacScreen.swift, StageControls.swift, StagePlan.swift, StageView.swift, Access.swift, Store.swift, UnlockView.swift, GeneratedAssetSymbols.swift (in target 'MacDeck' from project 'MacDeck')
+
+SwiftDriverJobDiscovery normal arm64 Compiling DeckView.swift, FilesView.swift, MacKeyboard.swift, QuickReplies.swift, KeyCapture.swift, KeyMap.swift, TouchPad.swift, AssistantStatus.swift, AudioFeed.swift, MacRemote.swift, MacSession.swift, MacSocket.swift, MacState.swift, PointerPredictor.swift, Preferences.swift, SavedLists.swift, VideoFeed.swift (in target 'MacDeck' from project 'MacDeck')
+
+SwiftDriver\ Compilation MacDeck normal arm64 com.apple.xcode.tools.swift.compiler (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-Swift-Compilation -- /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name MacDeck -Onone @/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk -target arm64-apple-ios26.0-simulator -g -module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Index.noindex/DataStore -swift-version 5 -I /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -F /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -emit-localized-strings -emit-localized-strings-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64 -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKStatCaches.noindex/iphonesimulator27.1-24A94232-e829b21a6f8c9b70876ba0858053c0444d9d9db8bd6230e456490c80ea63f8ae.sdkstatcache -output-file-map /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex -sdk-module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck_const_extract_protocols.json -Xcc -iquote -Xcc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-generated-files.hmap -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-own-target-headers.hmap -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-all-target-headers.hmap -Xcc -iquote -Xcc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-project-headers.hmap -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources-normal/arm64 -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources/arm64 -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/DerivedSources -emit-objc-header -emit-objc-header-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck-Swift.h -working-directory /Users/runner/work/macdeck/macdeck/apps/ios -experimental-emit-module-separately -disable-cmo
+
+Ld /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/MacDeck.debug.dylib normal (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.0-simulator -dynamiclib -isysroot /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk -Os -Xlinker -no_warn_duplicate_libraries -L/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -F/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -filelist /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.LinkFileList -install_name @rpath/MacDeck.debug.dylib -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck_lto.o -rdynamic -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.swiftmodule -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -Xlinker -no_adhoc_codesign -o /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/MacDeck.debug.dylib
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-CIVRQYBMVTHC1ELQV4OSVLU8O.pcm
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/Testing-1FWPE1UB4TLZ6.swiftmodule
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/StoreKitTest-86F9BWQWRE1YG2ZMBN9R1JB1X.pcm
+<module-includes>:1:9: note: in file included from <module-includes>:1:
+1 | #import "Headers/StoreKitTest.h"
+  |         `- note: in file included from <module-includes>:1:
+2 | 
+
+/Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/Developer/Library/Frameworks/StoreKitTest.framework/Headers/StoreKitTest.h:14:9: note: in file included from /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/Developer/Library/Frameworks/StoreKitTest.framework/Headers/StoreKitTest.h:14:
+12 | #import <StoreKitTest/SKTestError.h>
+13 | #import <StoreKitTest/SKTestSession.h>
+14 | #import <StoreKitTest/SKTestTransaction.h>
+   |         `- note: in file included from /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/Developer/Library/Frameworks/StoreKitTest.framework/Headers/StoreKitTest.h:14:
+15 | 
+16 | 
+
+1 warning generated.
+/Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk/Developer/Library/Frameworks/StoreKitTest.framework/Headers/SKTestTransaction.h:34:32: warning: 'SKPaymentTransactionState' is deprecated: first deprecated in iOS 18.0 - Use PurchaseResult from Product.purchase(confirmIn:options:).
+32 | @property(nonatomic, readonly) NSDate *purchaseDate;
+33 | 
+34 | @property(nonatomic, readonly) SKPaymentTransactionState state;
+   |                                `- warning: 'SKPaymentTransactionState' is deprecated: first deprecated in iOS 18.0 - Use PurchaseResult from Product.purchase(confirmIn:options:).
+35 | 
+36 | @property(nonatomic, readonly) BOOL pendingPriceIncreaseConsent API_AVAILABLE(ios(15.4), macos(12.3), tvos(15.4), watchos(8.5), visionos(1.0)) NS_SWIFT_NAME(isPendingPriceIncreaseConsent);
+
+/Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk/System/Library/Frameworks/StoreKit.framework/Headers/SKPaymentTransaction.h:14:28: note: 'SKPaymentTransactionState' has been explicitly marked deprecated here
+12 | @class SKPayment;
+13 | 
+14 | typedef NS_ENUM(NSInteger, SKPaymentTransactionState) {
+   |                            `- note: 'SKPaymentTransactionState' has been explicitly marked deprecated here
+15 |     SKPaymentTransactionStatePurchasing,    // Transaction is being added to the server queue.
+16 |     SKPaymentTransactionStatePurchased,     // Transaction is in queue, user has been charged.  Client should complete the transaction.
+
+ConstructStubExecutorLinkFileList /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-ExecutorLinkFileList-normal-arm64.txt (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    construct-stub-executor-link-file-list /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/MacDeck.debug.dylib /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-ExecutorLinkFileList-normal-arm64.txt
+note: Using stub executor library with Swift entry point. (in target 'MacDeck' from project 'MacDeck')
+
+SwiftExplicitDependencyGeneratePcm arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-8XVH1I3O0BO35SO4KSWSDJYW8.pcm
+
+Ld /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/MacDeck normal (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.0-simulator -isysroot /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk -Os -Xlinker -no_warn_duplicate_libraries -L/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -F/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/Frameworks -rdynamic -Xlinker -objc_abi_version -Xlinker 2 -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-DebugDylibPath-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-DebugDylibInstallName-normal-arm64.txt -Xlinker -filelist -Xlinker /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck-ExecutorLinkFileList-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.app-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.app-Simulated.xcent.der /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/MacDeck.debug.dylib -Xlinker -no_adhoc_codesign -o /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/MacDeck
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules/StoreKitTest-1ZSSSNKIOQFY9.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-J3FVDAU97PJ2.swiftmodule
+
+ExtractAppIntentsMetadata (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.0blGkx/Metal.xctoolchain --module-name MacDeck --sdk-root /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk --xcode-version 27A9275 --platform-family iOS --deployment-target 26.0 --bundle-identifier com.roamresilient.macdeck --output /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app --target-triple arm64-apple-ios26.0-simulator --binary-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/MacDeck --dependency-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck_dependency_info.dat --stringsdata-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.SwiftFileList --metadata-file-list /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.DependencyMetadataFileList --static-metadata-file-list /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.DependencyStaticMetadataFileList --swift-const-vals-list /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/Objects-normal/arm64/MacDeck.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-29 02:49:50.949 appintentsmetadataprocessor[2223:10125] Starting appintentsmetadataprocessor export
+2026-12-29 02:49:51.102 appintentsmetadataprocessor[2223:10125] Extracted no relevant App Intents symbols, skipping writing output
+
+CopySwiftLibs /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/MacDeck.debug.dylib --scan-folder /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/Frameworks --scan-folder /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns --scan-folder /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/SystemExtensions --scan-folder /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.0blGkx/Metal.xctoolchain --toolchain /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-1LZJU78301BZY.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/_Testing_CoreTransferable-2VFDYXNWNHFLP.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/_Testing_Foundation-2AUW1JQ6AQNCM.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/_Testing_CoreGraphics-2GNTTYZZL4R9I.swiftmodule
+
+AppIntentsSSUTraining (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/Info.plist --temp-dir-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/ssu --bundle-id com.roamresilient.macdeck --product-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app --extracted-metadata-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/Metadata.appintents --metadata-file-list /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.DependencyMetadataFileList --source-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/Info.plist --archive-ssu-assets
+2026-12-29 02:49:51.259 appintentsnltrainingprocessor[2229:10139] Parsing options for appintentsnltrainingprocessor
+2026-12-29 02:49:51.260 appintentsnltrainingprocessor[2229:10139] Starting AppIntents SSU YAML Generation
+2026-12-29 02:49:51.273 appintentsnltrainingprocessor[2229:10139] No AppShortcuts found - Skipping.
+
+ProcessInfoPlistFile /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest/Info.plist /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/empty-MacDeckTests.plist (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-infoPlistUtility /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/empty-MacDeckTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform iphonesimulator -o /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest/Info.plist
+
+CpResource /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest/MacDeck.storekit /Users/runner/work/macdeck/macdeck/apps/ios/MacDeckTests/MacDeck.storekit (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Users/runner/work/macdeck/macdeck/apps/ios/MacDeckTests/MacDeck.storekit /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ MacDeckTests (in target 'MacDeckTests' from project 'MacDeck')
+
+SwiftCompile normal arm64 (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    
+
+SwiftCompile normal arm64 Compiling\ AccessTests.swift,\ AlertTests.swift,\ AwayToolsTests.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeckTests/AccessTests.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeckTests/AlertTests.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeckTests/AwayToolsTests.swift (in target 'MacDeckTests' from project 'MacDeck')
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeckTests/AccessTests.swift (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile AccessTests.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeckTests/AlertTests.swift (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile AlertTests.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeckTests/AwayToolsTests.swift (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile AwayToolsTests.swift
+
+SwiftCompile normal arm64 Compiling\ StagePlanTests.swift,\ StoreTests.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeckTests/StagePlanTests.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeckTests/StoreTests.swift (in target 'MacDeckTests' from project 'MacDeck')
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeckTests/StagePlanTests.swift (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile StagePlanTests.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeckTests/StoreTests.swift (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile StoreTests.swift
+
+SwiftCompile normal arm64 Compiling\ LinkTests.swift,\ SampleMacTests.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeckTests/LinkTests.swift /Users/runner/work/macdeck/macdeck/apps/ios/MacDeckTests/SampleMacTests.swift (in target 'MacDeckTests' from project 'MacDeck')
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeckTests/LinkTests.swift (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile LinkTests.swift
+
+SwiftCompile normal arm64 /Users/runner/work/macdeck/macdeck/apps/ios/MacDeckTests/SampleMacTests.swift (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-SwiftPerFileCompile SampleMacTests.swift
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for MacDeckTests (in target 'MacDeckTests' from project 'MacDeck')
+
+SwiftDriverJobDiscovery normal arm64 Compiling AccessTests.swift, AlertTests.swift, AwayToolsTests.swift (in target 'MacDeckTests' from project 'MacDeck')
+
+SwiftDriver\ Compilation\ Requirements MacDeckTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name MacDeckTests -Onone @/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.SwiftFileList -DDEBUG -plugin-path /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk -target arm64-apple-ios26.0-simulator -g -module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Index.noindex/DataStore -swift-version 5 -I /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk/Developer/Library/Frameworks -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKStatCaches.noindex/iphonesimulator27.1-24A94232-e829b21a6f8c9b70876ba0858053c0444d9d9db8bd6230e456490c80ea63f8ae.sdkstatcache -output-file-map /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex -sdk-module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests_const_extract_protocols.json -Xcc -iquote -Xcc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-generated-files.hmap -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-own-target-headers.hmap -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-all-target-headers.hmap -Xcc -iquote -Xcc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-project-headers.hmap -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/DerivedSources-normal/arm64 -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/DerivedSources/arm64 -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/DerivedSources -emit-objc-header -emit-objc-header-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests-Swift.h -working-directory /Users/runner/work/macdeck/macdeck/apps/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftMergeGeneratedHeaders /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/DerivedSources/MacDeckTests-Swift.h /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests-Swift.h (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-swiftHeaderTool -arch arm64 /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests-Swift.h -o /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/DerivedSources/MacDeckTests-Swift.h
+
+Copy /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeckTests.swiftmodule/arm64-apple-ios-simulator.swiftmodule /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.swiftmodule (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.swiftmodule /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeckTests.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeckTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.swiftdoc (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.swiftdoc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeckTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeckTests.swiftmodule/arm64-apple-ios-simulator.abi.json /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.abi.json (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.abi.json /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeckTests.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeckTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.swiftsourceinfo (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.swiftsourceinfo /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeckTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftDriverJobDiscovery normal arm64 Compiling StagePlanTests.swift, StoreTests.swift (in target 'MacDeckTests' from project 'MacDeck')
+
+SwiftDriverJobDiscovery normal arm64 Compiling LinkTests.swift, SampleMacTests.swift (in target 'MacDeckTests' from project 'MacDeck')
+
+SwiftDriver\ Compilation MacDeckTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-Swift-Compilation -- /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name MacDeckTests -Onone @/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.SwiftFileList -DDEBUG -plugin-path /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk -target arm64-apple-ios26.0-simulator -g -module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Index.noindex/DataStore -swift-version 5 -I /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk/Developer/Library/Frameworks -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKStatCaches.noindex/iphonesimulator27.1-24A94232-e829b21a6f8c9b70876ba0858053c0444d9d9db8bd6230e456490c80ea63f8ae.sdkstatcache -output-file-map /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex -sdk-module-cache-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests_const_extract_protocols.json -Xcc -iquote -Xcc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-generated-files.hmap -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-own-target-headers.hmap -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-all-target-headers.hmap -Xcc -iquote -Xcc /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests-project-headers.hmap -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/DerivedSources-normal/arm64 -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/DerivedSources/arm64 -Xcc -I/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/DerivedSources -emit-objc-header -emit-objc-header-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests-Swift.h -working-directory /Users/runner/work/macdeck/macdeck/apps/ios -experimental-emit-module-separately -disable-cmo
+
+Ld /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest/MacDeckTests normal (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.0-simulator -bundle -isysroot /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk -Os -Xlinker -no_warn_duplicate_libraries -L/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -L/Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator -iframework /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -iframework /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk/Developer/Library/Frameworks -filelist /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.LinkFileList -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -bundle_loader /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/MacDeck -Xlinker -object_path_lto -Xlinker /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests_lto.o -rdynamic -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.swiftmodule -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/MacDeck.debug.dylib -Xlinker -no_adhoc_codesign -o /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest/MacDeckTests
+
+ExtractAppIntentsMetadata (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.0blGkx/Metal.xctoolchain --module-name MacDeckTests --sdk-root /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk --xcode-version 27A9275 --platform-family iOS --deployment-target 26.0 --bundle-identifier com.roamresilient.macdeck.tests --output /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest --target-triple arm64-apple-ios26.0-simulator --binary-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest/MacDeckTests --dependency-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests_dependency_info.dat --stringsdata-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.SwiftFileList --metadata-file-list /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests.DependencyMetadataFileList --static-metadata-file-list /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests.DependencyStaticMetadataFileList --swift-const-vals-list /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/Objects-normal/arm64/MacDeckTests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-29 02:49:56.423 appintentsmetadataprocessor[2241:10244] Starting appintentsmetadataprocessor export
+2026-12-29 02:49:56.508 appintentsmetadataprocessor[2241:10244] Extracted no relevant App Intents symbols, skipping writing output
+
+CopySwiftLibs /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest/MacDeckTests --scan-folder /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest/Frameworks --scan-folder /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest/PlugIns --scan-folder /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest/SystemExtensions --scan-folder /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.0blGkx/Metal.xctoolchain --toolchain /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+AppIntentsSSUTraining (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest/Info.plist --temp-dir-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/ssu --bundle-id com.roamresilient.macdeck.tests --product-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest --extracted-metadata-path /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest/Metadata.appintents --metadata-file-list /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeckTests.build/MacDeckTests.DependencyMetadataFileList --source-file /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest/Info.plist --archive-ssu-assets
+2026-12-29 02:49:56.548 appintentsnltrainingprocessor[2243:10254] Parsing options for appintentsnltrainingprocessor
+2026-12-29 02:49:56.549 appintentsnltrainingprocessor[2243:10254] Starting AppIntents SSU YAML Generation
+2026-12-29 02:49:56.550 appintentsnltrainingprocessor[2243:10254] No AppShortcuts found - Skipping.
+
+CodeSign /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest
+
+RegisterExecutionPolicyException /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-RegisterExecutionPolicyException /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest
+
+Touch /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest (in target 'MacDeckTests' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    /usr/bin/touch -c /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/PlugIns/MacDeckTests.xctest
+
+CodeSign /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/MacDeck.debug.dylib (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/MacDeck.debug.dylib
+
+CodeSign /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/__preview.dylib (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app/__preview.dylib
+
+CodeSign /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --entitlements /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/MacDeck.build/Debug-iphonesimulator/MacDeck.build/MacDeck.app.xcent --timestamp\=none --generate-entitlement-der /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app
+
+RegisterExecutionPolicyException /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-RegisterExecutionPolicyException /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app
+
+Validate /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    builtin-validationUtility /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app (in target 'MacDeck' from project 'MacDeck')
+    cd /Users/runner/work/macdeck/macdeck/apps/ios
+    /usr/bin/touch -c /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Products/Debug-iphonesimulator/MacDeck.app
+
+PruneExplicitPrecompiledModules /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/SDKExplicitPrecompiledModules
+
+2026-12-29 02:51:06.364 xcodebuild[1329:7303] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+2026-12-29 02:53:26.396723+0000 MacDeck[2873:13659] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-29 02:53:27.503753+0000 MacDeck[2873:13659] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-29 02:53:27.549323+0000 MacDeck[2873:13659] [error] building pipeline stroke_lines-oaca9pa4feba4 took 1.153960 seconds
+Test Suite 'All tests' started at 2026-12-29 02:53:34.432.
+Test Suite 'MacDeckTests.xctest' started at 2026-12-29 02:53:34.434.
+Test Suite 'AlertTests' started at 2026-12-29 02:53:34.434.
+Test Case '-[MacDeckTests.AlertTests testNeverHidesAnAnswerThatWasNotTaken]' started.
+Test Case '-[MacDeckTests.AlertTests testNeverHidesAnAnswerThatWasNotTaken]' passed (0.006 seconds).
+Test Case '-[MacDeckTests.AlertTests testOnlyYesNeedsTheOwner]' started.
+Test Case '-[MacDeckTests.AlertTests testOnlyYesNeedsTheOwner]' passed (0.001 seconds).
+Test Case '-[MacDeckTests.AlertTests testReadsWhatTheMacSends]' started.
+Test Case '-[MacDeckTests.AlertTests testReadsWhatTheMacSends]' passed (0.005 seconds).
+Test Suite 'AlertTests' passed at 2026-12-29 02:53:34.452.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.012 (0.018) seconds
+Test Suite 'SampleMacTests' started at 2026-12-29 02:53:34.453.
+Test Case '-[MacDeckTests.SampleMacTests testCommands]' started.
+2026-12-29 02:53:34.806619+0000 MacDeck[2873:15200] [] nw_listener_socket_inbox_create_socket setsockopt SO_NECP_LISTENUUID failed [2: No such file or directory]
+Test Case '-[MacDeckTests.SampleMacTests testCommands]' passed (0.437 seconds).
+Test Case '-[MacDeckTests.SampleMacTests testDrawsQuickly]' started.
+2026-12-29 02:53:35.154233+0000 MacDeck[2873:15138] [] nw_listener_socket_inbox_create_socket setsockopt SO_NECP_LISTENUUID failed [2: No such file or directory]
+PICTURE took 175 ms
+Test Case '-[MacDeckTests.SampleMacTests testDrawsQuickly]' passed (1.613 seconds).
+Test Case '-[MacDeckTests.SampleMacTests testFilesGoBothWays]' started.
+2026-12-29 02:53:36.746679+0000 MacDeck[2873:15202] [] nw_listener_socket_inbox_create_socket setsockopt SO_NECP_LISTENUUID failed [2: No such file or directory]
+Test Case '-[MacDeckTests.SampleMacTests testFilesGoBothWays]' passed (0.327 seconds).
+Test Case '-[MacDeckTests.SampleMacTests testKeysTypeWhatTheyShow]' started.
+2026-12-29 02:53:37.096069+0000 MacDeck[2873:15138] [] nw_listener_socket_inbox_create_socket setsockopt SO_NECP_LISTENUUID failed [2: No such file or directory]
+Test Case '-[MacDeckTests.SampleMacTests testKeysTypeWhatTheyShow]' passed (0.265 seconds).
+Test Case '-[MacDeckTests.SampleMacTests testOnlyAnswersThisApp]' started.
+2026-12-29 02:53:37.385670+0000 MacDeck[2873:15199] [] nw_listener_socket_inbox_create_socket setsockopt SO_NECP_LISTENUUID failed [2: No such file or directory]
+Test Case '-[MacDeckTests.SampleMacTests testOnlyAnswersThisApp]' passed (0.328 seconds).
+Test Case '-[MacDeckTests.SampleMacTests testStaysInItsOwnFolder]' started.
+2026-12-29 02:53:37.681867+0000 MacDeck[2873:15199] [] nw_listener_socket_inbox_create_socket setsockopt SO_NECP_LISTENUUID failed [2: No such file or directory]
+Test Case '-[MacDeckTests.SampleMacTests testStaysInItsOwnFolder]' passed (2.216 seconds).
+Test Suite 'SampleMacTests' passed at 2026-12-29 02:53:39.644.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 5.187 (5.192) seconds
+Test Suite 'MacDeckTests.xctest' passed at 2026-12-29 02:53:39.645.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 5.199 (5.211) seconds
+Test Suite 'All tests' passed at 2026-12-29 02:53:39.645.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 5.199 (5.212) seconds
+◇ Test run started.
+↳ Testing Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite StagePlanTests started.
+◇ Suite AccessTests started.
+◇ Suite ReachabilityTests started.
+◇ Suite SavedListsTests started.
+◇ Suite CommandTextTests started.
+◇ Suite PointerPredictorTests started.
+◇ Suite PacketTests started.
+◇ Suite ConnectionTests started.
+◇ Suite TypingTests started.
+◇ Suite PairingTests started.
+◇ Suite RemoteFileTests started.
+◇ Suite StoreTests started.
+◇ Test daysLeftCountsToday() started.
+◇ Test theUnlockLastsForever() started.
+◇ Test locksWhenTheTrialEnds() started.
+◇ Test waitsForTheTrialToBeStarted() started.
+◇ Test nobodyIsShutOutWithoutAWayToPay() started.
+◇ Test keepsListsAMacCannotStore() started.
+◇ Test takesTheMacsLists() started.
+◇ Test aTestBuildNeverLocks() started.
+◇ Test readsTheMacsReportEvenWithALevelItDoesNotKnow() started.
+◇ Test joinsListsMadeBeforeTheyMet() started.
+◇ Test aChangeMadeHereSurvivesARestart() started.
+◇ Test aBookKeepsItsPagesAboveTheKeyboard() started.
+◇ Test keyboardNeverCoversTheCrease() started.
+◇ Test aTallPhoneKeepsATrackpadAboveTheKeyboard() started.
+◇ Test shortWindowsUseTheSystemKeyboard() started.
+◇ Test tallWindowsKeepTheControlsBelow() started.
+◇ Test halfFoldedInTheHandIsABook() started.
+◇ Test aTallPictureStaysNarrowerToKeepTheTrackpad() started.
+◇ Test openAndFlatIsAllScreen() started.
+◇ Test thePictureStaysClearOfACameraBesideIt() started.
+◇ Test aLaptopHasRoomForAKeyboardAndATrackpad() started.
+◇ Test halfFoldedOnATableIsALaptop() started.
+◇ Test aShortPhoneGivesThePictureWhatTheKeyboardLeaves() started.
+◇ Test thePictureFillsAClosedDuoBelowItsCamera() started.
+◇ Test macKeyboardTakesTheLowerPartOfAFlatScreen() started.
+◇ Test editingKeepsTheOrder() started.
+◇ Test dropsColorCodes() started.
+◇ Test undoesTypographicCharacters() started.
+◇ Test movesAtOnce() started.
+◇ Test agreesWithTheMacWhenNothingIsInFlight() started.
+◇ Test knowsParameterSetsFromPictures() started.
+◇ Test confirmationReplaysWhatTheMacHasNotSeen() started.
+◇ Test splitsUnitsAtStartCodes() started.
+◇ Test staysOnTheDisplay() started.
+◇ Test readsTheHeader() started.
+◇ Test retriesQuicklyAndKeepsTrying() started.
+◇ Test rejectsShortOrUnknownPackets() started.
+◇ Test readsATaskThatAsksForPermission() started.
+◇ Test survivesNumbersJSONCannotCarry() started.
+◇ Test capsLockShiftsLettersOnly() started.
+◇ Test waitsQuietlyForTheFirstKeyframe() started.
+◇ Test pressesReturnAndTab() started.
+◇ Test keysCarryShift() started.
+◇ Test refusesOtherCodes() started.
+◇ Test addsThePortToABareName() started.
+◇ Test readsTheMacsCode() started.
+◇ Test neverOffersLastingPermissionForCommands() started.
+◇ Test refusesPathsWithLineBreaks() started.
+◇ Test readsIPv6Addresses() started.
+◇ Test keepsTailscaleAddressesWhileTheMacIsStillStarting() started.
+◇ Test neverReplacesAFile() started.
+◇ Test offersBothProducts() started.
+◇ Test escapesPathsLikeTerminal() started.
+✔ Test daysLeftCountsToday() passed after 0.368 seconds.
+✔ Test locksWhenTheTrialEnds() passed after 0.369 seconds.
+XCTestO2026-12-29 02:53:40.079418+0000 MacDeck[2873:13659] [] <<<< FigMediaServicesProcessDeathMonitoring >>>> signalled err=-12780 at <>:124
+utputBarrier✔ Test theUnlockLastsForever() passed after 0.370 seconds.
+✔ Test waitsForTheTrialToBeStarted() passed after 0.591 seconds.
+✔ Test nobodyIsShutOutWithoutAWayToPay() passed after 0.374 seconds.
+✔ Test aTestBuildNeverLocks() passed after 0.591 seconds.
+✔ Test aBookKeepsItsPagesAboveTheKeyboard() passed after 0.339 seconds.
+✔ Test keyboardNeverCoversTheCrease() passed after 0.339 seconds.
+✔ Test aTallPhoneKeepsATrackpadAboveTheKeyboard() passed after 0.339 seconds.
+✔ Test shortWindowsUseTheSystemKeyboard() passed after 0.339 seconds.
+✔ Test tallWindowsKeepTheControlsBelow() passed after 0.339 seconds.
+✔ Test aTallPictureStaysNarrowerToKeepTheTrackpad() passed after 0.339 seconds.
+✔ Test halfFoldedInTheHandIsABook() passed after 0.339 seconds.
+✔ Test openAndFlatIsAllScreen() passed after 0.663 seconds.
+✔ Test thePictureStaysClearOfACameraBesideIt() passed after 0.663 seconds.
+✔ Test aLaptopHasRoomForAKeyboardAndATrackpad() passed after 0.663 seconds.
+✔ Test halfFoldedOnATableIsALaptop() passed after 0.663 seconds.
+✔ Test aShortPhoneGivesThePictureWhatTheKeyboardLeaves() passed after 0.663 seconds.
+✔ Test editingKeepsTheOrder() passed after 0.663 seconds.
+✔ Test thePictureFillsAClosedDuoBelowItsCamera() passed after 0.663 seconds.
+✔ Test macKeyboardTakesTheLowerPartOfAFlatScreen() passed after 0.663 seconds.
+✔ Test dropsColorCodes() passed after 0.577 seconds.
+✔ Test undoesTypographicCharacters() passed after 0.577 seconds.
+✔ Test agreesWithTheMacWhenNothingIsInFlight() passed after 0.577 seconds.
+✔ Test movesAtOnce() passed after 0.577 seconds.
+✔ Test confirmationReplaysWhatTheMacHasNotSeen() passed after 3.979 seconds.
+✔ Test splitsUnitsAtStartCodes() passed after 3.979 seconds.
+✔ Test staysOnTheDisplay() passed after 3.979 seconds.
+✔ Test readsTheHeader() passed after 3.979 seconds.
+✔ Test readsTheMacsReportEvenWithALevelItDoesNotKnow() passed after 4.318 seconds.
+✔ Test rejectsShortOrUnknownPackets() passed after 3.979 seconds.
+✔ Test knowsParameterSetsFromPictures() passed after 3.979 seconds.
+✔ Test survivesNumbersJSONCannotCarry() passed after 3.979 seconds.
+✔ Test capsLockShiftsLettersOnly() passed after 3.979 seconds.
+✔ Test pressesReturnAndTab() passed after 3.978 seconds.
+✔ Test keysCarryShift() passed after 3.978 seconds.
+✔ Test addsThePortToABareName() passed after 4.313 seconds.
+✔ Test readsTheMacsCode() passed after 4.313 seconds.
+✔ Test refusesOtherCodes() passed after 4.313 seconds.
+✔ Test readsIPv6Addresses() passed after 4.313 seconds.
+✔ Test refusesPathsWithLineBreaks() passed after 4.313 seconds.
+✔ Test keepsTailscaleAddressesWhileTheMacIsStillStarting() passed after 4.313 seconds.
+✔ Test neverOffersLastingPermissionForCommands() passed after 4.313 seconds.
+✔ Test readsATaskThatAsksForPermission() passed after 4.314 seconds.
+✔ Test escapesPathsLikeTerminal() passed after 4.313 seconds.
+✔ Test neverReplacesAFile() passed after 4.313 seconds.
+✔ Test retriesQuicklyAndKeepsTrying() passed after 4.316 seconds.
+✔ Suite AccessTests passed after 4.698 seconds.
+✔ Suite StagePlanTests passed after 4.701 seconds.
+✔ Suite CommandTextTests passed after 4.699 seconds.
+✔ Test waitsQuietlyForTheFirstKeyframe() passed after 4.902 seconds.
+✔ Suite PointerPredictorTests passed after 5.284 seconds.
+✔ Suite PacketTests passed after 5.243 seconds.
+✔ Suite TypingTests passed after 5.244 seconds.
+✔ Suite ReachabilityTests passed after 5.288 seconds.
+✔ Suite PairingTests passed after 5.244 seconds.
+✔ Suite RemoteFileTests passed after 5.244 seconds.
+✔ Suite ConnectionTests passed after 5.245 seconds.
+✔ Test takesTheMacsLists() passed after 5.244 seconds.
+✔ Test keepsListsAMacCannotStore() passed after 5.244 seconds.
+✔ Test joinsListsMadeBeforeTheyMet() passed after 5.244 seconds.
+XCTestOutputB✔ Test aChangeMadeHereSurvivesARestart() passed after 5.245 seconds.
+arrier✔ Test offersBothProducts() passed after 5.237 seconds.
+✔ Suite SavedListsTests passed after 5.619 seconds.
+◇ Test theTrialOpensEverythingOnce() started.
+✔ Test theTrialOpensEverythingOnce() passed after 0.147 seconds.
+◇ Test anEarlierUnlockIsFoundAndARefundEndsIt() started.
+✔ Test anEarlierUnlockIsFoundAndARefundEndsIt() passed after 27.056 seconds.
+✔ Suite StoreTests passed after 32.782 seconds.
+✔ Test run with 55 tests in 12 suites passed after 32.826 seconds.
+2026-12-29 02:54:13.263 xcodebuild[1329:7303] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-29 02:54:13.264 xcodebuild[1329:7303] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-29 02:54:13.837 xcodebuild[1329:7303] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-29 02:54:35.336 xcodebuild[1329:7303] [MT] IDETestOperationsObserverDebug: 278.378 elapsed -- Testing started completed.
+2026-12-29 02:54:35.337 xcodebuild[1329:7303] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-29 02:54:35.337 xcodebuild[1329:7303] [MT] IDETestOperationsObserverDebug: 278.379 sec, +278.379 sec -- end
+
+Test session results, code coverage, and logs:
+	/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmp.BjubepuIGn/dd/Logs/Test/Test-MacDeck-2026.12.29_02-49-06-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
