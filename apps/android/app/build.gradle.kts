@@ -1,7 +1,13 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// The key that Google Play knows this app's uploads by. It's kept outside the repository, in a properties file with
+// storeFile, storePassword, keyAlias and keyPassword: `./gradlew bundleRelease -PuploadKey=<that file>`.
+val uploadKey = providers.gradleProperty("uploadKey").orNull?.let { path -> Properties().apply { file(path).inputStream().use(::load) } }
 
 android {
     namespace = "com.roamresilient.macdeck"
@@ -15,6 +21,13 @@ android {
         versionName = "1.1"
     }
 
+    if (uploadKey != null) signingConfigs.create("upload") {
+        storeFile = file(uploadKey.getProperty("storeFile"))
+        storePassword = uploadKey.getProperty("storePassword")
+        keyAlias = uploadKey.getProperty("keyAlias")
+        keyPassword = uploadKey.getProperty("keyPassword")
+    }
+
     buildTypes {
         debug {
             // The person's own builds come with everything, so a test build never costs anyone their way into their Mac.
@@ -24,7 +37,7 @@ android {
             // `./gradlew assembleRelease -PincludesEverything=true` makes an optimized copy for testers.
             val includesEverything = providers.gradleProperty("includesEverything").getOrElse("false").toBoolean()
             buildConfigField("boolean", "INCLUDES_EVERYTHING", includesEverything.toString())
-            if (includesEverything) signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (includesEverything) signingConfigs.getByName("debug") else signingConfigs.findByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

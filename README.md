@@ -50,6 +50,10 @@ Native Kotlin and Compose, for Android 9 and later, in `apps/android`. It lays i
 
 Tester copies are signed with your debug key. Keep using the same key, or Android won't install one over another and the pairing is lost. Without `includesEverything`, the app is free for 3 days and then needs the one-time unlock from Google Play.
 
+For Google Play, `./gradlew bundleRelease -PuploadKey=<file>` signs the bundle with the upload key named in that properties file. Neither belongs in the repository.
+
+"Try a Sample Mac" on the first screen opens a pretend Mac that runs inside the app (`sample/`), for people and reviewers without MacDeck on a Mac.
+
 ## Development
 
 ```bash

@@ -77,6 +77,7 @@ fun SettingsSheet(onDismiss: () -> Unit) {
 @Composable
 private fun SettingsList(open: (Page) -> Unit) = SheetBody(24.dp) {
     val session = LocalSession.current
+    val context = LocalContext.current
     val preferences = session.preferences
     val store = LocalStore.current
     val quality = ConnectionQuality(session)
@@ -117,22 +118,34 @@ private fun SettingsList(open: (Page) -> Unit) = SheetBody(24.dp) {
         Fact("Speed", quality.summary)
         Fact("Picture", "${session.pictureSize.width} × ${session.pictureSize.height}")
     }
-    Section(
-        "Notifications",
-        when {
-            !preferences.wantsAlerts -> "Your Mac won't tell you when an app is stuck waiting for permission."
-            !AlertService.mayNotify(LocalContext.current) -> "Notifications are off for MacDeck. Turn them on in Android's settings."
-            else -> "When an app on your Mac is stuck waiting for permission, answer from your lock screen. MacDeck keeps a small notification while it waits."
-        },
-    ) {
-        Switch("Questions from your Mac", preferences.wantsAlerts) { preferences.wantsAlerts = it }
+    if (!session.isSample) {
+        Section(
+            "Notifications",
+            when {
+                !preferences.wantsAlerts -> "Your Mac won't tell you when an app is stuck waiting for permission."
+                !AlertService.mayNotify(context) -> "Notifications are off for MacDeck. Turn them on in Android's settings."
+                else -> "When an app on your Mac is stuck waiting for permission, answer from your lock screen. MacDeck keeps a small notification while it waits."
+            },
+        ) {
+            Switch("Questions from your Mac", preferences.wantsAlerts) { preferences.wantsAlerts = it }
+        }
     }
     Section(footer = "Asks for your fingerprint, face or screen lock each time you open MacDeck.") {
         Switch("Ask to unlock", preferences.requiresUnlock) { preferences.requiresUnlock = it }
     }
     Section {
-        val title = "Unpair ${session.mac?.name ?: "Mac"}"
-        Pressable({ open(Page.UNPAIR) }, title, Modifier.fillMaxWidth().heightIn(min = ROW)) { Text(title, color = Color(0xFFFF7A66)) }
+        Link("Help") { context.openLink(Links.HELP) }
+        Link("Privacy Policy") { context.openLink(Links.PRIVACY) }
+    }
+    if (session.isSample) {
+        Section(footer = "The sample Mac lives inside this app. Nothing you do on it leaves this device.") {
+            Pressable(session::forgetMac, "Pair Your Own Mac", Modifier.fillMaxWidth().heightIn(min = ROW)) { Text("Pair Your Own Mac") }
+        }
+    } else {
+        Section {
+            val title = "Unpair ${session.mac?.name ?: "Mac"}"
+            Pressable({ open(Page.UNPAIR) }, title, Modifier.fillMaxWidth().heightIn(min = ROW)) { Text(title, color = Color(0xFFFF7A66)) }
+        }
     }
     Text(
         "MacDeck ${BuildConfig.VERSION_NAME}", Modifier.fillMaxWidth(),
