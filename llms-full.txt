@@ -2,7 +2,7 @@
 
 > MacDeck lets you see and control your Mac from an iPhone, iPhone Duo or iPad, at home or away. The iPhone and iPad app is called MacDeck Remote on the App Store. A free Mac app runs in the menu bar.
 
-- Status: MacDeck Remote is on its way to the App Store. The Mac download opens at https://macdeck.net/download at the same time.
+- Status: MacDeck Remote is on its way to the App Store. The free Mac app is out now: https://macdeck.net/download
 - Price: free for 3 days with everything included, then $4.99 (US) once. No subscription. The Mac app is free.
 - Needs: a Mac with macOS 13 or later, an iPhone or iPad with iOS or iPadOS 26 or later, and Tailscale (a separate app) on both.
 - iPhone Duo: half open, the Mac's screen is above the fold and a trackpad or Mac keyboard below. Open flat it shows the whole desktop. Closed, it works on the outer screen. An iPhone Duo is not required.
@@ -92,7 +92,7 @@ US price. The App Store shows the price in your currency.
 
 ### When can I get it?
 
-MacDeck Remote for iPhone and iPad is on its way to the App Store. The Mac app’s download opens on [its page](https://macdeck.net/download) at the same time.
+MacDeck Remote for iPhone and iPad is on its way to the App Store. The free Mac app is [ready to download](https://macdeck.net/download) now.
 
 ### Does it work away from home?
 
@@ -257,15 +257,17 @@ Page: https://macdeck.net/download
 
 This free app sits in your Mac’s menu bar and connects it to MacDeck on your iPhone or iPad.
 
-**The download opens here soon.** The first public version is almost ready. The iPhone and iPad app, MacDeck Remote, is on its way to the App Store.
+[Download for Mac](https://github.com/haqinam/macdeck/releases/latest/download/MacDeck.zip)
 
-Needs macOS 13 or later. The iPhone and iPad app needs iOS or iPadOS 26 or later.
+Version 2.0, 2.3 MB, for Apple silicon and Intel. Notarized by Apple.
+
+Needs macOS 13 or later. The iPhone and iPad app, MacDeck Remote, needs iOS or iPadOS 26 or later and is on its way to the App Store.
 
 ### Set up
 
 1. Install [Tailscale](https://tailscale.com/download) on your Mac and on your iPhone or iPad, and sign in with the same account. It connects them privately, at home or away.
 
-2. Download MacDeck on your Mac, open the zip, and move MacDeck to Applications. Then open it.
+2. Download MacDeck on this page from your Mac, open the zip, and move MacDeck to Applications. Then open it.
 
 3. Allow **Screen Recording** and **Accessibility** when macOS asks. MacDeck needs them to show the screen and move the pointer. macOS may ask you to quit and reopen it.
 

@@ -79,7 +79,7 @@ const home = read('home'), faq = [...home.matchAll(/<summary>(.*?)<\/summary>(.*
 writeFileSync(join(out, 'index.html'), layout({ home: true, title: 'MacDeck: control your Mac from iPhone, iPhone Duo and iPad', description: about, path: '/', body: pictures(home), foot: '<script type="module" src="/js/main.js"></script>\n', head: ld(maker,
   { '@type': 'WebSite', '@id': site + '/#site', name: 'MacDeck', alternateName: ['MacDeck Remote', 'macdeck.net'], url: site + '/', publisher: { '@id': site + '/#org' } },
   { '@type': 'MobileApplication', '@id': site + '/#app', name: 'MacDeck Remote', alternateName: 'MacDeck', url: site + '/', description: about, applicationCategory: 'UtilitiesApplication', operatingSystem: 'iOS 26 or later, iPadOS 26 or later', publisher: { '@id': site + '/#org' }, image: site + '/img/share.jpg', offers: { '@type': 'Offer', price: '4.99', priceCurrency: 'USD', description: 'One payment after 3 free days. No subscription.' }, featureList: ['Live view of the Mac’s screen', 'Trackpad and full Mac keyboard', 'Half-open laptop view on iPhone Duo', 'Browse, open and send files', 'Saved Terminal commands', 'All the Mac’s apps, opened and switched with a tap', 'Windows, volume and brightness'] },
-  { '@type': 'SoftwareApplication', '@id': site + '/#mac', name: 'MacDeck for Mac', url: site + '/download', applicationCategory: 'UtilitiesApplication', operatingSystem: 'macOS 13 or later', publisher: { '@id': site + '/#org' }, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
+  { '@type': 'SoftwareApplication', '@id': site + '/#mac', name: 'MacDeck for Mac', url: site + '/download', downloadUrl: 'https://github.com/haqinam/macdeck/releases/latest/download/MacDeck.zip', softwareVersion: '2.0', applicationCategory: 'UtilitiesApplication', operatingSystem: 'macOS 13 or later', publisher: { '@id': site + '/#org' }, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
   { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }) }))
 // Plain-text versions for assistants: /llms.txt is the short one, /llms-full.txt has every page.
 const link = u => u.startsWith('/') ? site + u : u
@@ -92,7 +92,7 @@ const facts = `# MacDeck
 
 > MacDeck lets you see and control your Mac from an iPhone, iPhone Duo or iPad, at home or away. The iPhone and iPad app is called MacDeck Remote on the App Store. A free Mac app runs in the menu bar.
 
-- Status: MacDeck Remote is on its way to the App Store. The Mac download opens at ${site}/download at the same time.
+- Status: MacDeck Remote is on its way to the App Store. The free Mac app is out now: ${site}/download
 - Price: free for 3 days with everything included, then $4.99 (US) once. No subscription. The Mac app is free.
 - Needs: a Mac with macOS 13 or later, an iPhone or iPad with iOS or iPadOS 26 or later, and Tailscale (a separate app) on both.
 - iPhone Duo: half open, the Mac's screen is above the fold and a trackpad or Mac keyboard below. Open flat it shows the whole desktop. Closed, it works on the outer screen. An iPhone Duo is not required.

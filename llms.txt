@@ -2,7 +2,7 @@
 
 > MacDeck lets you see and control your Mac from an iPhone, iPhone Duo or iPad, at home or away. The iPhone and iPad app is called MacDeck Remote on the App Store. A free Mac app runs in the menu bar.
 
-- Status: MacDeck Remote is on its way to the App Store. The Mac download opens at https://macdeck.net/download at the same time.
+- Status: MacDeck Remote is on its way to the App Store. The free Mac app is out now: https://macdeck.net/download
 - Price: free for 3 days with everything included, then $4.99 (US) once. No subscription. The Mac app is free.
 - Needs: a Mac with macOS 13 or later, an iPhone or iPad with iOS or iPadOS 26 or later, and Tailscale (a separate app) on both.
 - iPhone Duo: half open, the Mac's screen is above the fold and a trackpad or Mac keyboard below. Open flat it shows the whole desktop. Closed, it works on the outer screen. An iPhone Duo is not required.
