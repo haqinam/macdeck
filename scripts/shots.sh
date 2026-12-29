@@ -6,6 +6,9 @@ OUT="${1:?Usage: scripts/shots.sh <folder> <tests|phone|duo|pad>}"
 PART="${2:?Which part?}"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="$(mktemp -d)"
+DEVICE=""
+# Builds and simulators are big, so leave none behind.
+trap '[[ -z "$DEVICE" ]] || xcrun simctl delete "$DEVICE" 2>/dev/null; rm -rf "$WORK"' EXIT
 mkdir -p "$OUT"
 cd "$ROOT_DIR/apps/ios"
 STATUS=0
@@ -38,7 +41,6 @@ if [[ $PART == tests ]]; then
   make_device Tests "iPhone.*Pro$"
   xcodebuild test -project MacDeck.xcodeproj -scheme MacDeck -destination "id=$DEVICE" -derivedDataPath "$WORK/dd" > "$OUT/tests.log" 2>&1 || STATUS=1
   errors "$OUT/tests.log"
-  xcrun simctl delete "$DEVICE"
   exit $STATUS
 fi
 
@@ -63,7 +65,6 @@ for test in json.load(open(f"{folder}/manifest.json")):
         if item["exportedFileName"].endswith(("png", "jpeg", "heic")):
             shutil.copy(f'{folder}/{item["exportedFileName"]}', f'{out}/{kind}-{name}.{item["exportedFileName"].rsplit(".")[-1]}')
 PY
-  xcrun simctl delete "$DEVICE"
 done
 ls -la "$OUT"
 exit $STATUS

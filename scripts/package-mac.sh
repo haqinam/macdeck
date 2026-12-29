@@ -29,7 +29,8 @@ cd "$ROOT_DIR/mac-agent"
 swift build -c release --arch arm64 --arch x86_64 --scratch-path "$OUT/build" > "$OUT/build.log" 2>&1 ||
   { tail -n 30 "$OUT/build.log" >&2; fail "the build failed."; }
 PROGRAM="$(swift build -c release --arch arm64 --arch x86_64 --scratch-path "$OUT/build" --show-bin-path)/MacDeckAgent"
-lipo "$PROGRAM" -verify_arch arm64 x86_64 || fail "the program isn't for both kinds of Mac."
+# One at a time: some versions of lipo take only one.
+lipo "$PROGRAM" -verify_arch arm64 && lipo "$PROGRAM" -verify_arch x86_64 || fail "the program isn't for both kinds of Mac."
 
 ARCHIVE="$OUT/MacDeck.xcarchive"
 APP="$ARCHIVE/Products/Applications/MacDeck.app"
