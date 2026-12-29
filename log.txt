@@ -1,0 +1,11 @@
+Performing Streamed Install
+Success
+
+-- 83 s
+ok   paired
+-- 144 s
+ok   send panel shows replies
+arrived: ['1000000005 2.jpg', '1000000005.jpg']
+ok   two photos, two names
+picture shows typed path in typed-path.png
+crashes: 
