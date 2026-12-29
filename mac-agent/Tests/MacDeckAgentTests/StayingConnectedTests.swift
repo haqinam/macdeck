@@ -74,4 +74,11 @@ final class ReachabilityTests: XCTestCase {
         XCTAssertNotNil(TailscaleDiscovery.signIn(from: ["BackendState": "Running", "Self": [:] as [String: Any]]))
         XCTAssertNil(TailscaleDiscovery.signIn(from: ["BackendState": "Stopped"]))
     }
+
+    func testTheCheckCountsAsOnOnlyWhileItRuns() {
+        let now = Date()
+        XCTAssertTrue(Keeper.isRunning(lastRun: now.addingTimeInterval(-20), now: now))
+        XCTAssertFalse(Keeper.isRunning(lastRun: now.addingTimeInterval(-120), now: now))
+        XCTAssertFalse(Keeper.isRunning(lastRun: nil, now: now))
+    }
 }
