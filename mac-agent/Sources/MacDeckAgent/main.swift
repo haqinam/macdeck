@@ -55,6 +55,11 @@ func replaceOlderCopies() {
     older.filter(isRunning).forEach { $0.forceTerminate() }
 }
 
+// Shows what the dialog watcher sees, and presses a button if one is named. For testing it on another Mac.
+if let flag = CommandLine.arguments.firstIndex(of: "--dialogs") {
+    DialogWatcher.runFromCommandLine(pressing: CommandLine.arguments.dropFirst(flag + 1).first)
+}
+
 replaceOlderCopies()
 let opts = parseArgs()
 let controller = AppController(port: opts.port, webRoot: opts.webRoot, customPin: opts.pin)

@@ -31,6 +31,8 @@ final class MacSession {
     private(set) var notice: String?
     /// Nil until the Mac has said, and on Macs with an older MacDeck.
     private(set) var assistant: AssistantStatus?
+    /// What macOS is asking on the Mac's screen right now.
+    private(set) var dialogs: [MacDialog] = []
     /// Goes up each time a click lands in a text field on the Mac.
     private(set) var textFocusCount = 0
     var playsSound = false {
@@ -49,7 +51,7 @@ final class MacSession {
 
     @ObservationIgnored private let audio = AudioFeed()
     @ObservationIgnored private var socket: MacSocket?
-    @ObservationIgnored private var address: URL?
+    @ObservationIgnored private(set) var address: URL?
     @ObservationIgnored private var supervisor: Task<Void, Never>?
     @ObservationIgnored private var heartbeat: Task<Void, Never>?
     @ObservationIgnored private var noticeTimer: Task<Void, Never>?
@@ -270,6 +272,7 @@ final class MacSession {
         sentFrameRate = frameRate
         pointer.reset()
         route = nil
+        dialogs = []
         phase = .live
         if playsSound { send("stream.config", ["audio": true]) }
         heartbeat = Task {
@@ -355,6 +358,8 @@ final class MacSession {
             show(text)
         case .assistant(let new):
             assistant = new
+        case .dialogs(let new):
+            dialogs = new
         }
     }
 
@@ -519,6 +524,10 @@ final class MacSession {
         send("assistant.decide", ["id": ask.id, "allow": allows, "always": forWholeTask])
     }
 
+    func answer(_ dialog: MacDialog, with button: MacDialog.Button) {
+        send("dialog.answer", ["id": dialog.id, "button": button.id])
+    }
+
     // MARK: - The Mac itself
 
     func activate(_ app: MacState.App) { send("app.activate", ["bundleId": app.bundleId]) }
@@ -564,6 +573,7 @@ private enum IncomingMessage {
     case clipboard(String)
     case notice(String)
     case assistant(AssistantStatus)
+    case dialogs([MacDialog])
 
     private struct Envelope<Content: Decodable>: Decodable { let data: Content }
 
@@ -577,6 +587,9 @@ private enum IncomingMessage {
         case "assistant":
             guard let envelope = try? JSONDecoder().decode(Envelope<AssistantStatus>.self, from: data) else { return nil }
             self = .assistant(envelope.data)
+        case "dialogs":
+            guard let envelope = try? JSONDecoder().decode(Envelope<[MacDialog]>.self, from: data) else { return nil }
+            self = .dialogs(envelope.data)
         case "pong":
             self = .pong(sentAt: number("ts"))
         case "cursor":

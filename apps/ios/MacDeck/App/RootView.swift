@@ -59,11 +59,19 @@ struct RootView: View {
         }
         .onChange(of: session.phase == .live) { _, isLive in
             // In time to decide, and not in the middle of something.
+            if isLive { updateAlerts() }
             guard isLive, let left = store.daysLeft, left <= 2 else { return }
             session.show(left == 1 ? "Last day of your trial. Unlock in Settings." : "2 days left in your trial", for: 6)
         }
+        .onChange(of: preferences.wantsAlerts) { updateAlerts() }
+        .onChange(of: isShut) { updateAlerts() }
         .onChange(of: lock.isLocked) { _, isLocked in
             if !isLocked, scenePhase == .active { session.becomeActive() }
         }
+    }
+
+    private func updateAlerts() {
+        guard session.phase == .live, let mac = session.mac, let address = session.address else { return }
+        Task { await Alerts.shared.update(isWanted: preferences.wantsAlerts && !isShut, mac: mac, address: address) }
     }
 }

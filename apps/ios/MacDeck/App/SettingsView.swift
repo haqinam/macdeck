@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Environment(Preferences.self) private var preferences
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @State private var confirmsForget = false
     @State private var showsUnlock = false
 
@@ -47,6 +48,18 @@ struct SettingsView: View {
                     Text(quality.advice ?? "Extra smooth motion shows up to 120 frames a second and uses more battery. It applies the next time you connect.")
                 }
                 Section {
+                    Toggle("Questions from your Mac", isOn: $preferences.wantsAlerts)
+                    if Alerts.shared.status == .denied, preferences.wantsAlerts {
+                        Button("Turn On in iOS Settings") {
+                            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                        }
+                    }
+                } header: {
+                    Text("Notifications")
+                } footer: {
+                    Text(alertsAdvice)
+                }
+                Section {
                     Toggle("Ask to unlock", isOn: $preferences.requiresUnlock)
                 } footer: {
                     Text("Asks for Touch ID, Face ID or your passcode each time you open MacDeck.")
@@ -75,6 +88,17 @@ struct SettingsView: View {
         }
         .presentationDetents([.medium, .large])
         .sheet(isPresented: $showsUnlock) { UnlockSheet() }
+    }
+
+    private var alertsAdvice: String {
+        guard preferences.wantsAlerts else { return "Your Mac won't tell you when an app is stuck waiting for permission." }
+        switch Alerts.shared.status {
+        case .denied: return "Notifications are off for MacDeck on this device."
+        case .macNotReady: return "Your Mac isn't set up to send notifications yet."
+        case .macTooOld: return "Update MacDeck on your Mac to get these."
+        case .unknown, .on, .off:
+            return "When an app on your Mac is stuck waiting for permission, answer from your Lock Screen or Apple Watch. The question is sent through Apple."
+        }
     }
 
     private var purchase: some View {
