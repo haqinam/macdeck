@@ -10,33 +10,54 @@ struct UnlockView: View {
     private var days: Int { Access.trialDays }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                FoldMark(openness: 1)
-                    .frame(width: 104, height: 76)
-                VStack(spacing: 8) {
-                    Text(store.canStartTrial ? "Your Mac is ready" : "Unlock MacDeck").font(.system(.title, weight: .semibold))
-                    Text(summary).foregroundStyle(.white.opacity(0.85))
-                }
-                .multilineTextAlignment(.center)
-                VStack(alignment: .leading, spacing: 16) {
-                    Extra("Your Mac's screen, trackpad and keyboard", "macbook")
-                    Extra("Apps, windows, volume and playback", "square.grid.2x2")
-                    Extra("Ask Your Mac", "sparkles")
-                    Extra("Your Mac's sound, played here", "airplay.audio")
-                    Extra("Copy and paste between devices", "doc.on.clipboard")
-                }
+        ViewThatFits(in: [.horizontal, .vertical]) {
+            tall
+            // An open Duo is too short for one column.
+            HStack(spacing: 56) {
+                header.frame(width: 320)
+                extras
             }
-            .frame(maxWidth: 380)
             .padding(24)
-            .frame(maxWidth: .infinity)
+            ScrollView { tall.frame(maxWidth: .infinity) }
+                .scrollBounceBehavior(.basedOnSize)
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Outside the scrolling part, so the price and buttons show on a closed Duo too.
         .safeAreaInset(edge: .bottom) { offers }
         // A closed Duo keeps a whole side clear for its camera, which would push this off center. It never reaches the camera.
         .ignoresSafeArea(.container, edges: .horizontal)
         .task { await store.load() }
+    }
+
+    private var tall: some View {
+        VStack(spacing: 24) {
+            header
+            extras
+        }
+        .frame(maxWidth: 380)
+        .padding(24)
+    }
+
+    private var header: some View {
+        VStack(spacing: 24) {
+            FoldMark(openness: 1)
+                .frame(width: 104, height: 76)
+            VStack(spacing: 8) {
+                Text(store.canStartTrial ? "Your Mac is ready" : "Unlock MacDeck").font(.system(.title, weight: .semibold))
+                Text(summary).foregroundStyle(.white.opacity(0.85))
+            }
+            .multilineTextAlignment(.center)
+        }
+    }
+
+    private var extras: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Extra("Your Mac's screen, trackpad and keyboard", "macbook")
+            Extra("Apps, windows, volume and playback", "square.grid.2x2")
+            Extra("Ask Your Mac", "sparkles")
+            Extra("Your Mac's sound, played here", "airplay.audio")
+            Extra("Copy and paste between devices", "doc.on.clipboard")
+        }
     }
 
     private var summary: String {
