@@ -21,6 +21,8 @@ OUT="${1:-}"
 [[ ! -e "$OUT" ]] || fail "$OUT already exists."
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
+# Keep only the zip and the logs. Finder and Spotlight would list every other copy of the app as another MacDeck.
+trap 'rm -rf "$OUT/build" "$OUT/MacDeck.xcarchive" "$OUT/export" "$OUT/checked"' EXIT
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEAM="446XQ84FJC"
 
