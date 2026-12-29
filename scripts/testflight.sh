@@ -27,6 +27,9 @@ Connect team API key instead, set all three of these:
 Optional:
   BUILD_NUMBER    One to three numbers with dots between. It must be higher than
                   the last upload. The default is the UTC date and second of the day.
+  VERSION         The version people see, such as 1.1. TestFlight gives testers the
+                  highest version, so a tester build stays ahead of a store build
+                  with a lower one. The default comes from the project.
 EOF
 }
 
@@ -87,6 +90,12 @@ if [[ -z "${BUILD_NUMBER:-}" ]]; then
 fi
 [[ "$BUILD_NUMBER" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || fail "BUILD_NUMBER must be one to three numbers with dots between."
 
+SETTINGS=(CURRENT_PROJECT_VERSION="$BUILD_NUMBER" MACDECK_INCLUDES_EVERYTHING="$INCLUDES_EVERYTHING")
+if [[ -n "${VERSION:-}" ]]; then
+  [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || fail "VERSION must be one to three numbers with dots between."
+  SETTINGS+=(MARKETING_VERSION="$VERSION")
+fi
+
 if [[ -n "$(git -C "$ROOT_DIR" status --porcelain 2>/dev/null)" ]]; then
   echo "Note: this build includes changes that aren't committed."
 fi
@@ -139,7 +148,7 @@ run "Archiving build $BUILD_NUMBER" "$OUT/archive.log" \
   xcodebuild archive \
   -project "$IOS_DIR/MacDeck.xcodeproj" -scheme MacDeck -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
-  "${AUTH[@]}" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" MACDECK_INCLUDES_EVERYTHING="$INCLUDES_EVERYTHING"
+  "${AUTH[@]}" "${SETTINGS[@]}"
 
 # --- Checks Apple would otherwise make after the upload -------------------
 
