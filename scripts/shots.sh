@@ -16,7 +16,18 @@ import json, re, sys
 ready = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["name"].startswith("iOS")]
 newest = max(ready, key=lambda r: [int(n) for n in r["version"].split(".")])
 kinds = [t for t in newest["supportedDeviceTypes"] if re.search(sys.argv[1], t["name"])]
-print(newest["identifier"], kinds[-1]["identifier"] if kinds else "")' "$1"
+print(newest["identifier"], kinds[-1]["identifier"])' "$1"
+}
+make_device() { # make_device <name> <name pattern>. The simulator service can take a while on a fresh Mac.
+  local runtime type
+  DEVICE=""
+  for _ in {1..8}; do
+    read -r runtime type < <(pick "$2")
+    DEVICE="$(xcrun simctl create "$1" "$type" "$runtime")" && return
+    sleep 10
+  done
+  echo "::error::no simulator for $2, ${runtime:-no iOS}"
+  exit 1
 }
 errors() { grep -E "error:|XCTAssert|failed -|Executed .* tests|PICTURE" "$1" | sort -u | head -20 | while read -r line; do echo "::notice::$line"; done; }
 
@@ -24,20 +35,17 @@ xcodebuild -version | tr '\n' ' '
 xcrun simctl list devicetypes | grep -E "Duo|Max|13-inch" | tail -8
 
 if [[ $PART == tests ]]; then
-  read -r RUNTIME TYPE < <(pick "iPhone.*Pro$")
-  PHONE="$(xcrun simctl create Tests "$TYPE" "$RUNTIME")"
-  xcodebuild test -project MacDeck.xcodeproj -scheme MacDeck -destination "id=$PHONE" -derivedDataPath "$WORK/dd" > "$OUT/tests.log" 2>&1 || STATUS=1
+  make_device Tests "iPhone.*Pro$"
+  xcodebuild test -project MacDeck.xcodeproj -scheme MacDeck -destination "id=$DEVICE" -derivedDataPath "$WORK/dd" > "$OUT/tests.log" 2>&1 || STATUS=1
   errors "$OUT/tests.log"
-  xcrun simctl delete "$PHONE"
+  xcrun simctl delete "$DEVICE"
   exit $STATUS
 fi
 
 for kind in "phone:iPhone.*Pro Max" "duo:iPhone Duo" "pad:iPad Pro.*13-inch"; do
   name="${kind%%:*}"
   [[ $name == "$PART" ]] || continue
-  read -r RUNTIME TYPE < <(pick "${kind#*:}")
-  [[ -n "$TYPE" ]] || { echo "::notice::no $name"; continue; }
-  DEVICE="$(xcrun simctl create "$name" "$TYPE" "$RUNTIME")"
+  make_device "$name" "${kind#*:}"
   xcrun simctl boot "$DEVICE"
   xcrun simctl bootstatus "$DEVICE" > /dev/null
   xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3

@@ -7,7 +7,7 @@ concurrency:
   group: app-store-${{ github.ref }}
   cancel-in-progress: true
 permissions:
-  contents: read
+  contents: write
 jobs:
   sample:
     runs-on: xcode-27
@@ -19,8 +19,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/shots.sh "$RUNNER_TEMP/shots" ${{ matrix.part }}
-      - uses: actions/upload-artifact@v4
+      - name: Keep the pictures on a branch
         if: always()
-        with:
-          name: shots-${{ matrix.part }}
-          path: ${{ runner.temp }}/shots
+        run: |
+          cd "$RUNNER_TEMP/shots" || exit 0
+          git init -q -b "store-shots-${{ matrix.part }}"
+          git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Pictures of the sample Mac"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD
