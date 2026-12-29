@@ -15,7 +15,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [tests, phone, duo, pad]
+        # GitHub's Macs have no iPhone Duo simulator.
+        part: [tests, phone, pad]
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/shots.sh "$RUNNER_TEMP/shots" ${{ matrix.part }}

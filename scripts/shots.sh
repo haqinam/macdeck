@@ -25,7 +25,7 @@ print(newest["identifier"], kinds[-1]["identifier"])' "$1"
 make_device() { # make_device <name> <name pattern>. The simulator service can take a while on a fresh Mac.
   local runtime type
   DEVICE=""
-  for _ in {1..8}; do
+  for _ in {1..30}; do
     read -r runtime type < <(pick "$2")
     DEVICE="$(xcrun simctl create "$1" "$type" "$runtime")" && return
     sleep 10
