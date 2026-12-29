@@ -1,0 +1,29 @@
+Performing Streamed Install
+Success
+
+-- 83 s
+ok   paired
+-- 147 s
+ok   inner panel shows replies
+-- 158 s
+ok   inner replies sheet
+-- 185 s
+ok   inner files tile found
+ok   inner folder lists file
+shown before back: ['Desktop', 'Search this folder', 'Welcome-MacDeck.txt', '124 B, 3 minutes ago']
+shown after back: ['Home', 'Search this folder', 'Desktop', '3 minutes ago', 'Documents', '3 minutes ago', 'Downloads', '3 minutes ago']
+-- 239 s
+ok   back closes files, app still open
+-- 255 s
+FAIL inner panel shows replies
+-- 267 s
+ok   inner commands tile found
+shown after editor: ['Commands', 'Type a command', 'Runs in your home folder, without opening Terminal. Your Mac stops it after 20 seconds.', 'Coding agents', "ps -axo pid,etime,%cpu,comm | awk 'NR==1 || /[ \\/](claude|codex|gemini|opencode)$/'", 'Busiest processes', 'ps -Acro pid,%cpu,%mem,comm | head -12', 'Free disk space', 'df -h /', 'Uptime and load', 'uptime']
+-- 324 s
+MISSING Edit quick replies ['Trackpad', 'Connection', 'Escape', 'Control', 'Option', 'Command', 'Shift', 'Ask Your Mac', 'Keyboard', 'Controls', 'Trackpad', 'Notes']
+FAIL inner Enter adds a reply
+MISSING New reply ['Open features menu', 'Sticker Keyboard', 'GIF Keyboard', 'Clipboard', 'Settings', 'Theme settings', 'Standard keyboard', 'One handed mode', 'Use voice typing', 'q', '1', 'w']
+MISSING ship it ['Open features menu', 'Sticker Keyboard', 'GIF Keyboard', 'Clipboard', 'Settings', 'Theme settings', 'Standard keyboard', 'One handed mode', 'Use voice typing', 'q', '1', 'w']
+keyboard: ['', '', '', '', 'Back', '', 'Switch input method', '']
+FAIL inner Done adds a reply
+crashes: 
