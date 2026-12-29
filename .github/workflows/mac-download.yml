@@ -2,7 +2,7 @@ name: Mac download
 on:
   push:
     branches: [app-store]
-    paths: ["scripts/*-mac.sh", "mac-agent/**", "web-client/**", ".github/workflows/mac-download.yml"]
+    paths: ["scripts/*-mac.sh", "scripts/test-update-button.py", "mac-agent/**", "web-client/**", ".github/workflows/mac-download.yml"]
 concurrency:
   group: mac-download-${{ github.ref }}
   cancel-in-progress: true
@@ -22,8 +22,9 @@ jobs:
           codesign -dvv --entitlements - "$RUNNER_TEMP/try/MacDeck.app" 2>&1 | grep -E 'flags|apple-events'
           for arch in arm64 x86_64; do
             if [[ $arch == x86_64 ]] && ! arch -x86_64 /usr/bin/true 2>/dev/null; then echo "::notice::no Rosetta here"; continue; fi
-            arch -$arch "$RUNNER_TEMP/try/MacDeck.app/Contents/MacOS/MacDeckAgent" > "$RUNNER_TEMP/$arch.log" 2>&1 & pid=$!
+            arch -$arch "$RUNNER_TEMP/try/MacDeck.app/Contents/MacOS/MacDeckAgent" --headless --pin 424242 > "$RUNNER_TEMP/$arch.log" 2>&1 & pid=$!
             curl -s --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:9455/api/health | tee "$RUNNER_TEMP/health"
             grep -q '"' "$RUNNER_TEMP/health" && echo "::notice::$arch answers"
+            if [[ $arch == arm64 ]]; then python3 scripts/test-update-button.py 424242 || { cat "$RUNNER_TEMP/$arch.log"; exit 1; }; fi
             kill $pid; wait $pid || true
           done
