@@ -34,13 +34,15 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.roamresilient.macdeck.app.Links
 import com.roamresilient.macdeck.app.LocalControls
 import com.roamresilient.macdeck.app.LocalSession
+import com.roamresilient.macdeck.app.openLink
 import com.roamresilient.macdeck.design.GlassButton
 import com.roamresilient.macdeck.design.GlassField
 import com.roamresilient.macdeck.design.GlassSheet
@@ -48,8 +50,6 @@ import com.roamresilient.macdeck.design.Pressable
 import com.roamresilient.macdeck.link.AssistantStatus.Place
 import com.roamresilient.macdeck.link.MacSession
 import com.roamresilient.macdeck.stage.AskPurpose
-
-private const val ASSISTANT_GUIDE = "https://github.com/haqinam/macdeck/blob/main/docs/ASK_YOUR_MAC.md"
 
 /** Where a task, a note or an answer is written. The keyboard's microphone works here too. */
 @Composable
@@ -146,7 +146,7 @@ private fun Places(places: List<Place>, chosen: Place, onChoose: (Place) -> Unit
 
 @Composable
 private fun SetUp() {
-    val browser = LocalUriHandler.current
+    val context = LocalContext.current
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
         Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(44.dp), Color.White)
         Text("Let Your Mac Do It", color = Color.White, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
@@ -154,7 +154,6 @@ private fun SetUp() {
             "Describe a task and watch it happen. This uses NVIDIA\u2019s open-source NOCA, which you set up once on your Mac with an AI model of your choice.",
             Modifier.padding(bottom = 8.dp), quiet, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium,
         )
-        // There may be no browser to open it in.
-        GlassButton("How to Set It Up", { runCatching { browser.openUri(ASSISTANT_GUIDE) } })
+        GlassButton("How to Set It Up", { context.openLink(Links.ASK_YOUR_MAC) })
     }
 }

@@ -29,6 +29,8 @@ import com.roamresilient.macdeck.link.MacSession.Button
 import com.roamresilient.macdeck.link.MacSession.Phase
 import com.roamresilient.macdeck.link.MacSession.PointerImage
 import com.roamresilient.macdeck.link.MacSession.Route
+import com.roamresilient.macdeck.sample.BitmapPainter
+import com.roamresilient.macdeck.sample.SampleMac
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -38,6 +40,7 @@ import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.io.File
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 import com.roamresilient.macdeck.input.Modifier as Key
@@ -45,6 +48,8 @@ import com.roamresilient.macdeck.input.Modifier as Key
 /** The live connection to the Mac: finds it, stays connected, and turns intent into messages. It lasts as long as [scope]. */
 class LiveSession(context: Context, scope: CoroutineScope, override val preferences: Preferences) : MacSession {
     override var mac by mutableStateOf<SavedMac?>(null)
+        private set
+    override var isSample by mutableStateOf(false)
         private set
     override var hasLeft by mutableStateOf(false)
         private set
@@ -95,6 +100,7 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
     private val video = VideoFeed()
     private val audio = AudioFeed()
     private var socket: MacSocket? = null
+    private var sample: SampleMac? = null
     private var address: String? = null
     private var supervisor: Job? = null
     private var heartbeat: Job? = null
@@ -128,6 +134,7 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
                 resignActive()
                 video.close()
                 audio.close()
+                sample?.server?.stop()
             }
         }
     }
@@ -158,6 +165,7 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
         val paired = MacFinder.pair(address, pin, deviceName(Build.MANUFACTURER, Build.MODEL))
         loading?.cancel()
         store.save(paired)
+        leaveSample()
         mac = paired
         lists.meetNewMac()
         // It may be a different Mac, and after a rejection the old phase would keep the pairing screen up.
@@ -166,10 +174,30 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
         retryNow()
     }
 
+    override fun visitSample() {
+        loading?.cancel()
+        leaveSample()
+        val sample = SampleMac(File(context.cacheDir, "Sample Mac"), BitmapPainter(context))
+        this.sample = sample
+        isSample = true
+        mac = SavedMac(SampleMac.NAME, sample.server.token, emptyList())
+        forgetState()
+        phase = Phase.Connecting
+        retryNow()
+        show("This is a sample. Pair your own Mac in Settings.", seconds = 6.0)
+    }
+
+    private fun leaveSample() {
+        sample?.server?.stop()
+        sample = null
+        isSample = false
+        pointerImage = null
+    }
+
     override fun forgetMac() {
         loading?.cancel()
         disconnect()
-        store.forget()
+        if (isSample) leaveSample() else store.forget()
         mac = null
         forgetState()
         phase = Phase.Unpaired
@@ -208,7 +236,7 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
 
     private fun networkChanged() {
         // Moving from Wi-Fi to cellular leaves the old socket open but silent. Check it now, not after a timeout.
-        if (!isInUse || mac == null) return
+        if (!isInUse || mac == null || isSample) return
         val checked = socket
         if (phase == Phase.Live && checked != null) {
             ping()
@@ -249,10 +277,14 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
         val wish = wish ?: withContext(Dispatchers.Default) {
             StreamWish(if (Decoders.prefersHEVC) StreamWish.HEVC else StreamWish.H264)
         }.also { wish = it }
+        sample?.let { sample ->
+            val address = withContext(Dispatchers.IO) { sample.server.start() }
+            mac = mac.copy(addresses = listOfNotNull(address), lastWorking = address)
+        }
         // The address that worked last time is almost always right. Ask all of them only after it fails.
         var target = mac.lastWorking
         var answered = false
-        if (target == null || failures > 0) {
+        if (!isSample && (target == null || failures > 0)) {
             MacFinder.firstToAnswer(mac.candidates)?.let { (winner, health) ->
                 target = winner
                 answered = true
@@ -330,7 +362,7 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
         val found = mac.copy(lastWorking = address)
         if (found != this.mac) {
             this.mac = found
-            store.save(found)
+            if (!isSample) store.save(found)
         }
         this.address = address
         saidLeaving = null
@@ -660,7 +692,8 @@ class LiveSession(context: Context, scope: CoroutineScope, override val preferen
     override val remote get() = address?.let { address -> mac?.let { MacRemote(address, it.token) } }
 
     override fun refreshLists() {
-        val remote = remote ?: return
+        // The sample keeps no lists, and mustn't count as the Mac these were last shared with.
+        val remote = remote.takeUnless { isSample } ?: return
         scope.launch { lists.sync(remote) }
     }
 

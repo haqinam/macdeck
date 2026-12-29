@@ -43,6 +43,16 @@ object KeyMap {
         }
     }
 
+    /** What a key types on a US keyboard, or null for one that types nothing. */
+    fun textFor(code: String, isShifted: Boolean): String? {
+        val plain = when {
+            code.startsWith("Key") && code.length == 4 -> return if (isShifted) code.takeLast(1) else code.takeLast(1).lowercase()
+            code.startsWith("Digit") -> code.last()
+            else -> punctuation.entries.firstOrNull { it.value == code && it.key != '\n' }?.key ?: return null
+        }
+        return (if (isShifted) shifted.entries.firstOrNull { it.value == plain }?.key ?: plain else plain).toString()
+    }
+
     sealed interface Stroke {
         data class Key(val code: String) : Stroke
         data class Text(val text: String) : Stroke

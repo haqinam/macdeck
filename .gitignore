@@ -12,3 +12,8 @@ apps/android/local.properties
 
 # App Store Connect API keys never belong in the repo.
 *.p8
+
+# Signing keys never belong in the repo.
+*.jks
+*.keystore
+upload.properties

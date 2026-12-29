@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -44,6 +45,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -51,8 +53,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.roamresilient.macdeck.app.Links
 import com.roamresilient.macdeck.app.LocalSession
 import com.roamresilient.macdeck.app.SheetBody
+import com.roamresilient.macdeck.app.shareLink
 import com.roamresilient.macdeck.design.Ambience
 import com.roamresilient.macdeck.design.FoldMark
 import com.roamresilient.macdeck.design.GlassButton
@@ -71,6 +75,7 @@ import kotlin.math.floor
 fun WelcomeView() {
     val session = LocalSession.current
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var isScanning by rememberSaveable { mutableStateOf(false) }
     var isTyping by rememberSaveable { mutableStateOf(false) }
     var isPairing by remember { mutableStateOf(false) }
@@ -103,6 +108,8 @@ fun WelcomeView() {
                 problem = null
                 isTyping = true
             },
+            onSample = session::visitSample,
+            onGetMacApp = { context.shareLink(Links.MAC_APP) },
         )
     }
     if (isScanning) {
@@ -131,7 +138,10 @@ fun WelcomeView() {
 }
 
 @Composable
-internal fun WelcomeScene(isRejected: Boolean, problem: String?, isPairing: Boolean, onScan: () -> Unit, onType: () -> Unit) {
+internal fun WelcomeScene(
+    isRejected: Boolean, problem: String?, isPairing: Boolean,
+    onScan: () -> Unit, onType: () -> Unit, onSample: () -> Unit, onGetMacApp: () -> Unit,
+) {
     val still = reducesMotion()
     val openness = remember { Animatable(if (still) 1f else 0f) }
     /** Where the mark's crease is, as a fraction of the height. The light rises from there. */
@@ -160,7 +170,7 @@ internal fun WelcomeScene(isRejected: Boolean, problem: String?, isPairing: Bool
             }
         }
         val words: @Composable (Modifier) -> Unit = { modifier ->
-            Words(isRejected, problem, isPairing, onScan, onType, modifier.graphicsLayer { alpha = (openness.value * 2 - 0.6f).coerceIn(0f, 1f) })
+            Words(isRejected, problem, isPairing, onScan, onType, onSample, onGetMacApp, modifier.graphicsLayer { alpha = (openness.value * 2 - 0.6f).coerceIn(0f, 1f) })
         }
         val safe = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
         if (isWide) {
@@ -204,7 +214,10 @@ private fun dawnAt(place: Float): Color {
 }
 
 @Composable
-private fun Words(isRejected: Boolean, problem: String?, isPairing: Boolean, onScan: () -> Unit, onType: () -> Unit, modifier: Modifier) {
+private fun Words(
+    isRejected: Boolean, problem: String?, isPairing: Boolean,
+    onScan: () -> Unit, onType: () -> Unit, onSample: () -> Unit, onGetMacApp: () -> Unit, modifier: Modifier,
+) {
     Column(
         modifier.verticalScroll(rememberScrollState()).padding(horizontal = 32.dp),
         Arrangement.spacedBy(14.dp),
@@ -218,7 +231,7 @@ private fun Words(isRejected: Boolean, problem: String?, isPairing: Boolean, onS
         )
         Text(
             if (isRejected) "This device was removed on your Mac. Scan the code to pair it again."
-            else "On your Mac, click MacDeck in the menu bar. Then scan the code it shows.",
+            else "Get MacDeck on your Mac, click it in the menu bar, and scan the code it shows.",
             Modifier.widthIn(max = 340.dp),
             color = Color.White.copy(alpha = 0.78f),
             textAlign = TextAlign.Center,
@@ -239,9 +252,19 @@ private fun Words(isRejected: Boolean, problem: String?, isPairing: Boolean, onS
             "Scan Code", onScan, Modifier.padding(top = 16.dp).widthIn(max = 300.dp).fillMaxWidth(),
             icon = Icons.Rounded.QrCodeScanner, isBusy = isPairing,
         )
-        Pressable(onType, "Enter Address Instead", Modifier.heightIn(min = 48.dp), enabled = !isPairing) {
-            Text("Enter Address Instead", Modifier.padding(horizontal = 16.dp), color = Color.White.copy(alpha = 0.78f))
+        // Someone who was already paired knows these two.
+        if (!isRejected) Quiet("Try a Sample Mac", !isPairing, onSample)
+        FlowRow(horizontalArrangement = Arrangement.Center) {
+            if (!isRejected) Quiet("Get the Mac App", true, onGetMacApp)
+            Quiet("Enter Address", !isPairing, onType)
         }
+    }
+}
+
+@Composable
+private fun Quiet(title: String, isEnabled: Boolean, onClick: () -> Unit) {
+    Pressable(onClick, title, Modifier.heightIn(min = 48.dp), enabled = isEnabled) {
+        Text(title, Modifier.padding(horizontal = 16.dp), color = Color.White.copy(alpha = 0.78f))
     }
 }
 

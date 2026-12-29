@@ -33,6 +33,8 @@ interface MacSession {
     val remote: MacRemote?
 
     val mac: SavedMac?
+    /** Whether this is the pretend Mac inside the app. It's never saved, so opening the app again starts over. */
+    val isSample: Boolean
     val phase: Phase
     val state: MacState?
     /** Round trip in milliseconds. */
@@ -62,6 +64,7 @@ interface MacSession {
 
     /** Throws [MacFinder.PairingException], whose message is for the person. */
     suspend fun pair(address: String, pin: String)
+    fun visitSample()
     fun forgetMac()
     fun becomeActive()
     fun resignActive()

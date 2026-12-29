@@ -46,12 +46,13 @@ import com.roamresilient.macdeck.store.UnlockView
 fun RootView(isLocked: Boolean, onUnlock: () -> Unit) {
     val session = LocalSession.current
     val store = LocalStore.current
-    val isShut = !store.isOpen
+    // Trying the sample is free, however long it takes.
+    val isShut = !store.isOpen && !session.isSample
 
     LaunchedEffect(session.phase == MacSession.Phase.Live) {
         if (session.phase != MacSession.Phase.Live) return@LaunchedEffect
         // In time to decide, and not in the middle of something.
-        if (store.daysLeft == 1) session.show("Last day of your trial. Unlock in Settings.", seconds = 6.0)
+        if (store.daysLeft == 1 && !session.isSample) session.show("Last day of your trial. Unlock in Settings.", seconds = 6.0)
     }
 
     KeepAlerts(isShut)
@@ -75,7 +76,7 @@ fun RootView(isLocked: Boolean, onUnlock: () -> Unit) {
 private fun KeepAlerts(isShut: Boolean) {
     val session = LocalSession.current
     val context = LocalContext.current
-    val wants = session.preferences.wantsAlerts && session.isPaired && !isShut
+    val wants = session.preferences.wantsAlerts && session.isPaired && !session.isSample && !isShut
     val isLive = session.phase == MacSession.Phase.Live
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { AlertService.set(context, it) }
     LaunchedEffect(wants, isLive) {
