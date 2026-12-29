@@ -22,6 +22,12 @@ final class TailscaleDiscovery {
     /// Whether this Mac has Tailscale at all, even if it is off right now.
     static var isInstalled: Bool { tailscaleBinary() != nil }
 
+    /// Read from the network interfaces, so looking changes nothing.
+    static func addresses() -> NetworkChanges.Addresses {
+        let found = localIPv4()
+        return NetworkChanges.Addresses(lan: found.lan, tailscale: found.tailscale)
+    }
+
     /// What can be known at once, without asking Tailscale's tool.
     static func glance(port: Int) -> NetworkInfo {
         describe(port: port, tailscaleIP: localIPv4().tailscale, tailscaleDNS: nil, serveActive: false)
@@ -151,5 +157,39 @@ final class TailscaleDiscovery {
             }
         }
         return (wifi ?? other, tailscale)
+    }
+}
+
+/// Decides which of macOS's network reports are worth asking Tailscale about.
+struct NetworkChanges {
+    struct Addresses: Equatable {
+        var lan: String?
+        var tailscale: String?
+    }
+
+    enum Action: Equatable {
+        case ignore, check
+        case lookAgain(after: TimeInterval)
+    }
+
+    /// Even an address that keeps changing gets no more than one check in this time.
+    static let gap: TimeInterval = 60
+
+    private var last: (addresses: Addresses, at: TimeInterval)?
+    private var laterAt: TimeInterval?
+
+    mutating func checked(_ addresses: Addresses, at now: TimeInterval) {
+        last = (addresses, now)
+    }
+
+    mutating func reported(_ addresses: Addresses, at now: TimeInterval) -> Action {
+        guard let last else { return .check }
+        guard addresses != last.addresses else { return .ignore }
+        let wait = last.at + Self.gap - now
+        guard wait > 0 else { return .check }
+        // One look is enough, however many reports come before it.
+        if let laterAt, laterAt > now { return .ignore }
+        laterAt = now + wait
+        return .lookAgain(after: wait)
     }
 }

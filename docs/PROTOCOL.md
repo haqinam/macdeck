@@ -131,7 +131,7 @@ When a client disconnects, the Mac releases any keys and buttons still held.
 | `cursor` | `x`, `y` from 0 to 1, and `n`, the last pointer number received |
 | `cursor.image` | `png` in base64, size `w`, `h` and hot spot `hx`, `hy`, all in points |
 | `glow` | `c`, eight `0xRRGGBB` numbers: the screen's average colors, four across the top half then four across the bottom. At most five times a second. |
-| `route` | `direct`, and `relay`, the Tailscale relay's name. Sent about every 12 seconds. |
+| `route` | `direct`, and `relay`, the Tailscale relay's name. Sent three times in the first half minute, then about every five minutes. |
 | `assistant` | `data`, the [Ask Your Mac](#ask-your-mac) status. Sent to native clients on connect and on changes. |
 | `dialogs` | `data`, the list of [dialogs](#dialogs). Sent to native clients on connect and on changes, and empty while paused. |
 | `leaving` | None. The Mac is about to restart, shut down or log out. Someone can still cancel that. |
