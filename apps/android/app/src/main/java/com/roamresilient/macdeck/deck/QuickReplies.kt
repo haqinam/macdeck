@@ -72,10 +72,12 @@ fun RepliesSheet(onDismiss: () -> Unit) {
     val session = LocalSession.current
     var draft by rememberSaveable { mutableStateOf("") }
     // Return would send the first line on its own.
-    val reply = draft.lines().joinToString(" ").trim()
+    fun reply() = draft.lines().joinToString(" ").trim()
     LaunchedEffect(Unit) { session.refreshLists() }
 
+    // Reads the draft when it's called: the keyboard's key can hold on to an earlier copy of this function.
     fun add() {
+        val reply = reply()
         if (reply.isEmpty()) return
         session.changeLists { lists -> lists.copy(replies = (listOf(reply) + lists.replies).distinct()) }
         draft = ""
@@ -85,7 +87,7 @@ fun RepliesSheet(onDismiss: () -> Unit) {
         SheetBody(14.dp) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 GlassField(draft, { draft = it }, "New reply", Modifier.weight(1f), capitalizes = false, onDone = ::add)
-                RoundButton("Add", Icons.Rounded.Add, reply.isNotEmpty(), ::add)
+                RoundButton("Add", Icons.Rounded.Add, reply().isNotEmpty(), ::add)
             }
             Text(
                 "Tapping a reply types it into the app in front on your Mac and presses Return.",
